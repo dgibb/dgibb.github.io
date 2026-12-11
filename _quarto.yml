@@ -1,0 +1,35 @@
+project:
+  type: website
+
+website:
+  title: "David Gibb"
+  site-url: "[https://dgibb.github.io](https://dgibb.github.io)"
+  navbar:
+    left:
+      - text: "Home"
+        href: index.qmd
+      - text: "About"
+        href: about.qmd
+      - text: "Projects"
+        href: projects.qmd
+      - text: "Blog"
+        href: blog.qmd
+      - text: "Conceptual Roadmap"
+        href: roadmap.qmd
+      - text: "Resume"
+        href: resume.qmd
+    right:
+      - icon: github
+        href: https://github.com/dgibb
+      - icon: linkedin
+        href: https://linkedin.com/in/yourusername
+
+execute:
+  freeze: auto
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    css: styles.css

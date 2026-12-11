@@ -1,0 +1,9 @@
+/* css styles */
+.quarto-title-banner .subtitle a {
+  color: #1d4ed8;
+  text-decoration: underline !important;
+}
+
+body.quarto-dark .quarto-title-banner .subtitle a {
+  color: #60a5fa;
+}

@@ -1,0 +1,77 @@
+---
+title: "Conceptual Roadmap"
+subtitle: "A structured curriculum across ML, generative modeling, robotics, and simulation—ordered by prerequisite flow rather than publish date."
+toc: true
+toc-depth: 3
+toc-title: "Tracks"
+page-layout: article
+---
+
+::: {.callout-note appearance="minimal"}
+**Status key:** **Linked titles** are published posts. Unlinked topics are planned entries in the living syllabus. Prefer chronological order? [View all posts →](blog.qmd)
+:::
+
+## 1. Classical ML
+
+* **Foundations & Theory:** Bias-variance tradeoff, $L_1$/$L_2$ regularization, cross-validation, MLE vs. MAP
+* **Regression & Classification:** Linear regression, logistic regression, softmax/cross-entropy, SVMs & the kernel trick
+* **Unsupervised Learning:** $k$-Means, Gaussian Mixture Models & EM, PCA / SVD
+* **Ensembles:** Decision trees, bagging vs. boosting, Random Forests, XGBoost / LightGBM
+
+## 2. Deep Learning
+
+* **Core Mechanics:** MLPs & backpropagation, weight initialization (Xavier/Kaiming), vanishing/exploding gradients, ResNets
+* **Normalization & Conditioning:** BatchNorm vs. LayerNorm vs. RMSNorm, FiLM & AdaLN-Zero
+* **Attention & Sequences:** CNNs, RNNs/LSTMs, scaled dot-product attention, positional encodings (Sinusoidal, RoPE), KV caching
+* **Optimization & Beyond:** SGD + momentum → Adam / AdamW, LR schedules, State Space Models (Mamba)
+
+## 3. Generative Modeling
+
+* **Latent & Likelihood Foundations:** Autoregressive models, Normalizing Flows (RealNVP), VAEs (ELBO & reparameterization)
+* **Implicit & Energy-Based:** GANs (minimax, WGAN), EBMs (Score Matching & Langevin dynamics)
+* **Continuous-Time Diffusion:**
+  * [From DDPM to DDIM: Making Diffusion Deterministic and Fast](posts/ddpm-to-ddim/index.qmd)
+  * [Diffusion SDEs to the Probability Flow ODE](posts/sde-to-probability-flow-ode/index.qmd)
+  * Classifier-Free Guidance (CFG) & Diffusion Transformers (DiT)
+* **Flows & Few-Step SOTA:**
+  * [From Diffusion to Flow Matching: Straightening Generative Paths](posts/diffusion-to-flow-matching/index.qmd)
+  * Rectified Flow, Stochastic Interpolants, Consistency Models
+* **Cutting Edge:** Flow Maps, MeanFlow, Normalizing Flow Maps, Flow Map Trajectory Tilting, Discrete / Masked Diffusion
+
+## 4. Reinforcement Learning
+
+* **Foundations:** MDPs, Bellman optimality equations, Dynamic Programming (Value & Policy Iteration)
+* **Model-Free Value Methods:** Monte Carlo vs. TD learning, SARSA, Q-Learning, DQN
+* **Policy Gradients & Actor-Critic:** REINFORCE, baselines & GAE, A2C, TRPO, PPO
+* **Off-Policy Continuous Control:** DDPG, TD3, Soft Actor-Critic (SAC)
+* **Model-Based & Modern RL:** World Models / Dreamer, MuZero, Imitation Learning & Offline RL (BC, DAgger, CQL), DPO & GRPO
+
+## 5. Robotics
+
+* **Kinematics & Geometry:** $SE(2)/SE(3)$ transforms, rotations & quaternions, forward/inverse kinematics, Jacobians & dynamics
+* **State Estimation & Perception:** Bayes filters, Kalman / EKF / UKF, Particle Filters, SLAM & visual odometry
+* **Planning & Control:**
+  * *Search & Sampling:* A\*, Weighted A\*, PRM, RRT / RRT\*
+  * *Control & Optimization:* PID, LQR, Direct Collocation / Trajectory Optimization, MPC, Control Barrier Functions (CBFs)
+* **Robot Learning:**
+  * [Flow Matching for Robotic Imitation Learning](posts/flow-matching-imitation-learning/index.qmd)
+  * Action Chunking, Diffusion Policy, Vision-Language-Action (VLA) models ($\pi_0$), Riemannian Flow Matching on $SE(3)$
+
+## 6. Medical & Biotech Applications
+
+* **Biomedical Imaging:** Semantic segmentation (U-Net / nnU-Net), image registration, accelerated MRI reconstruction
+* **Generative Structural Biology:** $E(3)/SE(3)$ equivariant networks, protein structure prediction, diffusion/flow matching for molecules & proteins
+* **Clinical ML & Deployment:** EHR time-series, survival analysis, uncertainty quantification & calibration, hospital distribution shift, Federated Learning
+
+## 7. Physics Simulation, RL Environments & Emulation
+
+* **Emulation (Systems & Determinism):** CHIP-8 in WebAssembly, Game Boy / NES (fetch-decode-execute, memory-mapped I/O, scanline PPU)
+* **Physics Engine Internals:** Symplectic integrators (Euler, Semi-Implicit Euler, RK4), collision detection (AABB, SAT, GJK/EPA), contact solvers
+* **GPU-Vectorized RL Environments:** Headless emulators, MuJoCo / MJX, NVIDIA Isaac Lab, Genesis
+* **Sim-to-Real:** System identification, domain randomization, solver sensitivity
+
+## 8. Efficient & Edge ML
+
+* **Hardware Intuition:** Roofline model, arithmetic intensity, FlashAttention
+* **Model Compression:** Pruning & sparsity, Quantization (INT8, AWQ 4-bit, 1.58-bit), Knowledge & Consistency Distillation
+* **Edge & Browser Deployment:** PyTorch → ONNX Runtime Web / WebGPU, SIMD-accelerated robotics planning (VAMP)

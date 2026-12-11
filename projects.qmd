@@ -1,0 +1,15 @@
+---
+title: "Projects"
+subtitle: "Selected work across generative modeling, robotics planning, physics simulation, and emulation."
+listing:
+  contents: "projects/*/index.qmd"
+  sort: "date desc"
+  type: grid
+  grid-columns: 3
+  categories: true
+  sort-ui: false
+  filter-ui: true
+  fields: [image, title, description, categories, date]
+page-layout: full
+title-block-banner: true
+---

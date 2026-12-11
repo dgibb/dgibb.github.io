@@ -1,0 +1,45 @@
+---
+title: "Flow Matching for Robotic Imitation Learning"
+description: "Why MSE regression fails on multimodal human demonstrations, and how action-chunked Flow Matching powers fast closed-loop robot policies."
+date: "2026-12-10"
+categories: [Robotics, Flow Matching, Imitation Learning]
+---
+
+## 1. Intuition: Escaping the Average-Action Trap
+
+Imagine teaching a robot arm to navigate around a mug on a table by collecting human demonstrations: half go around the left side, half go around the right. A standard Behavioral Cloning policy trained with MSE loss averages the two valid strategies and drives **straight into the mug**.
+
+Generative policies solve this by learning the full multimodal distribution over future actions rather than its mean. Instead of generating an $H \times W \times 3$ image, the policy generates an **action chunk**—a short trajectory of $T_p$ future joint commands—conditioned on the current camera view and proprioception. Using Flow Matching instead of 100-step DDPM cuts inference to just 5–10 ODE steps, meeting the tight 10–50 Hz real-time control loop required on physical hardware.
+
+## 2. Formula to Code: Action-Chunk Flow Policy with FiLM Conditioning
+
+Let $\mathbf{A}^1 \in \mathbb{R}^{T_p \times D_a}$ be a ground-truth action chunk of horizon $T_p$ and action dimension $D_a$, and let $\mathbf{o}_t$ be the robot's current observation embedding. We flow pure noise $\mathbf{A}^0 \sim \mathcal{N}(0, I)$ into a valid trajectory over flow time $\tau \in [0, 1]$:
+
+$$\mathbf{A}^\tau = (1 - \tau)\mathbf{A}^0 + \tau \mathbf{A}^1, \qquad \mathcal{L}(\theta) = \mathbb{E}_{\tau, \mathbf{A}^0, (\mathbf{o}_t, \mathbf{A}^1)} \left[ \left\Vert{} v_\theta(\mathbf{A}^\tau, \tau \mid \mathbf{o}_t) - (\mathbf{A}^1 - \mathbf{A}^0) \right\Vert{}^2 \right]$$
+
+At runtime, we predict $T_p = 16$ future actions, execute the first $T_a = 8$ steps open-loop, and immediately re-observe and replan.
+
+```python
+import torch
+import torch.nn as nn
+
+class FiLMBlock1D(nn.Module):
+    def __init__(self, channels, cond_dim):
+        super().__init__()
+        self.conv = nn.Conv1d(channels, channels, kernel_size=3, padding=1)
+        self.norm = nn.GroupNorm(8, channels)
+        self.film = nn.Linear(cond_dim, channels * 2)      # <1>
+
+    def forward(self, x, cond):
+        h = self.norm(self.conv(x))
+        gamma, beta = self.film(cond).chunk(2, dim=-1)     # <2>
+        return torch.nn.functional.mish(gamma[..., None] * h + beta[..., None])
+
+@torch.no_grad()
+def predict_action_chunk(policy, obs_embed, horizon=16, act_dim=2, steps=10):
+    action = torch.randn(1, horizon, act_dim, device=obs_embed.device)
+    dt = 1.0 / steps
+    for i in range(steps):
+        tau = torch.full((1, 1), i * dt, device=obs_embed.device)
+        action = action + dt * policy(action, tau, obs_embed)  # <3>
+    return action[:, :8, :]                                # <4>

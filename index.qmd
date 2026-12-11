@@ -1,0 +1,41 @@
+---
+title: "David Gibb"
+page-layout: full
+about:
+  id: hero-heading
+  template: jolla
+  image: profile.jpg
+listing:
+  - id: top-projects
+    contents: projects
+    type: grid
+    sort: "date desc"
+    max-items: 3
+    grid-columns: 3
+    categories: false
+  - id: top-posts
+    contents: posts
+    type: grid
+    sort: "date desc"
+    max-items: 3
+    grid-columns: 3
+    categories: false
+---
+
+:::{#hero-heading}
+I work on AI/ML, generative modeling, and robotics. This site is where I share projects, physics simulations, and technical deep dives. [More about me →](about.qmd)
+:::
+
+## Featured Projects
+
+:::{#top-projects}
+:::
+
+[View all projects →](projects.qmd)
+
+## Featured Blog Posts
+
+:::{#top-posts}
+:::
+
+[Read all posts →](blog.qmd)

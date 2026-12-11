@@ -1,0 +1,44 @@
+---
+title: "From Diffusion to Flow Matching: Straightening Generative Paths"
+description: "Why curved score-based diffusion paths waste solver steps, and how Conditional Flow Matching learns straight-line velocity fields directly."
+date: "2026-12-07"
+categories: [Generative Modeling, Flow Matching, PyTorch]
+image: thumbnail.png
+---
+
+## 1. Intuition: Why Curve When You Can Drive Straight?
+
+Even after converting a diffusion model into a Probability Flow ODE, its trajectories are heavily curved because the forward noising schedule mixes signal and noise nonlinearly. Curved paths force numerical ODE solvers to take dozens of tiny steps to avoid drifting off course.
+
+**Flow Matching** (and Rectified Flow) flips the design around: pick the simplest possible path between a noise sample $x_0$ and a data point $x_1$—a straight line—and train a neural network $v_\theta(x_t, t)$ to predict the velocity along that line. Straighter trajectories mean an ODE solver can jump from noise to crisp data in just a handful of Euler steps.
+
+## 2. Formula to Code: Conditional Flow Matching Loss
+
+Define the linear interpolation between noise $x_0 \sim \mathcal{N}(0, I)$ and data $x_1 \sim q(x_1)$ for $t \in [0, 1]$:
+
+$$x_t = (1 - t)x_0 + t x_1, \qquad u_t(x_t \mid x_0, x_1) = \frac{dx_t}{dt} = x_1 - x_0$$
+
+The entire training objective reduces to simple mean-squared error on the constant target velocity $x_1 - x_0$:
+
+$$\mathcal{L}_{\text{CFM}}(\theta) = \mathbb{E}_{t \sim \mathcal{U}[0, 1],\, x_0 \sim p_0,\, x_1 \sim p_1} \left[ \left\Vert{} v_\theta(x_t, t) - (x_1 - x_0) \right\Vert{}^2 \right]$$
+
+```python
+import torch
+import torch.nn.functional as F
+
+def flow_matching_loss(model, x1):
+    x0 = torch.randn_like(x1)                              # <1>
+    t = torch.rand(x1.shape[0], 1, device=x1.device)       # <2>
+    xt = (1.0 - t) * x0 + t * x1                           # <3>
+    target_velocity = x1 - x0
+    pred_velocity = model(xt, t)
+    return F.mse_loss(pred_velocity, target_velocity)
+
+@torch.no_grad()
+def euler_sample(model, x0, steps=10):
+    x = x0
+    dt = 1.0 / steps
+    for i in range(steps):
+        t = torch.full((x.shape[0], 1), i * dt, device=x.device)
+        x = x + dt * model(x, t)                           # <4>
+    return x

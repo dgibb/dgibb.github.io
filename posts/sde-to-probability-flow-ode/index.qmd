@@ -1,0 +1,37 @@
+---
+title: "Diffusion SDEs to the Probability Flow ODE"
+description: "Moving from discrete Markov chains to continuous-time stochastic differential equations—and why every diffusion SDE hides a deterministic ODE."
+date: "2026-12-04"
+categories: [Generative Modeling, Diffusion, Differential Equations]
+image: thumbnail.png
+---
+
+## 1. Intuition: Random Walks vs. Smooth Streamlines
+
+Instead of adding noise in $T = 1000$ discrete jumps, imagine letting $T \to \infty$ so noise flows continuously over time $t \in [0, 1]$. Forward noising becomes a **Stochastic Differential Equation (SDE)**—like watching a drop of ink diffuse in water.
+
+Running time backward gives a reverse SDE that turns noise back into data, jittering randomly at every instant. Remarkably, there exists a purely deterministic **Probability Flow ODE** with *no random jitter* whose particles follow smooth trajectories that produce the exact same probability distribution $p_t(x)$ at every single timestamp $t$. That unlocks exact log-likelihood computation, latent editing, and fast adaptive ODE solvers.
+
+## 2. Formula to Code: Reverse SDE vs. Probability Flow ODE
+
+For a forward SDE $dx = f(x, t)\,dt + g(t)\,dw$, the reverse-time SDE and its corresponding deterministic Probability Flow ODE both depend only on the score function $\nabla_x \log p_t(x)$:
+
+$$\text{Reverse SDE:} \quad dx = \left[f(x, t) - g(t)^2 \nabla_x \log p_t(x)\right] dt + g(t)\,d\bar{w}$$
+
+$$\text{Probability Flow ODE:} \quad dx = \left[f(x, t) - \frac{1}{2} g(t)^2 \nabla_x \log p_t(x)\right] dt$$
+
+Notice the only difference in the drift term is the factor of $\frac{1}{2}$ replacing the stochastic diffusion term $g(t)\,d\bar{w}$.
+
+```python
+import torch
+
+def reverse_step(x, t, dt, score_fn, f_fn, g_fn, mode="ode"):
+    score = score_fn(x, t)                                 # <1>
+    g_sq = g_fn(t) ** 2
+    if mode == "sde":
+        drift = f_fn(x, t) - g_sq * score                  # <2>
+        diffusion = g_fn(t) * torch.sqrt(abs(dt)) * torch.randn_like(x)
+        return x + drift * dt + diffusion
+    else:
+        drift = f_fn(x, t) - 0.5 * g_sq * score            # <3>
+        return x + drift * dt

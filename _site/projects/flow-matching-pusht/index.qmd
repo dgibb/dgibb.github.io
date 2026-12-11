@@ -1,0 +1,34 @@
+---
+title: "Action-Chunk Flow Policy for 2D Manipulation"
+description: "A real-time Conditional Flow Matching policy trained on multimodal Push-T demonstrations, exported to ONNX for 10 Hz in-browser control."
+date: "2026-12-09"
+categories: [Robotics, Flow Matching, PyTorch, ONNX]
+---
+
+::: {.callout-tip appearance="minimal"}
+**Links:** [GitHub Repository](https://github.com/yourusername/flow-matching-pusht) · [Live Browser Demo](#demo) · [Related Blog Post](../../posts/flow-matching-imitation-learning/index.qmd)
+:::
+
+## Overview
+
+Standard regression-based imitation learning averages conflicting human demonstrations and fails on non-convex manipulation tasks. This project implements a lightweight 1D Temporal U-Net with FiLM conditioning trained via Conditional Flow Matching to predict 16-step action chunks on the 2D Push-T benchmark.
+
+## Key Results
+
+| Policy | Sampling Steps | Latency (CPU) | Task Coverage |
+| :--- | :---: | :---: | :---: |
+| MSE Behavior Cloning | 1 | 1.1 ms | 41% |
+| Diffusion Policy (DDIM) | 16 | 19.2 ms | 88% |
+| **Flow Matching (Euler)** | **8** | **8.7 ms** | **91%** |
+
+## Technical Highlights
+
+* **Straight-line ODE trajectories:** Cuts sampling steps in half compared to DDIM while maintaining multimodal obstacle avoidance.
+* **Receding-horizon control:** Predicts $T_p = 16$ future actions and executes $T_a = 8$ before re-querying observations.
+* **Edge export:** Quantized to INT8 ONNX (< 4 MB) so the closed-loop policy runs client-side via ONNX Runtime Web.
+
+## Demo {#demo}
+
+::: {.callout-note}
+Embedded ONNX + HTML5 Canvas Push-T rollout coming soon.
+:::

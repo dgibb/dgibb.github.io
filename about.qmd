@@ -1,0 +1,42 @@
+---
+title: "About Me"
+image: profile.jpg
+about:
+  template: trestles
+  image-shape: rounded
+  links:
+    - icon: github
+      text: GitHub
+      href: https://github.com/yourusername
+    - icon: linkedin
+      text: LinkedIn
+      href: https://linkedin.com/in/yourusername
+    - icon: envelope
+      text: Email
+      href: mailto:you@example.com
+    - icon: file-earmark-text
+      text: Resume
+      href: resume.qmd
+---
+
+I'm an engineer and researcher interested in **generative modeling**, **robotics**, and **high-performance simulation**. I like understanding methods from first principles, deriving the math, writing minimal toy implementations from scratch, and compiling working demos that run in real time.
+
+## Focus Areas
+
+* **Generative Modeling:** Diffusion models, continuous-time SDEs/ODEs, Flow Matching, and few-step sampling methods.
+* **Robotics & Control:** Motion planning, trajectory optimization, and visuomotor imitation learning (Diffusion Policy / Flow Matching policies).
+* **Systems, Simulation & Emulation:** Physics integrators, vectorized RL environments, efficient inference (quantization/distillation), and retro hardware emulation in Rust/C++ and WebAssembly.
+* **AI for Healthcare & Biotech:** Biomedical imaging and generative modeling for biological structures.
+
+## Technical Stack
+
+| Area | Tools & Languages |
+| :--- | :--- |
+| **Languages** | Python, C++, Rust |
+| **ML & GenAI** | PyTorch, JAX, ONNX Runtime, Hugging Face |
+| **Robotics & Sim** | MuJoCo, ROS 2, Drake, Isaac Sim |
+| **Deployment** | WebAssembly (WASM), ONNX Runtime Web, Linux |
+
+## About This Site
+
+Every blog post here follows a three-part format: an intuitive explanation without jargon, a toy model connecting equations directly to code, and a practical demo you can inspect or run in the browser.
