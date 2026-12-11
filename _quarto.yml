@@ -3,7 +3,7 @@ project:
 
 website:
   title: "David Gibb"
-  site-url: "[https://dgibb.github.io](https://dgibb.github.io)"
+  site-url: https://dgibb.github.io
   navbar:
     left:
       - text: "Home"
@@ -22,8 +22,7 @@ website:
       - icon: github
         href: https://github.com/dgibb
       - icon: linkedin
-        href: https://linkedin.com/in/yourusername
-
+        href: https://linkedin.com/in/david-gibb-a04816b6
 execute:
   freeze: auto
 

@@ -119,6 +119,20 @@
     "text": "This blog is a technical notebook for bridging the gap between reading a paper and actually understanding how the system works under the hood.\nMost technical writing leans heavily to one side: either high-level intuition that hand-waves the math, or dense derivations disconnected from working code. My goal here is to document ideas across machine learning, robotics, and low-level simulation in a way that connects all three—why an idea exists, how the math actually works, and what it looks like when you build a minimal version from scratch."
   },
   {
+    "objectID": "posts/welcome/index.html#how-posts-are-structured",
+    "href": "posts/welcome/index.html#how-posts-are-structured",
+    "title": "Welcome: What This Blog Is For (and How It Works)",
+    "section": "How Posts Are Structured",
+    "text": "How Posts Are Structured\nWhile not every post will follow a rigid template, most deep dives here will be organized into three parts:\n\nIntuition: An intuitive explanation of the concept meant for a layman.\nMath & Theory: A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.\nProof of Concept: A simple proof-of-concept model connecting the equations directly to code.\nPractical Demo: A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.\n\nRather than scattering posts across random one-off subjects, everything on this site maps back to a nine-track curriculum spanning foundations through modern research and systems engineering:\n\nImage Processing — Filtering, frequency analysis, inverse problems, and classical segmentation.\nClassical ML — Statistical foundations, regression/classification, unsupervised methods, and ensembles.\nDeep Learning — Backpropagation, normalization, conditioning, attention mechanisms, and optimization.\nGenerative Modeling — VAEs, energy-based models, continuous-time diffusion, flow matching, and few-step generative models.\nReinforcement Learning — MDPs, value methods, policy gradients, continuous control, and model-based RL.\nRobotics — Kinematics, state estimation, motion planning, control, and robot learning.\nMedical & Biotech Applications — Biomedical imaging, geometric deep learning for biology, and clinical deployment.\nPhysics Simulation, RL Environments & Emulation — Cycle-accurate emulators, physics engine internals, vectorized environments, and sim-to-real transfer.\nEfficient & Edge ML — Hardware-aware performance, compression, quantization, and edge/browser deployment."
+  },
+  {
+    "objectID": "posts/welcome/index.html#about-the-publishing-order",
+    "href": "posts/welcome/index.html#about-the-publishing-order",
+    "title": "Welcome: What This Blog Is For (and How It Works)",
+    "section": "About the Publishing Order",
+    "text": "About the Publishing Order\nPosts will not be published strictly in numerical order.\nIf I waited to finish every foundational topic in Track 1 and Track 2 before writing about flow matching, robotic planning, or building an emulator in WebAssembly, I’d never get to the things I’m actively researching and building right now.\nInstead, the blog works in two ways at once:\n\nPublished organically: New posts go up in whatever order matches what I’m currently studying, building for a project, or trying to demystify—whether that’s a cutting-edge generative modeling paper or a classic signal-processing trick that suddenly became relevant again.\nOrganized systematically: Every finished post gets linked back into its proper place in the broader curriculum, so over time the archive fills in like a map rather than a one-way feed.\n\nIf you’re here for the latest write-up, the chronological Blog feed has everything newest-first. If you’re looking for working implementations and larger builds, check out Projects.\nThanks for stopping by—more soon."
+  },
+  {
     "objectID": "posts/sde-to-probability-flow-ode/index.html",
     "href": "posts/sde-to-probability-flow-ode/index.html",
     "title": "Diffusion SDEs to the Probability Flow ODE",
@@ -341,26 +355,5 @@
     "title": "Resume",
     "section": "Skills",
     "text": "Skills\n\nLanguages & Libraries: Python, JavaScript, TypeScript, React.js, Vue.js, Node.js, Express.js, Vuex, Redux, SQL, GraphQL, Go, Bash, CSS\nTools & Software: Git, Linux, Docker, AWS, Heroku, Redis, Webpack, CI/CD, VirtualBox"
-  },
-  {
-    "objectID": "posts/welcome/index.html#how-posts-are-structured",
-    "href": "posts/welcome/index.html#how-posts-are-structured",
-    "title": "Welcome: What This Blog Is For (and How It Works)",
-    "section": "How Posts Are Structured",
-    "text": "How Posts Are Structured\nWhile not every post will follow a rigid template, most deep dives here will be organized into three parts:\n\nIntuition: An intuitive explanation of the concept meant for a layman.\nMath & Theory: A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.\nProof of Concept: A simple proof-of-concept model connecting the equations directly to code.\nPractical Demo: A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.\n\nRather than scattering posts across random one-off subjects, everything on this site maps back to a nine-track curriculum spanning foundations through modern research and systems engineering:\n\nImage Processing — Filtering, frequency analysis, inverse problems, and classical segmentation.\nClassical ML — Statistical foundations, regression/classification, unsupervised methods, and ensembles.\nDeep Learning — Backpropagation, normalization, conditioning, attention mechanisms, and optimization.\nGenerative Modeling — VAEs, energy-based models, continuous-time diffusion, flow matching, and few-step generative models.\nReinforcement Learning — MDPs, value methods, policy gradients, continuous control, and model-based RL.\nRobotics — Kinematics, state estimation, motion planning, control, and robot learning.\nMedical & Biotech Applications — Biomedical imaging, geometric deep learning for biology, and clinical deployment.\nPhysics Simulation, RL Environments & Emulation — Cycle-accurate emulators, physics engine internals, vectorized environments, and sim-to-real transfer.\nEfficient & Edge ML — Hardware-aware performance, compression, quantization, and edge/browser deployment."
-  },
-  {
-    "objectID": "posts/welcome/index.html#what-topics-ill-be-covering",
-    "href": "posts/welcome/index.html#what-topics-ill-be-covering",
-    "title": "Welcome: What This Blog Is For (and How It Works)",
-    "section": "What Topics I’ll Be Covering",
-    "text": "What Topics I’ll Be Covering\nRather than scattering posts across random one-off subjects, everything on this site maps back to a nine-track curriculum spanning foundations through modern research and systems engineering:\n\nImage Processing — Filtering, frequency analysis, inverse problems, and classical segmentation.\nClassical ML — Statistical foundations, regression/classification, unsupervised methods, and ensembles.\nDeep Learning — Backpropagation, normalization, conditioning, attention mechanisms, and optimization.\nGenerative Modeling — VAEs, energy-based models, continuous-time diffusion, flow matching, and few-step generative models.\nReinforcement Learning — MDPs, value methods, policy gradients, continuous control, and model-based RL.\nRobotics — Kinematics, state estimation, motion planning, control, and robot learning.\nMedical & Biotech Applications — Biomedical imaging, geometric deep learning for biology, and clinical deployment.\nPhysics Simulation, RL Environments & Emulation — Cycle-accurate emulators, physics engine internals, vectorized environments, and sim-to-real transfer.\nEfficient & Edge ML — Hardware-aware performance, compression, quantization, and edge/browser deployment."
-  },
-  {
-    "objectID": "posts/welcome/index.html#about-the-publishing-order",
-    "href": "posts/welcome/index.html#about-the-publishing-order",
-    "title": "Welcome: What This Blog Is For (and How It Works)",
-    "section": "About the Publishing Order",
-    "text": "About the Publishing Order\nPosts will not be published strictly in numerical order.\nIf I waited to finish every foundational topic in Track 1 and Track 2 before writing about flow matching, robotic planning, or building an emulator in WebAssembly, I’d never get to the things I’m actively researching and building right now.\nInstead, the blog works in two ways at once:\n\nPublished organically: New posts go up in whatever order matches what I’m currently studying, building for a project, or trying to demystify—whether that’s a cutting-edge generative modeling paper or a classic signal-processing trick that suddenly became relevant again.\nOrganized systematically: Every finished post gets linked back into its proper place in the broader curriculum, so over time the archive fills in like a map rather than a one-way feed.\n\nIf you’re here for the latest write-up, the chronological Blog feed has everything newest-first. If you’re looking for working implementations and larger builds, check out Projects.\nThanks for stopping by—more soon."
   }
 ]
