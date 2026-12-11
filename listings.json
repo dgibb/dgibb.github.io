@@ -1,0 +1,33 @@
+[
+  {
+    "listing": "/projects.html",
+    "items": [
+      "/projects/flow-matching-pusht/index.html",
+      "/projects/motion-planning-sandbox/index.html",
+      "/projects/chip8-wasm-emulator/index.html"
+    ]
+  },
+  {
+    "listing": "/index.html",
+    "items": [
+      "/projects/flow-matching-pusht/index.html",
+      "/projects/motion-planning-sandbox/index.html",
+      "/projects/chip8-wasm-emulator/index.html",
+      "/posts/flow-matching-imitation-learning/index.html",
+      "/posts/diffusion-to-flow-matching/index.html",
+      "/posts/sde-to-probability-flow-ode/index.html",
+      "/posts/ddpm-to-ddim/index.html",
+      "/posts/welcome/index.html"
+    ]
+  },
+  {
+    "listing": "/blog.html",
+    "items": [
+      "/posts/flow-matching-imitation-learning/index.html",
+      "/posts/diffusion-to-flow-matching/index.html",
+      "/posts/sde-to-probability-flow-ode/index.html",
+      "/posts/ddpm-to-ddim/index.html",
+      "/posts/welcome/index.html"
+    ]
+  }
+]

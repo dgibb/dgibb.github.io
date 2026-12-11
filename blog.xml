@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss  xmlns:atom="http://www.w3.org/2005/Atom" 
+      xmlns:media="http://search.yahoo.com/mrss/" 
+      xmlns:content="http://purl.org/rss/1.0/modules/content/" 
+      xmlns:dc="http://purl.org/dc/elements/1.1/" 
+      version="2.0">
+<channel>
+<title>David Gibb</title>
+<link>[https://dgibb.github.io](https://dgibb.github.io)/blog.html</link>
+<atom:link href="[https://dgibb.github.io](https://dgibb.github.io)/blog.xml" rel="self" type="application/rss+xml"/>
+<description></description>
+<generator>quarto-1.11.9</generator>
+<lastBuildDate>Thu, 10 Dec 2026 05:00:00 GMT</lastBuildDate>
+<item>
+  <title>Flow Matching for Robotic Imitation Learning</title>
+  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/flow-matching-imitation-learning/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="intuition-escaping-the-average-action-trap" class="level2">
+<h2 data-anchor-id="intuition-escaping-the-average-action-trap">1. Intuition: Escaping the Average-Action Trap</h2>
+<p>Imagine teaching a robot arm to navigate around a mug on a table by collecting human demonstrations: half go around the left side, half go around the right. A standard Behavioral Cloning policy trained with MSE loss averages the two valid strategies and drives <strong>straight into the mug</strong>.</p>
+<p>Generative policies solve this by learning the full multimodal distribution over future actions rather than its mean. Instead of generating an <img src="https://latex.codecogs.com/png.latex?H%20%5Ctimes%20W%20%5Ctimes%203"> image, the policy generates an <strong>action chunk</strong>—a short trajectory of <img src="https://latex.codecogs.com/png.latex?T_p"> future joint commands—conditioned on the current camera view and proprioception. Using Flow Matching instead of 100-step DDPM cuts inference to just 5–10 ODE steps, meeting the tight 10–50 Hz real-time control loop required on physical hardware.</p>
+</section>
+<section id="formula-to-code-action-chunk-flow-policy-with-film-conditioning" class="level2">
+<h2 data-anchor-id="formula-to-code-action-chunk-flow-policy-with-film-conditioning">2. Formula to Code: Action-Chunk Flow Policy with FiLM Conditioning</h2>
+<p>Let <img src="https://latex.codecogs.com/png.latex?%5Cmathbf%7BA%7D%5E1%20%5Cin%20%5Cmathbb%7BR%7D%5E%7BT_p%20%5Ctimes%20D_a%7D"> be a ground-truth action chunk of horizon <img src="https://latex.codecogs.com/png.latex?T_p"> and action dimension <img src="https://latex.codecogs.com/png.latex?D_a">, and let <img src="https://latex.codecogs.com/png.latex?%5Cmathbf%7Bo%7D_t"> be the robot’s current observation embedding. We flow pure noise <img src="https://latex.codecogs.com/png.latex?%5Cmathbf%7BA%7D%5E0%20%5Csim%20%5Cmathcal%7BN%7D(0,%20I)"> into a valid trajectory over flow time <img src="https://latex.codecogs.com/png.latex?%5Ctau%20%5Cin%20%5B0,%201%5D">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Cmathbf%7BA%7D%5E%5Ctau%20=%20(1%20-%20%5Ctau)%5Cmathbf%7BA%7D%5E0%20+%20%5Ctau%20%5Cmathbf%7BA%7D%5E1,%20%5Cqquad%20%5Cmathcal%7BL%7D(%5Ctheta)%20=%20%5Cmathbb%7BE%7D_%7B%5Ctau,%20%5Cmathbf%7BA%7D%5E0,%20(%5Cmathbf%7Bo%7D_t,%20%5Cmathbf%7BA%7D%5E1)%7D%20%5Cleft%5B%20%5Cleft%5CVert%7B%7D%20v_%5Ctheta(%5Cmathbf%7BA%7D%5E%5Ctau,%20%5Ctau%20%5Cmid%20%5Cmathbf%7Bo%7D_t)%20-%20(%5Cmathbf%7BA%7D%5E1%20-%20%5Cmathbf%7BA%7D%5E0)%20%5Cright%5CVert%7B%7D%5E2%20%5Cright%5D"></p>
+<p>At runtime, we predict <img src="https://latex.codecogs.com/png.latex?T_p%20=%2016"> future actions, execute the first <img src="https://latex.codecogs.com/png.latex?T_a%20=%208"> steps open-loop, and immediately re-observe and replan.</p>
+<p>```python import torch import torch.nn as nn</p>
+<p>class FiLMBlock1D(nn.Module): def <strong>init</strong>(self, channels, cond_dim): super().__init__() self.conv = nn.Conv1d(channels, channels, kernel_size=3, padding=1) self.norm = nn.GroupNorm(8, channels) self.film = nn.Linear(cond_dim, channels * 2) # &lt;1&gt;</p>
+<pre id="annotated-cell-1" class="code-annotation-code"><code>def forward(self, x, cond):
+    h = self.norm(self.conv(x))
+    gamma, beta = self.film(cond).chunk(2, dim=-1)
+    return torch.nn.functional.mish(gamma[..., None] * h + beta[..., None])</code></pre>
+<p><span class="citation" data-cites="torch.no_grad">@torch.no_grad</span>() def predict_action_chunk(policy, obs_embed, horizon=16, act_dim=2, steps=10): action = torch.randn(1, horizon, act_dim, device=obs_embed.device) dt = 1.0 / steps for i in range(steps): tau = torch.full((1, 1), i * dt, device=obs_embed.device) action = action + dt * policy(action, tau, obs_embed) # &lt;3&gt; return action[:, :8, :] # &lt;4&gt;</p>
+
+
+</section>
+
+ ]]></description>
+  <category>Robotics</category>
+  <category>Flow Matching</category>
+  <category>Imitation Learning</category>
+  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/flow-matching-imitation-learning/</guid>
+  <pubDate>Thu, 10 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/flow-matching-imitation-learning/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
+<item>
+  <title>From Diffusion to Flow Matching: Straightening Generative Paths</title>
+  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/diffusion-to-flow-matching/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="intuition-why-curve-when-you-can-drive-straight" class="level2">
+<h2 data-anchor-id="intuition-why-curve-when-you-can-drive-straight">1. Intuition: Why Curve When You Can Drive Straight?</h2>
+<p>Even after converting a diffusion model into a Probability Flow ODE, its trajectories are heavily curved because the forward noising schedule mixes signal and noise nonlinearly. Curved paths force numerical ODE solvers to take dozens of tiny steps to avoid drifting off course.</p>
+<p><strong>Flow Matching</strong> (and Rectified Flow) flips the design around: pick the simplest possible path between a noise sample <img src="https://latex.codecogs.com/png.latex?x_0"> and a data point <img src="https://latex.codecogs.com/png.latex?x_1">—a straight line—and train a neural network <img src="https://latex.codecogs.com/png.latex?v_%5Ctheta(x_t,%20t)"> to predict the velocity along that line. Straighter trajectories mean an ODE solver can jump from noise to crisp data in just a handful of Euler steps.</p>
+</section>
+<section id="formula-to-code-conditional-flow-matching-loss" class="level2">
+<h2 data-anchor-id="formula-to-code-conditional-flow-matching-loss">2. Formula to Code: Conditional Flow Matching Loss</h2>
+<p>Define the linear interpolation between noise <img src="https://latex.codecogs.com/png.latex?x_0%20%5Csim%20%5Cmathcal%7BN%7D(0,%20I)"> and data <img src="https://latex.codecogs.com/png.latex?x_1%20%5Csim%20q(x_1)"> for <img src="https://latex.codecogs.com/png.latex?t%20%5Cin%20%5B0,%201%5D">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?x_t%20=%20(1%20-%20t)x_0%20+%20t%20x_1,%20%5Cqquad%20u_t(x_t%20%5Cmid%20x_0,%20x_1)%20=%20%5Cfrac%7Bdx_t%7D%7Bdt%7D%20=%20x_1%20-%20x_0"></p>
+<p>The entire training objective reduces to simple mean-squared error on the constant target velocity <img src="https://latex.codecogs.com/png.latex?x_1%20-%20x_0">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BL%7D_%7B%5Ctext%7BCFM%7D%7D(%5Ctheta)%20=%20%5Cmathbb%7BE%7D_%7Bt%20%5Csim%20%5Cmathcal%7BU%7D%5B0,%201%5D,%5C,%20x_0%20%5Csim%20p_0,%5C,%20x_1%20%5Csim%20p_1%7D%20%5Cleft%5B%20%5Cleft%5CVert%7B%7D%20v_%5Ctheta(x_t,%20t)%20-%20(x_1%20-%20x_0)%20%5Cright%5CVert%7B%7D%5E2%20%5Cright%5D"></p>
+<p>```python import torch import torch.nn.functional as F</p>
+<p>def flow_matching_loss(model, x1): x0 = torch.randn_like(x1) # &lt;1&gt; t = torch.rand(x1.shape[0], 1, device=x1.device) # &lt;2&gt; xt = (1.0 - t) * x0 + t * x1 # &lt;3&gt; target_velocity = x1 - x0 pred_velocity = model(xt, t) return F.mse_loss(pred_velocity, target_velocity)</p>
+<p><span class="citation" data-cites="torch.no_grad">@torch.no_grad</span>() def euler_sample(model, x0, steps=10): x = x0 dt = 1.0 / steps for i in range(steps): t = torch.full((x.shape[0], 1), i * dt, device=x.device) x = x + dt * model(x, t) # &lt;4&gt; return x</p>
+
+
+</section>
+
+ ]]></description>
+  <category>Generative Modeling</category>
+  <category>Flow Matching</category>
+  <category>PyTorch</category>
+  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/diffusion-to-flow-matching/</guid>
+  <pubDate>Mon, 07 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/diffusion-to-flow-matching/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
+<item>
+  <title>Diffusion SDEs to the Probability Flow ODE</title>
+  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/sde-to-probability-flow-ode/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="intuition-random-walks-vs.-smooth-streamlines" class="level2">
+<h2 data-anchor-id="intuition-random-walks-vs.-smooth-streamlines">1. Intuition: Random Walks vs.&nbsp;Smooth Streamlines</h2>
+<p>Instead of adding noise in <img src="https://latex.codecogs.com/png.latex?T%20=%201000"> discrete jumps, imagine letting <img src="https://latex.codecogs.com/png.latex?T%20%5Cto%20%5Cinfty"> so noise flows continuously over time <img src="https://latex.codecogs.com/png.latex?t%20%5Cin%20%5B0,%201%5D">. Forward noising becomes a <strong>Stochastic Differential Equation (SDE)</strong>—like watching a drop of ink diffuse in water.</p>
+<p>Running time backward gives a reverse SDE that turns noise back into data, jittering randomly at every instant. Remarkably, there exists a purely deterministic <strong>Probability Flow ODE</strong> with <em>no random jitter</em> whose particles follow smooth trajectories that produce the exact same probability distribution <img src="https://latex.codecogs.com/png.latex?p_t(x)"> at every single timestamp <img src="https://latex.codecogs.com/png.latex?t">. That unlocks exact log-likelihood computation, latent editing, and fast adaptive ODE solvers.</p>
+</section>
+<section id="formula-to-code-reverse-sde-vs.-probability-flow-ode" class="level2">
+<h2 data-anchor-id="formula-to-code-reverse-sde-vs.-probability-flow-ode">2. Formula to Code: Reverse SDE vs.&nbsp;Probability Flow ODE</h2>
+<p>For a forward SDE <img src="https://latex.codecogs.com/png.latex?dx%20=%20f(x,%20t)%5C,dt%20+%20g(t)%5C,dw">, the reverse-time SDE and its corresponding deterministic Probability Flow ODE both depend only on the score function <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20%5Clog%20p_t(x)">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Ctext%7BReverse%20SDE:%7D%20%5Cquad%20dx%20=%20%5Cleft%5Bf(x,%20t)%20-%20g(t)%5E2%20%5Cnabla_x%20%5Clog%20p_t(x)%5Cright%5D%20dt%20+%20g(t)%5C,d%5Cbar%7Bw%7D"></p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Ctext%7BProbability%20Flow%20ODE:%7D%20%5Cquad%20dx%20=%20%5Cleft%5Bf(x,%20t)%20-%20%5Cfrac%7B1%7D%7B2%7D%20g(t)%5E2%20%5Cnabla_x%20%5Clog%20p_t(x)%5Cright%5D%20dt"></p>
+<p>Notice the only difference in the drift term is the factor of <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7B1%7D%7B2%7D"> replacing the stochastic diffusion term <img src="https://latex.codecogs.com/png.latex?g(t)%5C,d%5Cbar%7Bw%7D">.</p>
+<p>```python import torch</p>
+<p>def reverse_step(x, t, dt, score_fn, f_fn, g_fn, mode=“ode”): score = score_fn(x, t) # &lt;1&gt; g_sq = g_fn(t) ** 2 if mode == “sde”: drift = f_fn(x, t) - g_sq * score # &lt;2&gt; diffusion = g_fn(t) * torch.sqrt(abs(dt)) * torch.randn_like(x) return x + drift * dt + diffusion else: drift = f_fn(x, t) - 0.5 * g_sq * score # &lt;3&gt; return x + drift * dt</p>
+
+
+</section>
+
+ ]]></description>
+  <category>Generative Modeling</category>
+  <category>Diffusion</category>
+  <category>Differential Equations</category>
+  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/sde-to-probability-flow-ode/</guid>
+  <pubDate>Fri, 04 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/sde-to-probability-flow-ode/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
+<item>
+  <title>From DDPM to DDIM: Making Diffusion Deterministic and Fast</title>
+  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/ddpm-to-ddim/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="intuition-reversing-noise-without-walking-every-step" class="level2">
+<h2 data-anchor-id="intuition-reversing-noise-without-walking-every-step">1. Intuition: Reversing Noise Without Walking Every Step</h2>
+<p>Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.</p>
+<p><strong>DDIM</strong> (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution <img src="https://latex.codecogs.com/png.latex?q(x_t%20%5Cmid%20x_0)">, not on how you walked from <img src="https://latex.codecogs.com/png.latex?x_0"> to <img src="https://latex.codecogs.com/png.latex?x_t">. By swapping in a non-Markovian reverse process with zero injected noise (<img src="https://latex.codecogs.com/png.latex?%5Csigma_t%20=%200">), you can reuse the <em>exact same trained DDPM weights</em> and jump straight across 20–50 steps deterministically.</p>
+</section>
+<section id="formula-to-code-the-ddim-sampling-step" class="level2">
+<h2 data-anchor-id="formula-to-code-the-ddim-sampling-step">2. Formula to Code: The DDIM Sampling Step</h2>
+<p>Given a noisy sample <img src="https://latex.codecogs.com/png.latex?x_t"> and a trained noise predictor <img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%5Ctheta(x_t,%20t)">, DDIM first estimates the clean sample <img src="https://latex.codecogs.com/png.latex?%5Chat%7Bx%7D_0"> and then points directly back toward <img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D%20=%20%5Csqrt%7B%5Cbar%7B%5Calpha%7D_%7Bt-1%7D%7D%20%5Cunderbrace%7B%5Cleft(%5Cfrac%7Bx_t%20-%20%5Csqrt%7B1%20-%20%5Cbar%7B%5Calpha%7D_t%7D%5C,%5Cepsilon_%5Ctheta(x_t,%20t)%7D%7B%5Csqrt%7B%5Cbar%7B%5Calpha%7D_t%7D%7D%5Cright)%7D_%7B%5Ctext%7Bpredicted%20%7D%20%5Chat%7Bx%7D_0%7D%20+%20%5Csqrt%7B1%20-%20%5Cbar%7B%5Calpha%7D_%7Bt-1%7D%20-%20%5Csigma_t%5E2%7D%5C,%5Cepsilon_%5Ctheta(x_t,%20t)%20+%20%5Csigma_t%20%5Cepsilon"></p>
+<p>```python import torch</p>
+<p><span class="citation" data-cites="torch.no_grad">@torch.no_grad</span>() def ddim_step(x_t, eps_pred, alpha_bar_t, alpha_bar_prev, eta=0.0): x0_pred = (x_t - torch.sqrt(1 - alpha_bar_t) * eps_pred) / torch.sqrt(alpha_bar_t) # &lt;1&gt; sigma_t = eta * torch.sqrt( (1 - alpha_bar_prev) / (1 - alpha_bar_t) * (1 - alpha_bar_t / alpha_bar_prev) ) # &lt;2&gt; dir_xt = torch.sqrt(1 - alpha_bar_prev - sigma_t**2) * eps_pred # &lt;3&gt; noise = sigma_t * torch.randn_like(x_t) if eta &gt; 0 else 0.0 return torch.sqrt(alpha_bar_prev) * x0_pred + dir_xt + noise</p>
+
+
+</section>
+
+ ]]></description>
+  <category>Generative Modeling</category>
+  <category>Diffusion</category>
+  <category>Theory</category>
+  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/ddpm-to-ddim/</guid>
+  <pubDate>Tue, 01 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/ddpm-to-ddim/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
+<item>
+  <title>Welcome: What This Blog Is For (and How It Works)</title>
+  <dc:creator>Tristan O&#39;Malley</dc:creator>
+  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/welcome/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<p>This blog is a technical notebook for bridging the gap between <strong>reading a paper</strong> and <strong>actually understanding how the system works under the hood</strong>.</p>
+<p>Most technical writing leans heavily to one side: either high-level intuition that hand-waves the math, or dense derivations disconnected from working code. My goal here is to document ideas across machine learning, robotics, and low-level simulation in a way that connects all three—why an idea exists, how the math actually works, and what it looks like when you build a minimal version from scratch.</p>
+<section id="how-posts-are-structured" class="level2">
+<h2 data-anchor-id="how-posts-are-structured">How Posts Are Structured</h2>
+<p>While not every post will follow a rigid template, most deep dives here will be organized into three parts:</p>
+<ol type="1">
+<li><strong>Intuition:</strong> An intuitive explanation of the concept meant for a layman.</li>
+<li><strong>Math &amp; Theory:</strong> A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.</li>
+<li><strong>Proof of Concept:</strong> A simple proof-of-concept model connecting the equations directly to code.</li>
+<li><strong>Practical Demo:</strong> A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.</li>
+</ol>
+<p>Rather than scattering posts across random one-off subjects, everything on this site maps back to a nine-track curriculum spanning foundations through modern research and systems engineering:</p>
+<ol type="1">
+<li><strong>Image Processing</strong> — Filtering, frequency analysis, inverse problems, and classical segmentation.</li>
+<li><strong>Classical ML</strong> — Statistical foundations, regression/classification, unsupervised methods, and ensembles.</li>
+<li><strong>Deep Learning</strong> — Backpropagation, normalization, conditioning, attention mechanisms, and optimization.</li>
+<li><strong>Generative Modeling</strong> — VAEs, energy-based models, continuous-time diffusion, flow matching, and few-step generative models.</li>
+<li><strong>Reinforcement Learning</strong> — MDPs, value methods, policy gradients, continuous control, and model-based RL.</li>
+<li><strong>Robotics</strong> — Kinematics, state estimation, motion planning, control, and robot learning.</li>
+<li><strong>Medical &amp; Biotech Applications</strong> — Biomedical imaging, geometric deep learning for biology, and clinical deployment.</li>
+<li><strong>Physics Simulation, RL Environments &amp; Emulation</strong> — Cycle-accurate emulators, physics engine internals, vectorized environments, and sim-to-real transfer.</li>
+<li><strong>Efficient &amp; Edge ML</strong> — Hardware-aware performance, compression, quantization, and edge/browser deployment.</li>
+</ol>
+</section>
+<section id="about-the-publishing-order" class="level2">
+<h2 data-anchor-id="about-the-publishing-order">About the Publishing Order</h2>
+<p><strong>Posts will not be published strictly in numerical order.</strong></p>
+<p>If I waited to finish every foundational topic in Track 1 and Track 2 before writing about flow matching, robotic planning, or building an emulator in WebAssembly, I’d never get to the things I’m actively researching and building right now.</p>
+<p>Instead, the blog works in two ways at once:</p>
+<ul>
+<li><strong>Published organically:</strong> New posts go up in whatever order matches what I’m currently studying, building for a project, or trying to demystify—whether that’s a cutting-edge generative modeling paper or a classic signal-processing trick that suddenly became relevant again.</li>
+<li><strong>Organized systematically:</strong> Every finished post gets linked back into its proper place in the broader curriculum, so over time the archive fills in like a map rather than a one-way feed.</li>
+</ul>
+<p>If you’re here for the latest write-up, the chronological <a href="../../blog.html">Blog</a> feed has everything newest-first. If you’re looking for working implementations and larger builds, check out <a href="../../projects.html">Projects</a>.</p>
+<p>Thanks for stopping by—more soon.</p>
+
+
+</section>
+
+ ]]></description>
+  <category>news</category>
+  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/welcome/</guid>
+  <pubDate>Mon, 30 Nov 2026 05:00:00 GMT</pubDate>
+  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/welcome/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
+</channel>
+</rss>

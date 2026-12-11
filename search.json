@@ -1,0 +1,359 @@
+[
+  {
+    "objectID": "projects.html",
+    "href": "projects.html",
+    "title": "Projects",
+    "section": "",
+    "text": "Game Boy (LR35902) Cycle-Accurate Emulator\n\n\n\nComing Soon\n\nEmulation\n\nRust\n\n\n\nComing soon — Rust + WebAssembly Game Boy emulator with scanline PPU rendering and headless RL stepping.\n\n\n\n\n\n\n\n\n\n\nAction-Chunk Flow Policy for 2D Manipulation\n\n\n\nRobotics\n\nFlow Matching\n\nPyTorch\n\nONNX\n\n\n\nA real-time Conditional Flow Matching policy trained on multimodal Push-T demonstrations, exported to ONNX for 10 Hz in-browser control.\n\n\n\nDec 9, 2026\n\n\n\n\n\n\n\n\n\n\n\nInteractive RRT* & Trajectory Optimization Sandbox\n\n\n\nRobotics\n\nMotion Planning\n\nC++\n\nSimulation\n\n\n\nFrom-scratch C++ implementations of A, RRT-Connect, RRT, and direct-collocation smoothing with real-time 2D collision checking.\n\n\n\nNov 22, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nCycle-Accurate CHIP-8 Emulator in WebAssembly\n\n\n\nEmulation\n\nRust\n\nWebAssembly\n\nSystems\n\n\n\nA clean-room CHIP-8 / SUPER-CHIP virtual machine written in Rust, compiled to WebAssembly, and playable inside the browser.\n\n\n\nOct 15, 2026\n\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "projects/motion-planning-sandbox/index.html",
+    "href": "projects/motion-planning-sandbox/index.html",
+    "title": "Interactive RRT* & Trajectory Optimization Sandbox",
+    "section": "",
+    "text": "Links: GitHub Repository · Benchmarks"
+  },
+  {
+    "objectID": "projects/motion-planning-sandbox/index.html#overview",
+    "href": "projects/motion-planning-sandbox/index.html#overview",
+    "title": "Interactive RRT* & Trajectory Optimization Sandbox",
+    "section": "Overview",
+    "text": "Overview\nA modular planning benchmark built to study classical discrete search, sampling-based planners, and continuous trajectory optimization side by side on cluttered 2D planar-arm and mobile-robot environments."
+  },
+  {
+    "objectID": "projects/motion-planning-sandbox/index.html#benchmarks",
+    "href": "projects/motion-planning-sandbox/index.html#benchmarks",
+    "title": "Interactive RRT* & Trajectory Optimization Sandbox",
+    "section": "Benchmarks",
+    "text": "Benchmarks\n\n\n\n\n\n\n\n\n\nPlanner\nAvg. Solve Time (ms)\nPath Cost (Normalized)\nCollision Checks\n\n\n\n\nWeighted A* (\\(\\epsilon = 1.5\\))\n14.3 ms\n1.08\n18,400\n\n\nRRT-Connect\n3.1 ms\n1.34\n2,950\n\n\nRRT* (1,500 iters)\n11.8 ms\n1.03\n9,120"
+  },
+  {
+    "objectID": "projects/motion-planning-sandbox/index.html#technical-highlights",
+    "href": "projects/motion-planning-sandbox/index.html#technical-highlights",
+    "title": "Interactive RRT* & Trajectory Optimization Sandbox",
+    "section": "Technical Highlights",
+    "text": "Technical Highlights\n\nAnalytical collision geometry: Separating Axis Theorem (SAT) and signed distance fields (SDF) for fast obstacle queries without external physics engines.\nShortcut & spline smoothing: Post-processes jagged RRT trees into \\(C^2\\)-continuous cubic B-splines respecting velocity and acceleration limits.\nVisualization: Exports step-by-step tree expansion logs for plotting search frontiers and rewiring edges."
+  },
+  {
+    "objectID": "projects/chip8-wasm-emulator/index.html",
+    "href": "projects/chip8-wasm-emulator/index.html",
+    "title": "Cycle-Accurate CHIP-8 Emulator in WebAssembly",
+    "section": "",
+    "text": "Links: GitHub Repository · Architecture"
+  },
+  {
+    "objectID": "projects/chip8-wasm-emulator/index.html#overview",
+    "href": "projects/chip8-wasm-emulator/index.html#overview",
+    "title": "Cycle-Accurate CHIP-8 Emulator in WebAssembly",
+    "section": "Overview",
+    "text": "Overview\nA deterministic CHIP-8 interpreter built from scratch to explore fetch-decode-execute pipelines, fixed-timestep timers, memory-mapped display buffers, and headless stepping—the same core loop architecture used in deterministic RL environments."
+  },
+  {
+    "objectID": "projects/chip8-wasm-emulator/index.html#architecture",
+    "href": "projects/chip8-wasm-emulator/index.html#architecture",
+    "title": "Cycle-Accurate CHIP-8 Emulator in WebAssembly",
+    "section": "Architecture",
+    "text": "Architecture\n\nCPU Core: Full 35-opcode decoder with 4 KB addressable RAM, 16 general-purpose 8-bit registers (V0–VF), 16-level call stack, and configurable quirk flags for original COSMAC VIP vs. modern ROMs.\nHeadless Stepping API: Separates clock ticks, framebuffer state, and keypad input from rendering so the emulator can run either at 60 Hz in a browser canvas or at &gt; 100,000 steps/sec headless for RL experiments.\nZero-dependency WASM build: Compiled via wasm-bindgen into a ~28 KB binary."
+  },
+  {
+    "objectID": "projects/chip8-wasm-emulator/index.html#playable-demo",
+    "href": "projects/chip8-wasm-emulator/index.html#playable-demo",
+    "title": "Cycle-Accurate CHIP-8 Emulator in WebAssembly",
+    "section": "Playable Demo",
+    "text": "Playable Demo\n\n\n\n\n\n\nNote\n\n\n\nEmbedded WebAssembly canvas + ROM selector placeholder."
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About Me",
+    "section": "",
+    "text": "GitHub  LinkedIn  DGibb802@gmail.com  Resume\n\n\n\nI’m an engineer and researcher interested in generative modeling, robotics, and high-performance simulation. I like understanding methods from first principles, deriving the math, writing minimal proof-of-concept implementations from scratch, and compiling practical working demos that solve real world problems.\nI have worked independently as a freelance contractor and technical consultant across academic research, consumer hardware, and digital media including collaborations with MIT, Bose, and Chernin Media.\nOperating across such distinct environments taught me how to scope open-ended technical problems quickly, translate between research goals and production requirements, and deliver dependable software under real-world constraints whether building research prototypes, hardware-adjacent tools, or media engineering workflows\n\n\nI am currently pursuing M.S. in Electrical and Computer Engineering at The University of Massachusetts Amherst, building on a background in B.S. in Computer Engineering. My coursework and independent research sit at the intersection of mathematical machine learning, physical AI, and systems-level engineering:\n\nGenerative Modeling: Diffusion models, continuous-time SDEs/ODEs, Flow Matching, and few-step sampling methods.\nRobotics & Control: Motion planning, trajectory optimization, and visuomotor imitation learning (Diffusion Policy / Flow Matching policies).\nSystems, Simulation & Emulation: Physics integrators, vectorized RL environments, efficient inference (quantization/distillation), and retro hardware emulation in Rust/C++ and WebAssembly.\nAI for Healthcare & Biotech: Biomedical imaging and generative modeling for biological structures.\n\n\n\n\n\n\n\nArea\nTools & Languages\n\n\n\n\nLanguages\nPython, C++, Rust\n\n\nML & GenAI\nPyTorch, JAX, ONNX Runtime, Hugging Face\n\n\nRobotics & Sim\nMuJoCo, ROS 2, Drake, Isaac Sim\n\n\nDeployment\nWebAssembly (WASM), ONNX Runtime Web, Linux\n\n\n\n\n\n\nThis site serves as my personal portfolio, a showcase for my projects and my personal blog posts here typically follow a four-part format:\n\nIntuition: An intuitive explanation of the concept meant for a layman.\nMath & Theory: A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.\nProof of Concept: A simple proof-of-concept model connecting the equations directly to code.\nPractical Demo: A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems."
+  },
+  {
+    "objectID": "about.html#education-areas-of-interest",
+    "href": "about.html#education-areas-of-interest",
+    "title": "About Me",
+    "section": "",
+    "text": "I am currently pursuing M.S. in Electrical and Computer Engineering at The University of Massachusetts Amherst, building on a background in B.S. in Computer Engineering. My coursework and independent research sit at the intersection of mathematical machine learning, physical AI, and systems-level engineering:\n\nGenerative Modeling: Diffusion models, continuous-time SDEs/ODEs, Flow Matching, and few-step sampling methods.\nRobotics & Control: Motion planning, trajectory optimization, and visuomotor imitation learning (Diffusion Policy / Flow Matching policies).\nSystems, Simulation & Emulation: Physics integrators, vectorized RL environments, efficient inference (quantization/distillation), and retro hardware emulation in Rust/C++ and WebAssembly.\nAI for Healthcare & Biotech: Biomedical imaging and generative modeling for biological structures."
+  },
+  {
+    "objectID": "about.html#technical-stack",
+    "href": "about.html#technical-stack",
+    "title": "About Me",
+    "section": "",
+    "text": "Area\nTools & Languages\n\n\n\n\nLanguages\nPython, C++, Rust\n\n\nML & GenAI\nPyTorch, JAX, ONNX Runtime, Hugging Face\n\n\nRobotics & Sim\nMuJoCo, ROS 2, Drake, Isaac Sim\n\n\nDeployment\nWebAssembly (WASM), ONNX Runtime Web, Linux"
+  },
+  {
+    "objectID": "about.html#about-this-site",
+    "href": "about.html#about-this-site",
+    "title": "About Me",
+    "section": "",
+    "text": "This site serves as my personal portfolio, a showcase for my projects and my personal blog posts here typically follow a four-part format:\n\nIntuition: An intuitive explanation of the concept meant for a layman.\nMath & Theory: A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.\nProof of Concept: A simple proof-of-concept model connecting the equations directly to code.\nPractical Demo: A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "David Gibb",
+    "section": "",
+    "text": "I work on AI/ML, generative modeling, and robotics. This site is where I share projects, physics simulations, and technical deep dives. More about me →"
+  },
+  {
+    "objectID": "index.html#featured-projects",
+    "href": "index.html#featured-projects",
+    "title": "David Gibb",
+    "section": "Featured Projects",
+    "text": "Featured Projects\n\n\n\n\n\n\n\n\nAction-Chunk Flow Policy for 2D Manipulation\n\n\nA real-time Conditional Flow Matching policy trained on multimodal Push-T demonstrations, exported to ONNX for 10 Hz in-browser control.\n\n\n\n\n\n\nDec 9, 2026\n\n\n\n\n\n\n\n\n\n\n\nInteractive RRT* & Trajectory Optimization Sandbox\n\n\nFrom-scratch C++ implementations of A, RRT-Connect, RRT, and direct-collocation smoothing with real-time 2D collision checking.\n\n\n\n\n\n\nNov 22, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nCycle-Accurate CHIP-8 Emulator in WebAssembly\n\n\nA clean-room CHIP-8 / SUPER-CHIP virtual machine written in Rust, compiled to WebAssembly, and playable inside the browser.\n\n\n\n\n\n\nOct 15, 2026\n\n\n\n\n\n\nNo matching items\n\nView all projects →"
+  },
+  {
+    "objectID": "index.html#featured-blog-posts",
+    "href": "index.html#featured-blog-posts",
+    "title": "David Gibb",
+    "section": "Featured Blog Posts",
+    "text": "Featured Blog Posts\n\n\n\n\n\n\n\n\n\n\nFlow Matching for Robotic Imitation Learning\n\n\nWhy MSE regression fails on multimodal human demonstrations, and how action-chunked Flow Matching powers fast closed-loop robot policies.\n\n\n\n\n\n\nDec 10, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nFrom Diffusion to Flow Matching: Straightening Generative Paths\n\n\nWhy curved score-based diffusion paths waste solver steps, and how Conditional Flow Matching learns straight-line velocity fields directly.\n\n\n\n\n\n\nDec 7, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nDiffusion SDEs to the Probability Flow ODE\n\n\nMoving from discrete Markov chains to continuous-time stochastic differential equations and why every diffusion SDE hides a deterministic ODE.\n\n\n\n\n\n\nDec 4, 2026\n\n\n\n\n\n\nNo matching items\n\nRead all posts →"
+  },
+  {
+    "objectID": "posts/welcome/index.html",
+    "href": "posts/welcome/index.html",
+    "title": "Welcome: What This Blog Is For (and How It Works)",
+    "section": "",
+    "text": "This blog is a technical notebook for bridging the gap between reading a paper and actually understanding how the system works under the hood.\nMost technical writing leans heavily to one side: either high-level intuition that hand-waves the math, or dense derivations disconnected from working code. My goal here is to document ideas across machine learning, robotics, and low-level simulation in a way that connects all three—why an idea exists, how the math actually works, and what it looks like when you build a minimal version from scratch."
+  },
+  {
+    "objectID": "posts/welcome/index.html#how-posts-are-structured",
+    "href": "posts/welcome/index.html#how-posts-are-structured",
+    "title": "Welcome: What This Blog Is For (and How It Works)",
+    "section": "How Posts Are Structured",
+    "text": "How Posts Are Structured\nWhile not every post will follow a rigid template, most deep dives here will be organized into three parts:\n\nIntuition: An intuitive explanation of the concept meant for a layman.\nMath & Theory: A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.\nProof of Concept: A simple proof-of-concept model connecting the equations directly to code.\nPractical Demo: A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.\n\nRather than scattering posts across random one-off subjects, everything on this site maps back to a nine-track curriculum spanning foundations through modern research and systems engineering:\n\nImage Processing — Filtering, frequency analysis, inverse problems, and classical segmentation.\nClassical ML — Statistical foundations, regression/classification, unsupervised methods, and ensembles.\nDeep Learning — Backpropagation, normalization, conditioning, attention mechanisms, and optimization.\nGenerative Modeling — VAEs, energy-based models, continuous-time diffusion, flow matching, and few-step generative models.\nReinforcement Learning — MDPs, value methods, policy gradients, continuous control, and model-based RL.\nRobotics — Kinematics, state estimation, motion planning, control, and robot learning.\nMedical & Biotech Applications — Biomedical imaging, geometric deep learning for biology, and clinical deployment.\nPhysics Simulation, RL Environments & Emulation — Cycle-accurate emulators, physics engine internals, vectorized environments, and sim-to-real transfer.\nEfficient & Edge ML — Hardware-aware performance, compression, quantization, and edge/browser deployment."
+  },
+  {
+    "objectID": "posts/welcome/index.html#about-the-publishing-order",
+    "href": "posts/welcome/index.html#about-the-publishing-order",
+    "title": "Welcome: What This Blog Is For (and How It Works)",
+    "section": "About the Publishing Order",
+    "text": "About the Publishing Order\nPosts will not be published strictly in numerical order.\nIf I waited to finish every foundational topic in Track 1 and Track 2 before writing about flow matching, robotic planning, or building an emulator in WebAssembly, I’d never get to the things I’m actively researching and building right now.\nInstead, the blog works in two ways at once:\n\nPublished organically: New posts go up in whatever order matches what I’m currently studying, building for a project, or trying to demystify—whether that’s a cutting-edge generative modeling paper or a classic signal-processing trick that suddenly became relevant again.\nOrganized systematically: Every finished post gets linked back into its proper place in the broader curriculum, so over time the archive fills in like a map rather than a one-way feed.\n\nIf you’re here for the latest write-up, the chronological Blog feed has everything newest-first. If you’re looking for working implementations and larger builds, check out Projects.\nThanks for stopping by—more soon."
+  },
+  {
+    "objectID": "posts/sde-to-probability-flow-ode/index.html",
+    "href": "posts/sde-to-probability-flow-ode/index.html",
+    "title": "Diffusion SDEs to the Probability Flow ODE",
+    "section": "",
+    "text": "Instead of adding noise in \\(T = 1000\\) discrete jumps, imagine letting \\(T \\to \\infty\\) so noise flows continuously over time \\(t \\in [0, 1]\\). Forward noising becomes a Stochastic Differential Equation (SDE)—like watching a drop of ink diffuse in water.\nRunning time backward gives a reverse SDE that turns noise back into data, jittering randomly at every instant. Remarkably, there exists a purely deterministic Probability Flow ODE with no random jitter whose particles follow smooth trajectories that produce the exact same probability distribution \\(p_t(x)\\) at every single timestamp \\(t\\). That unlocks exact log-likelihood computation, latent editing, and fast adaptive ODE solvers."
+  },
+  {
+    "objectID": "posts/sde-to-probability-flow-ode/index.html#intuition-random-walks-vs.-smooth-streamlines",
+    "href": "posts/sde-to-probability-flow-ode/index.html#intuition-random-walks-vs.-smooth-streamlines",
+    "title": "Diffusion SDEs to the Probability Flow ODE",
+    "section": "",
+    "text": "Instead of adding noise in \\(T = 1000\\) discrete jumps, imagine letting \\(T \\to \\infty\\) so noise flows continuously over time \\(t \\in [0, 1]\\). Forward noising becomes a Stochastic Differential Equation (SDE)—like watching a drop of ink diffuse in water.\nRunning time backward gives a reverse SDE that turns noise back into data, jittering randomly at every instant. Remarkably, there exists a purely deterministic Probability Flow ODE with no random jitter whose particles follow smooth trajectories that produce the exact same probability distribution \\(p_t(x)\\) at every single timestamp \\(t\\). That unlocks exact log-likelihood computation, latent editing, and fast adaptive ODE solvers."
+  },
+  {
+    "objectID": "posts/sde-to-probability-flow-ode/index.html#formula-to-code-reverse-sde-vs.-probability-flow-ode",
+    "href": "posts/sde-to-probability-flow-ode/index.html#formula-to-code-reverse-sde-vs.-probability-flow-ode",
+    "title": "Diffusion SDEs to the Probability Flow ODE",
+    "section": "2. Formula to Code: Reverse SDE vs. Probability Flow ODE",
+    "text": "2. Formula to Code: Reverse SDE vs. Probability Flow ODE\nFor a forward SDE \\(dx = f(x, t)\\,dt + g(t)\\,dw\\), the reverse-time SDE and its corresponding deterministic Probability Flow ODE both depend only on the score function \\(\\nabla_x \\log p_t(x)\\):\n\\[\\text{Reverse SDE:} \\quad dx = \\left[f(x, t) - g(t)^2 \\nabla_x \\log p_t(x)\\right] dt + g(t)\\,d\\bar{w}\\]\n\\[\\text{Probability Flow ODE:} \\quad dx = \\left[f(x, t) - \\frac{1}{2} g(t)^2 \\nabla_x \\log p_t(x)\\right] dt\\]\nNotice the only difference in the drift term is the factor of \\(\\frac{1}{2}\\) replacing the stochastic diffusion term \\(g(t)\\,d\\bar{w}\\).\n```python import torch\ndef reverse_step(x, t, dt, score_fn, f_fn, g_fn, mode=“ode”): score = score_fn(x, t) # &lt;1&gt; g_sq = g_fn(t) ** 2 if mode == “sde”: drift = f_fn(x, t) - g_sq * score # &lt;2&gt; diffusion = g_fn(t) * torch.sqrt(abs(dt)) * torch.randn_like(x) return x + drift * dt + diffusion else: drift = f_fn(x, t) - 0.5 * g_sq * score # &lt;3&gt; return x + drift * dt"
+  },
+  {
+    "objectID": "posts/ddpm-to-ddim/index.html",
+    "href": "posts/ddpm-to-ddim/index.html",
+    "title": "From DDPM to DDIM: Making Diffusion Deterministic and Fast",
+    "section": "",
+    "text": "Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.\nDDIM (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution \\(q(x_t \\mid x_0)\\), not on how you walked from \\(x_0\\) to \\(x_t\\). By swapping in a non-Markovian reverse process with zero injected noise (\\(\\sigma_t = 0\\)), you can reuse the exact same trained DDPM weights and jump straight across 20–50 steps deterministically."
+  },
+  {
+    "objectID": "posts/ddpm-to-ddim/index.html#intuition-reversing-noise-without-walking-every-step",
+    "href": "posts/ddpm-to-ddim/index.html#intuition-reversing-noise-without-walking-every-step",
+    "title": "From DDPM to DDIM: Making Diffusion Deterministic and Fast",
+    "section": "",
+    "text": "Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.\nDDIM (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution \\(q(x_t \\mid x_0)\\), not on how you walked from \\(x_0\\) to \\(x_t\\). By swapping in a non-Markovian reverse process with zero injected noise (\\(\\sigma_t = 0\\)), you can reuse the exact same trained DDPM weights and jump straight across 20–50 steps deterministically."
+  },
+  {
+    "objectID": "posts/ddpm-to-ddim/index.html#formula-to-code-the-ddim-sampling-step",
+    "href": "posts/ddpm-to-ddim/index.html#formula-to-code-the-ddim-sampling-step",
+    "title": "From DDPM to DDIM: Making Diffusion Deterministic and Fast",
+    "section": "2. Formula to Code: The DDIM Sampling Step",
+    "text": "2. Formula to Code: The DDIM Sampling Step\nGiven a noisy sample \\(x_t\\) and a trained noise predictor \\(\\epsilon_\\theta(x_t, t)\\), DDIM first estimates the clean sample \\(\\hat{x}_0\\) and then points directly back toward \\(x_{t-1}\\):\n\\[x_{t-1} = \\sqrt{\\bar{\\alpha}_{t-1}} \\underbrace{\\left(\\frac{x_t - \\sqrt{1 - \\bar{\\alpha}_t}\\,\\epsilon_\\theta(x_t, t)}{\\sqrt{\\bar{\\alpha}_t}}\\right)}_{\\text{predicted } \\hat{x}_0} + \\sqrt{1 - \\bar{\\alpha}_{t-1} - \\sigma_t^2}\\,\\epsilon_\\theta(x_t, t) + \\sigma_t \\epsilon\\]\n```python import torch\n@torch.no_grad() def ddim_step(x_t, eps_pred, alpha_bar_t, alpha_bar_prev, eta=0.0): x0_pred = (x_t - torch.sqrt(1 - alpha_bar_t) * eps_pred) / torch.sqrt(alpha_bar_t) # &lt;1&gt; sigma_t = eta * torch.sqrt( (1 - alpha_bar_prev) / (1 - alpha_bar_t) * (1 - alpha_bar_t / alpha_bar_prev) ) # &lt;2&gt; dir_xt = torch.sqrt(1 - alpha_bar_prev - sigma_t**2) * eps_pred # &lt;3&gt; noise = sigma_t * torch.randn_like(x_t) if eta &gt; 0 else 0.0 return torch.sqrt(alpha_bar_prev) * x0_pred + dir_xt + noise"
+  },
+  {
+    "objectID": "posts/flow-matching-imitation-learning/index.html",
+    "href": "posts/flow-matching-imitation-learning/index.html",
+    "title": "Flow Matching for Robotic Imitation Learning",
+    "section": "",
+    "text": "Imagine teaching a robot arm to navigate around a mug on a table by collecting human demonstrations: half go around the left side, half go around the right. A standard Behavioral Cloning policy trained with MSE loss averages the two valid strategies and drives straight into the mug.\nGenerative policies solve this by learning the full multimodal distribution over future actions rather than its mean. Instead of generating an \\(H \\times W \\times 3\\) image, the policy generates an action chunk—a short trajectory of \\(T_p\\) future joint commands—conditioned on the current camera view and proprioception. Using Flow Matching instead of 100-step DDPM cuts inference to just 5–10 ODE steps, meeting the tight 10–50 Hz real-time control loop required on physical hardware."
+  },
+  {
+    "objectID": "posts/flow-matching-imitation-learning/index.html#intuition-escaping-the-average-action-trap",
+    "href": "posts/flow-matching-imitation-learning/index.html#intuition-escaping-the-average-action-trap",
+    "title": "Flow Matching for Robotic Imitation Learning",
+    "section": "",
+    "text": "Imagine teaching a robot arm to navigate around a mug on a table by collecting human demonstrations: half go around the left side, half go around the right. A standard Behavioral Cloning policy trained with MSE loss averages the two valid strategies and drives straight into the mug.\nGenerative policies solve this by learning the full multimodal distribution over future actions rather than its mean. Instead of generating an \\(H \\times W \\times 3\\) image, the policy generates an action chunk—a short trajectory of \\(T_p\\) future joint commands—conditioned on the current camera view and proprioception. Using Flow Matching instead of 100-step DDPM cuts inference to just 5–10 ODE steps, meeting the tight 10–50 Hz real-time control loop required on physical hardware."
+  },
+  {
+    "objectID": "posts/flow-matching-imitation-learning/index.html#formula-to-code-action-chunk-flow-policy-with-film-conditioning",
+    "href": "posts/flow-matching-imitation-learning/index.html#formula-to-code-action-chunk-flow-policy-with-film-conditioning",
+    "title": "Flow Matching for Robotic Imitation Learning",
+    "section": "2. Formula to Code: Action-Chunk Flow Policy with FiLM Conditioning",
+    "text": "2. Formula to Code: Action-Chunk Flow Policy with FiLM Conditioning\nLet \\(\\mathbf{A}^1 \\in \\mathbb{R}^{T_p \\times D_a}\\) be a ground-truth action chunk of horizon \\(T_p\\) and action dimension \\(D_a\\), and let \\(\\mathbf{o}_t\\) be the robot’s current observation embedding. We flow pure noise \\(\\mathbf{A}^0 \\sim \\mathcal{N}(0, I)\\) into a valid trajectory over flow time \\(\\tau \\in [0, 1]\\):\n\\[\\mathbf{A}^\\tau = (1 - \\tau)\\mathbf{A}^0 + \\tau \\mathbf{A}^1, \\qquad \\mathcal{L}(\\theta) = \\mathbb{E}_{\\tau, \\mathbf{A}^0, (\\mathbf{o}_t, \\mathbf{A}^1)} \\left[ \\left\\Vert{} v_\\theta(\\mathbf{A}^\\tau, \\tau \\mid \\mathbf{o}_t) - (\\mathbf{A}^1 - \\mathbf{A}^0) \\right\\Vert{}^2 \\right]\\]\nAt runtime, we predict \\(T_p = 16\\) future actions, execute the first \\(T_a = 8\\) steps open-loop, and immediately re-observe and replan.\n```python import torch import torch.nn as nn\nclass FiLMBlock1D(nn.Module): def init(self, channels, cond_dim): super().__init__() self.conv = nn.Conv1d(channels, channels, kernel_size=3, padding=1) self.norm = nn.GroupNorm(8, channels) self.film = nn.Linear(cond_dim, channels * 2) # &lt;1&gt;\ndef forward(self, x, cond):\n    h = self.norm(self.conv(x))\n    gamma, beta = self.film(cond).chunk(2, dim=-1)\n    return torch.nn.functional.mish(gamma[..., None] * h + beta[..., None])\n@torch.no_grad() def predict_action_chunk(policy, obs_embed, horizon=16, act_dim=2, steps=10): action = torch.randn(1, horizon, act_dim, device=obs_embed.device) dt = 1.0 / steps for i in range(steps): tau = torch.full((1, 1), i * dt, device=obs_embed.device) action = action + dt * policy(action, tau, obs_embed) # &lt;3&gt; return action[:, :8, :] # &lt;4&gt;"
+  },
+  {
+    "objectID": "posts/diffusion-to-flow-matching/index.html",
+    "href": "posts/diffusion-to-flow-matching/index.html",
+    "title": "From Diffusion to Flow Matching: Straightening Generative Paths",
+    "section": "",
+    "text": "Even after converting a diffusion model into a Probability Flow ODE, its trajectories are heavily curved because the forward noising schedule mixes signal and noise nonlinearly. Curved paths force numerical ODE solvers to take dozens of tiny steps to avoid drifting off course.\nFlow Matching (and Rectified Flow) flips the design around: pick the simplest possible path between a noise sample \\(x_0\\) and a data point \\(x_1\\)—a straight line—and train a neural network \\(v_\\theta(x_t, t)\\) to predict the velocity along that line. Straighter trajectories mean an ODE solver can jump from noise to crisp data in just a handful of Euler steps."
+  },
+  {
+    "objectID": "posts/diffusion-to-flow-matching/index.html#intuition-why-curve-when-you-can-drive-straight",
+    "href": "posts/diffusion-to-flow-matching/index.html#intuition-why-curve-when-you-can-drive-straight",
+    "title": "From Diffusion to Flow Matching: Straightening Generative Paths",
+    "section": "",
+    "text": "Even after converting a diffusion model into a Probability Flow ODE, its trajectories are heavily curved because the forward noising schedule mixes signal and noise nonlinearly. Curved paths force numerical ODE solvers to take dozens of tiny steps to avoid drifting off course.\nFlow Matching (and Rectified Flow) flips the design around: pick the simplest possible path between a noise sample \\(x_0\\) and a data point \\(x_1\\)—a straight line—and train a neural network \\(v_\\theta(x_t, t)\\) to predict the velocity along that line. Straighter trajectories mean an ODE solver can jump from noise to crisp data in just a handful of Euler steps."
+  },
+  {
+    "objectID": "posts/diffusion-to-flow-matching/index.html#formula-to-code-conditional-flow-matching-loss",
+    "href": "posts/diffusion-to-flow-matching/index.html#formula-to-code-conditional-flow-matching-loss",
+    "title": "From Diffusion to Flow Matching: Straightening Generative Paths",
+    "section": "2. Formula to Code: Conditional Flow Matching Loss",
+    "text": "2. Formula to Code: Conditional Flow Matching Loss\nDefine the linear interpolation between noise \\(x_0 \\sim \\mathcal{N}(0, I)\\) and data \\(x_1 \\sim q(x_1)\\) for \\(t \\in [0, 1]\\):\n\\[x_t = (1 - t)x_0 + t x_1, \\qquad u_t(x_t \\mid x_0, x_1) = \\frac{dx_t}{dt} = x_1 - x_0\\]\nThe entire training objective reduces to simple mean-squared error on the constant target velocity \\(x_1 - x_0\\):\n\\[\\mathcal{L}_{\\text{CFM}}(\\theta) = \\mathbb{E}_{t \\sim \\mathcal{U}[0, 1],\\, x_0 \\sim p_0,\\, x_1 \\sim p_1} \\left[ \\left\\Vert{} v_\\theta(x_t, t) - (x_1 - x_0) \\right\\Vert{}^2 \\right]\\]\n```python import torch import torch.nn.functional as F\ndef flow_matching_loss(model, x1): x0 = torch.randn_like(x1) # &lt;1&gt; t = torch.rand(x1.shape[0], 1, device=x1.device) # &lt;2&gt; xt = (1.0 - t) * x0 + t * x1 # &lt;3&gt; target_velocity = x1 - x0 pred_velocity = model(xt, t) return F.mse_loss(pred_velocity, target_velocity)\n@torch.no_grad() def euler_sample(model, x0, steps=10): x = x0 dt = 1.0 / steps for i in range(steps): t = torch.full((x.shape[0], 1), i * dt, device=x.device) x = x + dt * model(x, t) # &lt;4&gt; return x"
+  },
+  {
+    "objectID": "roadmap.html",
+    "href": "roadmap.html",
+    "title": "Conceptual Roadmap",
+    "section": "",
+    "text": "1.1.1 Histogram normalization & equalization,\n1.1.2 Affine transformations (homogeneous coordinates),\n1.1.3 Spatial interpolation (nearest-neighbor bilinear bicubic)\n\n\n\n\n\n1.2.1: 2D convolution & correlation (Gaussian, Sobel, LoG, edge detection)\n1.2.2: 2D Fourier Transform and & FFT\n1.2.3: frequency-domain filtering & aliasing\n\n\n\n\n\n1.3.1: Degradation models & motion blur (PSFs)\n1.3.2: Naive inverse filtering vs. the Wiener filter (linear MMSE denoising)\n\n\n\n\n\n1.4.1: \\(k\\)-Means clustering in pixel/feature space\n1.4.2: Felzenszwalb–Huttenlocher graph-based segmentation\n1.4.3: Normalized Cuts (NCuts) via graph Laplacians & spectral clustering"
+  },
+  {
+    "objectID": "roadmap.html#image-processing",
+    "href": "roadmap.html#image-processing",
+    "title": "Conceptual Roadmap",
+    "section": "",
+    "text": "1.1.1 Histogram normalization & equalization,\n1.1.2 Affine transformations (homogeneous coordinates),\n1.1.3 Spatial interpolation (nearest-neighbor bilinear bicubic)\n\n\n\n\n\n1.2.1: 2D convolution & correlation (Gaussian, Sobel, LoG, edge detection)\n1.2.2: 2D Fourier Transform and & FFT\n1.2.3: frequency-domain filtering & aliasing\n\n\n\n\n\n1.3.1: Degradation models & motion blur (PSFs)\n1.3.2: Naive inverse filtering vs. the Wiener filter (linear MMSE denoising)\n\n\n\n\n\n1.4.1: \\(k\\)-Means clustering in pixel/feature space\n1.4.2: Felzenszwalb–Huttenlocher graph-based segmentation\n1.4.3: Normalized Cuts (NCuts) via graph Laplacians & spectral clustering"
+  },
+  {
+    "objectID": "roadmap.html#classical-ml",
+    "href": "roadmap.html#classical-ml",
+    "title": "Conceptual Roadmap",
+    "section": "2. Classical ML",
+    "text": "2. Classical ML\n\n2.1 Foundations & Theory\n\n2.1.1: Bias-variance tradeoff\n2.1.2: \\(L_1\\)/\\(L_2\\) regularization\n2.1.3: Cross-validation\n2.1.4: MLE vs. MAP\n\n\n\n2.2 Regression & Classification\n\n2.2.1: Linear regression\n2.2.2: Logistic regression\n2.2.3: Softmax/cross-entropy\n2.2.4: SVMs & the kernel trick\n\n\n\n2.3 Unsupervised Learning\n\n2.3.1: \\(k\\)-Means\n2.3.2: Gaussian Mixture Models & EM\n2.3.3: PCA / SVD\n\n\n\n2.4 Ensembles\n\n2.4.1: Decision trees\n2.4.2: Bagging vs. boosting\n2.4.3: Random Forests\n2.4.4: XGBoost / LightGBM"
+  },
+  {
+    "objectID": "roadmap.html#deep-learning",
+    "href": "roadmap.html#deep-learning",
+    "title": "Conceptual Roadmap",
+    "section": "3. Deep Learning",
+    "text": "3. Deep Learning\n\n3.1 Core Mechanics\n\n3.1.1: MLPs & backpropagation\n3.1.2: Weight initialization (Xavier/Kaiming)\n3.1.3: Vanishing/exploding gradients\n3.1.4: ResNets\n\n\n\n3.2 Normalization & Conditioning\n\n3.2.1: BatchNorm vs. LayerNorm vs. RMSNorm\n3.2.2: FiLM & AdaLN-Zero\n\n\n\n3.3 Attention & Sequences\n\n3.3.1: CNNs\n3.3.2: RNNs/LSTMs\n3.3.3: Scaled dot-product attention\n3.3.4: Positional encodings (Sinusoidal, RoPE)\n3.3.5: KV caching\n\n\n\n3.4 Optimization & Beyond\n\n3.4.1: SGD + momentum → Adam / AdamW\n3.4.2: LR schedules\n3.4.3: State Space Models (Mamba)"
+  },
+  {
+    "objectID": "roadmap.html#generative-modeling",
+    "href": "roadmap.html#generative-modeling",
+    "title": "Conceptual Roadmap",
+    "section": "4. Generative Modeling",
+    "text": "4. Generative Modeling\n\n4.1 Latent & Likelihood Foundations\n\n4.1.1: Autoregressive models\n4.1.2: Normalizing Flows (RealNVP)\n4.1.3: VAEs (ELBO & reparameterization)\n\n\n\n4.2 Implicit & Energy-Based\n\n4.2.1: GANs (minimax, WGAN)\n4.2.2: EBMs (Score Matching & Langevin dynamics)\n\n\n\n4.3 Continuous-Time Diffusion\n\n4.3.1: From DDPM to DDIM: Making Diffusion Deterministic and Fast\n4.3.2: Diffusion SDEs to the Probability Flow ODE\n4.3.3: Classifier-Free Guidance (CFG) & Diffusion Transformers (DiT)\n\n\n\n4.4 Flows & Few-Step SOTA\n\n4.4.1: From Diffusion to Flow Matching: Straightening Generative Paths\n4.4.2: Rectified Flow\n4.4.3: Stochastic Interpolants\n4.4.4: Consistency Models\n\n\n\n4.5 Cutting Edge\n\n4.5.1: Flow Maps\n4.5.2: MeanFlow\n4.5.3: Normalizing Flow Maps\n4.5.4: Flow Map Trajectory Tilting\n4.5.5: Discrete / Masked Diffusion"
+  },
+  {
+    "objectID": "roadmap.html#reinforcement-learning",
+    "href": "roadmap.html#reinforcement-learning",
+    "title": "Conceptual Roadmap",
+    "section": "5. Reinforcement Learning",
+    "text": "5. Reinforcement Learning\n\n5.1 Foundations\n\n5.1.1: MDPs\n5.1.2: Bellman optimality equations\n5.1.3: Dynamic Programming (Value & Policy Iteration)\n\n\n\n5.2 Model-Free Value Methods\n\n5.2.1: Monte Carlo vs. TD learning\n5.2.2: SARSA\n5.2.3: Q-Learning\n5.2.4: DQN\n\n\n\n5.3 Policy Gradients & Actor-Critic\n\n5.3.1: REINFORCE\n5.3.2: Baselines & GAE\n5.3.3: A2C\n5.3.4: TRPO\n5.3.5: PPO\n\n\n\n5.4 Off-Policy Continuous Control\n\n5.4.1: DDPG\n5.4.2: TD3\n5.4.3: Soft Actor-Critic (SAC)\n\n\n\n5.5 Model-Based & Modern RL\n\n5.5.1: World Models / Dreamer\n5.5.2: MuZero\n5.5.3: Imitation Learning & Offline RL (BC, DAgger, CQL)\n5.5.4: DPO & GRPO"
+  },
+  {
+    "objectID": "roadmap.html#robotics",
+    "href": "roadmap.html#robotics",
+    "title": "Conceptual Roadmap",
+    "section": "6. Robotics",
+    "text": "6. Robotics\n\n6.1 Kinematics & Geometry\n\n6.1.1: \\(SE(2)/SE(3)\\) transforms\n6.1.2: Rotations & quaternions\n6.1.3: Forward/inverse kinematics\n6.1.4: Jacobians & dynamics\n\n\n\n6.2 State Estimation & Perception\n\n6.2.1: Bayes filters\n6.2.2: Kalman / EKF / UKF\n6.2.3: Particle Filters\n6.2.4: SLAM & visual odometry\n\n\n\n6.3 Planning & Control\n\n6.3.1: Search & Sampling\n\nA*\nWeighted A*\nPRM\nRRT / RRT*\n\n6.3.2: Control & Optimization\n\nPID\nLQR\nDirect Collocation / Trajectory Optimization\nMPC\nControl Barrier Functions (CBFs)\n\n\n\n\n6.4 Robot Learning\n\n6.4.1: Flow Matching for Robotic Imitation Learning\n6.4.2: Action Chunking\n6.4.3: Diffusion Policy\n6.4.4: Vision-Language-Action (VLA) models (\\(\\pi_0\\))\n6.4.5: Riemannian Flow Matching on \\(SE(3)\\)"
+  },
+  {
+    "objectID": "roadmap.html#medical-biotech-applications",
+    "href": "roadmap.html#medical-biotech-applications",
+    "title": "Conceptual Roadmap",
+    "section": "7. Medical & Biotech Applications",
+    "text": "7. Medical & Biotech Applications\n\n7.1 Biomedical Imaging\n\n7.1.1: Semantic segmentation (U-Net / nnU-Net)\n7.1.2: Image registration\n7.1.3: Accelerated MRI reconstruction\n\n\n\n7.2 Generative Structural Biology\n\n7.2.1: \\(E(3)/SE(3)\\) equivariant networks\n7.2.2: Protein structure prediction\n7.2.3: Diffusion/flow matching for molecules & proteins\n\n\n\n7.3 Clinical ML & Deployment\n\n7.3.1: EHR time-series\n7.3.2: Survival analysis\n7.3.3: Uncertainty quantification & calibration\n7.3.4: Hospital distribution shift\n7.3.5: Federated Learning"
+  },
+  {
+    "objectID": "roadmap.html#physics-simulation-rl-environments-emulation",
+    "href": "roadmap.html#physics-simulation-rl-environments-emulation",
+    "title": "Conceptual Roadmap",
+    "section": "8. Physics Simulation, RL Environments & Emulation",
+    "text": "8. Physics Simulation, RL Environments & Emulation\n\n8.1 Emulation (Systems & Determinism)\n\n8.1.1: CHIP-8 in WebAssembly\n8.1.2: Game Boy / NES (fetch-decode-execute, memory-mapped I/O, scanline PPU)\n\n\n\n8.2 Physics Engine Internals\n\n8.2.1: Symplectic integrators (Euler, Semi-Implicit Euler, RK4)\n8.2.2: Collision detection (AABB, SAT, GJK/EPA)\n8.2.3: Contact solvers\n\n\n\n8.3 GPU-Vectorized RL Environments\n\n8.3.1: Headless emulators\n8.3.2: MuJoCo / MJX\n8.3.3: NVIDIA Isaac Lab\n8.3.4: Genesis\n\n\n\n8.4 Sim-to-Real\n\n8.4.1: System identification\n8.4.2: Domain randomization\n8.4.3: Solver sensitivity"
+  },
+  {
+    "objectID": "roadmap.html#efficient-edge-ml",
+    "href": "roadmap.html#efficient-edge-ml",
+    "title": "Conceptual Roadmap",
+    "section": "9. Efficient & Edge ML",
+    "text": "9. Efficient & Edge ML\n\n9.1 Hardware Intuition\n\n9.1.1: Roofline model\n9.1.2: Arithmetic intensity\n9.1.3: FlashAttention\n\n\n\n9.2 Model Compression\n\n9.2.1: Pruning & sparsity\n9.2.2: Quantization (INT8, AWQ 4-bit, 1.58-bit)\n9.2.3: Knowledge & Consistency Distillation\n\n\n\n9.3 Edge & Browser Deployment\n\n9.3.1: PyTorch → ONNX Runtime Web / WebGPU\n9.3.2: SIMD-accelerated robotics planning (VAMP)"
+  },
+  {
+    "objectID": "blog.html",
+    "href": "blog.html",
+    "title": "Blog",
+    "section": "",
+    "text": "Order By\n      Default\n      \n        Title\n      \n      \n        Date - Oldest\n      \n      \n        Date - Newest\n      \n    \n  \n    \n      \n      \n    \n\n\n\n\n\n\n\n\n\n\nFlow Matching for Robotic Imitation Learning\n\n\n\nRobotics\n\nFlow Matching\n\nImitation Learning\n\n\n\n\nWhy MSE regression fails on multimodal human demonstrations, and how action-chunked Flow Matching powers fast closed-loop robot policies.\n\n\n\n\n\n\nDec 10, 2026\n\n3 min\n\n\n\n\n\n\n\n\n\n\n\nFrom Diffusion to Flow Matching: Straightening Generative Paths\n\n\n\nGenerative Modeling\n\nFlow Matching\n\nPyTorch\n\n\n\n\nWhy curved score-based diffusion paths waste solver steps, and how Conditional Flow Matching learns straight-line velocity fields directly.\n\n\n\n\n\n\nDec 7, 2026\n\n2 min\n\n\n\n\n\n\n\n\n\n\n\nDiffusion SDEs to the Probability Flow ODE\n\n\n\nGenerative Modeling\n\nDiffusion\n\nDifferential Equations\n\n\n\n\nMoving from discrete Markov chains to continuous-time stochastic differential equations and why every diffusion SDE hides a deterministic ODE.\n\n\n\n\n\n\nDec 4, 2026\n\n2 min\n\n\n\n\n\n\n\n\n\n\n\nFrom DDPM to DDIM: Making Diffusion Deterministic and Fast\n\n\n\nGenerative Modeling\n\nDiffusion\n\nTheory\n\n\n\n\nWhy standard DDPM needs 1,000 noisy steps, how non-Markovian forward processes remove the bottleneck, and a 2D Swiss Roll implementation.\n\n\n\n\n\n\nDec 1, 2026\n\n2 min\n\n\n\n\n\n\n\n\n\n\n\nWelcome: What This Blog Is For (and How It Works)\n\n\n\nnews\n\n\n\n\n\n\n\n\n\n\n\nNov 30, 2026\n\n3 min\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "projects/flow-matching-pusht/index.html",
+    "href": "projects/flow-matching-pusht/index.html",
+    "title": "Action-Chunk Flow Policy for 2D Manipulation",
+    "section": "",
+    "text": "Links: GitHub Repository · Live Browser Demo · Related Blog Post"
+  },
+  {
+    "objectID": "projects/flow-matching-pusht/index.html#overview",
+    "href": "projects/flow-matching-pusht/index.html#overview",
+    "title": "Action-Chunk Flow Policy for 2D Manipulation",
+    "section": "Overview",
+    "text": "Overview\nStandard regression-based imitation learning averages conflicting human demonstrations and fails on non-convex manipulation tasks. This project implements a lightweight 1D Temporal U-Net with FiLM conditioning trained via Conditional Flow Matching to predict 16-step action chunks on the 2D Push-T benchmark."
+  },
+  {
+    "objectID": "projects/flow-matching-pusht/index.html#key-results",
+    "href": "projects/flow-matching-pusht/index.html#key-results",
+    "title": "Action-Chunk Flow Policy for 2D Manipulation",
+    "section": "Key Results",
+    "text": "Key Results\n\n\n\nPolicy\nSampling Steps\nLatency (CPU)\nTask Coverage\n\n\n\n\nMSE Behavior Cloning\n1\n1.1 ms\n41%\n\n\nDiffusion Policy (DDIM)\n16\n19.2 ms\n88%\n\n\nFlow Matching (Euler)\n8\n8.7 ms\n91%"
+  },
+  {
+    "objectID": "projects/flow-matching-pusht/index.html#technical-highlights",
+    "href": "projects/flow-matching-pusht/index.html#technical-highlights",
+    "title": "Action-Chunk Flow Policy for 2D Manipulation",
+    "section": "Technical Highlights",
+    "text": "Technical Highlights\n\nStraight-line ODE trajectories: Cuts sampling steps in half compared to DDIM while maintaining multimodal obstacle avoidance.\nReceding-horizon control: Predicts \\(T_p = 16\\) future actions and executes \\(T_a = 8\\) before re-querying observations.\nEdge export: Quantized to INT8 ONNX (&lt; 4 MB) so the closed-loop policy runs client-side via ONNX Runtime Web."
+  },
+  {
+    "objectID": "projects/flow-matching-pusht/index.html#demo",
+    "href": "projects/flow-matching-pusht/index.html#demo",
+    "title": "Action-Chunk Flow Policy for 2D Manipulation",
+    "section": "Demo",
+    "text": "Demo\n\n\n\n\n\n\nNote\n\n\n\nEmbedded ONNX + HTML5 Canvas Push-T rollout coming soon."
+  },
+  {
+    "objectID": "resume.html#education",
+    "href": "resume.html#education",
+    "title": "Resume",
+    "section": "Education",
+    "text": "Education\n\nUniversity of Massachusetts Amherst\nAmherst, Massachusetts\n\n\nM.S. in Electrical and Computer Engineering\n2025\n\n\nRobotics Club Member\n\n\nB.S. in Computer Engineering\n2023\n\n\nDean’s List, Robotics Club Member, Hack UMass 2021 Participant"
+  },
+  {
+    "objectID": "resume.html#work-experience",
+    "href": "resume.html#work-experience",
+    "title": "Resume",
+    "section": "Work Experience",
+    "text": "Work Experience\n\nFreelance — Software Engineer & Data Scientist\nNorthampton, Massachusetts\n\n\n\n2025 – Present\n\n\nFormulated original software engineering, algorithmic, and data science problems engineered to satisfy strict technical, mathematical, and difficulty constraints.\nDeveloped verified, reproducible reference solutions and comprehensive test suites in Python to validate correctness, edge-case coverage, and computational efficiency.\nTranslated ambiguous client specifications into well-scoped problem statements with unambiguous acceptance criteria and clear grading rubrics.\nAudited and refined complex technical solutions to eliminate edge-case failures, enforce best practices, and guarantee full alignment with project requirements\n\n\nRocket Insights — Software Engineer\nNewburyport, Massachusetts\n\n\nMIT Horizon Learning Platform (Backend Lead / Project Lead)\nJune 2018 – May 2020\n\n\nActed as back-end lead for a web application enabling users to search and view material from Contentful.\nDeveloped a Node.js server to serve content and implement authentication and tenant management.\nCreated a back-end API to manage user data in compliance with GDPR and client security standards.\nLed the client onboarding process by coordinating meetings and building SAML integrations for a simple, intuitive SSO authentication experience.\n\n\nMeateater (Full Stack Developer)\n\n\nWorked on a team to build a Single Page Application using Vue.js and Node.js interfacing with WordPress.\nContributed to a Node.js API relay server that transforms raw data into a consumable format.\nBuilt a responsive front-end in Vue.js to navigate and display content from the WordPress back-end.\nImplemented Redis caching for frequently viewed articles to improve application performance.\n\nInternal Responsibilities\n\nMaintained a 100% track record of delivering projects I led or contributed to on time and within the initially agreed-upon budget.\nContributed to a consistent record of client satisfaction resulting in a 100% rate of returning customers and follow-up contracts.\nConsulted with and mentored other developers internally whenever my areas of expertise could add value.\nAssumed ownership of and executed a major refactor of internal projects involving both design and structural overhauls.\n\n\nStar Systems Company — Web Developer\nGeorgetown, Massachusetts\n\n\nCompany Website\nMay 2016 – June 2018\n\n\nCustomized and maintained WordPress website by deploying new content, features, and plugins, ensuring compatibility across devices.\nPerformed regular site maintenance, including plugin and core updates, backups, and troubleshooting to ensure uptime and reliability.\nAttended events coordinating with race officials to set up clocks and synchronize them with official race times."
+  },
+  {
+    "objectID": "resume.html#projects",
+    "href": "resume.html#projects",
+    "title": "Resume",
+    "section": "Projects",
+    "text": "Projects\n\nView all →\n\n\nMOES: Multiplayer Online Emulator Suite\nOngoing\n\n\nEngineered browser-based emulators for Game Boy, NES, and CHIP-8 in JavaScript by simulating hardware from datasheet specifications.\nDesigned a web platform to select emulator consoles, handle button input and screen output, and relay emulator state to the server.\nBuilt a multiplayer synchronization server using Node.js and WebSockets to relay user input, enabling real-time online gameplay across devices.\n\n\nComputer Vision-Based Path Planning for 6-DOF Robotic Arms Using Deep Q-Learning and Neural Networks\nFall 2024\n\n\nDesigned and implemented a modular neural network pipeline integrating object detection, path planning, and coordinate transformation.\nCreated a custom environment and agent from scratch and trained deep learning models in Python with TensorFlow and PyTorch.\nAchieved a 100% success rate in object detection, localization, path-finding, and grasp execution across all test cases.\n\n\nOptimizing Path Planning for Search and Rescue Drones Using Reinforcement Learning\nSpring 2024\n\n\nCollaborated in a group of 3 to develop a reinforcement learning approach to locating a missing object from a probability distribution.\nDeveloped a simulation environment and neural network-based agent trained on randomly generated data.\nAchieved a 500% speedup over the naive baseline and a 15% speedup over shortest-path algorithm metrics.\n\n\nManaging the Health of Aquatic Ecosystems through Remote Sensors and Web-Based Data Analytics Platform\n2023\n\n\nDesigned the system architecture and multiple subsystems including a custom PCB, embedded software, communications, and a data analytics platform.\nDeveloped and deployed the analytics platform to display telemetry, identify key metrics, trends, and seasonality, filter noise, and generate predictions.\nApplied vendor, earned value, and schedule management principles to deliver the project on time and within budget."
+  },
+  {
+    "objectID": "resume.html#skills",
+    "href": "resume.html#skills",
+    "title": "Resume",
+    "section": "Skills",
+    "text": "Skills\n\nLanguages & Libraries: Python, JavaScript, TypeScript, React.js, Vue.js, Node.js, Express.js, Vuex, Redux, SQL, GraphQL, Go, Bash, CSS\nTools & Software: Git, Linux, Docker, AWS, Heroku, Redis, Webpack, CI/CD, VirtualBox"
+  }
+]
