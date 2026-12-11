@@ -1,6 +1,6 @@
 ---
 title: "Blog"
-subtitle: "From first-principles math and theory to low dimensional proof of concept code and visual demos to practical ML and robotics applications.<br><br>Want to see the bigger picture? View the [conceptual roadmap](roadmap.html) to see planned posts and how concepts relate to each other."
+subtitle: "From first-principles math and theory to low dimensional proof of concept code and visual demos to practical ML and robotics applications.<br><br>Want to see the bigger picture? View the [conceptual roadmap](roadmap.html) to see planned posts and and a structured curriculum organized by conceptual similarty"
 listing:
   contents: posts
   sort: "date desc"

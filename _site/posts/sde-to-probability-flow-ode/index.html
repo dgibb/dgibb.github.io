@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-12-04">
-<meta name="description" content="Moving from discrete Markov chains to continuous-time stochastic differential equations—and why every diffusion SDE hides a deterministic ODE.">
+<meta name="description" content="Moving from discrete Markov chains to continuous-time stochastic differential equations and why every diffusion SDE hides a deterministic ODE.">
 
 <title>Diffusion SDEs to the Probability Flow ODE – David Gibb</title>
 <style>
@@ -43,7 +43,6 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../../site_libs/quarto-html/popper.min.js"></script>
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
@@ -317,6 +316,10 @@ window.Quarto = {
 <span class="menu-text">Blog</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="../../roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../../resume.html"> 
 <span class="menu-text">Resume</span></a>
   </li>  
@@ -348,7 +351,7 @@ window.Quarto = {
       <h1 class="title">Diffusion SDEs to the Probability Flow ODE</h1>
                   <div>
         <div class="description">
-          Moving from discrete Markov chains to continuous-time stochastic differential equations—and why every diffusion SDE hides a deterministic ODE.
+          Moving from discrete Markov chains to continuous-time stochastic differential equations and why every diffusion SDE hides a deterministic ODE.
         </div>
       </div>
                           <div class="quarto-categories">
@@ -387,12 +390,12 @@ window.Quarto = {
 
 
 <section id="intuition-random-walks-vs.-smooth-streamlines" class="level2">
-<h2 class="anchored" data-anchor-id="intuition-random-walks-vs.-smooth-streamlines">1. Intuition: Random Walks vs.&nbsp;Smooth Streamlines</h2>
+<h2 data-anchor-id="intuition-random-walks-vs.-smooth-streamlines">1. Intuition: Random Walks vs.&nbsp;Smooth Streamlines</h2>
 <p>Instead of adding noise in <span class="math inline">\(T = 1000\)</span> discrete jumps, imagine letting <span class="math inline">\(T \to \infty\)</span> so noise flows continuously over time <span class="math inline">\(t \in [0, 1]\)</span>. Forward noising becomes a <strong>Stochastic Differential Equation (SDE)</strong>—like watching a drop of ink diffuse in water.</p>
 <p>Running time backward gives a reverse SDE that turns noise back into data, jittering randomly at every instant. Remarkably, there exists a purely deterministic <strong>Probability Flow ODE</strong> with <em>no random jitter</em> whose particles follow smooth trajectories that produce the exact same probability distribution <span class="math inline">\(p_t(x)\)</span> at every single timestamp <span class="math inline">\(t\)</span>. That unlocks exact log-likelihood computation, latent editing, and fast adaptive ODE solvers.</p>
 </section>
 <section id="formula-to-code-reverse-sde-vs.-probability-flow-ode" class="level2">
-<h2 class="anchored" data-anchor-id="formula-to-code-reverse-sde-vs.-probability-flow-ode">2. Formula to Code: Reverse SDE vs.&nbsp;Probability Flow ODE</h2>
+<h2 data-anchor-id="formula-to-code-reverse-sde-vs.-probability-flow-ode">2. Formula to Code: Reverse SDE vs.&nbsp;Probability Flow ODE</h2>
 <p>For a forward SDE <span class="math inline">\(dx = f(x, t)\,dt + g(t)\,dw\)</span>, the reverse-time SDE and its corresponding deterministic Probability Flow ODE both depend only on the score function <span class="math inline">\(\nabla_x \log p_t(x)\)</span>:</p>
 <p><span class="math display">\[\text{Reverse SDE:} \quad dx = \left[f(x, t) - g(t)^2 \nabla_x \log p_t(x)\right] dt + g(t)\,d\bar{w}\]</span></p>
 <p><span class="math display">\[\text{Probability Flow ODE:} \quad dx = \left[f(x, t) - \frac{1}{2} g(t)^2 \nabla_x \log p_t(x)\right] dt\]</span></p>
@@ -454,13 +457,6 @@ window.Quarto = {
       window.document.body.appendChild(container);
     }
     setColorSchemeToggle(hasAlternateSentinel())
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
     const isCodeAnnotation = (el) => {
       for (const clz of el.classList) {
         if (clz.startsWith('code-annotation-')) {                     
@@ -525,7 +521,7 @@ window.Quarto = {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
+        var filterRegex = new RegExp("[https:\/\/dgibb\.github\.io](https:\/\/dgibb\.github\.io)");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

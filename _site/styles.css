@@ -7,3 +7,173 @@
 body.quarto-dark .quarto-title-banner .subtitle a {
   color: #60a5fa;
 }
+
+.level2 > .table {
+  border-top: none;
+}
+
+#listing-coming-soon .quarto-grid-link {
+  pointer-events: none;
+  cursor: default;
+}
+
+#listing-coming-soon .quarto-grid-item {
+  opacity: 0.55;
+  filter: grayscale(100%);
+  border-style: dashed;
+}
+
+.cv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+}
+
+/* Company — Role: darker and larger */
+.cv-row.cv-org {
+  margin-top: 1.4rem;
+
+}
+
+.cv-row.cv-org strong {
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+/* Project / sub-role: slightly smaller and lighter */
+.cv-row.cv-sub,
+.cv-sub {
+  margin-top: 0.1rem;
+  font-size: 0.95rem;
+  color: var(--bs-secondary-color);
+  margin-bottom: 0.5rem;
+}
+
+.cv-row.cv-sub strong,
+.cv-sub strong {
+  color: var(--bs-secondary-color);
+  font-weight: 600;
+}
+
+.cv-row > p,
+.cv-sub > p {
+  margin-top: 0;
+  margin-bottom: 0.2rem;
+}
+
+.cv-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.5rem;
+  background-color: var(--bs-tertiary-bg);
+}
+
+.cv-filters,
+.cv-pdf-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.cv-filter-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+  margin-right: 0.2rem;
+}
+
+.cv-hidden {
+  display: none !important;
+}
+
+.cv-skills-group ul {
+  margin-bottom: 0.25rem;
+}
+
+@media print {
+  .cv-toolbar {
+    display: none !important;
+  }
+}
+
+/* Resume title banner layout */
+.cv-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.cv-title-row h1.title {
+  margin-bottom: 0;
+}
+
+.quarto-title-banner .cv-pdf-btn {
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.quarto-title-banner .cv-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+}
+
+.cv-filters {
+    margin-top: 1.5rem !important;
+}
+
+.cv-filter-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+  margin-right: 0.2rem;
+}
+
+/* Section header with right-aligned link (e.g., Projects -> View all) */
+h2.cv-heading-with-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+h2.cv-heading-with-link a {
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+h2.cv-heading-with-link a:hover {
+  text-decoration: underline;
+}
+
+.cv-hidden {
+  display: none !important;
+}
+
+.cv-skills-group ul {
+  margin-bottom: 0.25rem;
+}
+
+@media print {
+  .cv-pdf-btn,
+  .cv-filters,
+  h2.cv-heading-with-link a {
+    display: none !important;
+  }
+}

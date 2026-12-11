@@ -1,27 +1,32 @@
 ---
 title: "About Me"
-image: profile.jpg
-about:
-  template: trestles
-  image-shape: rounded
-  links:
-    - icon: github
-      text: GitHub
-      href: https://github.com/yourusername
-    - icon: linkedin
-      text: LinkedIn
-      href: https://linkedin.com/in/yourusername
-    - icon: envelope
-      text: Email
-      href: mailto:you@example.com
-    - icon: file-earmark-text
-      text: Resume
-      href: resume.qmd
+page-layout: full
+title-block-banner: true
 ---
 
-I'm an engineer and researcher interested in **generative modeling**, **robotics**, and **high-performance simulation**. I like understanding methods from first principles, deriving the math, writing minimal toy implementations from scratch, and compiling working demos that run in real time.
+:::: {.grid}
 
-## Focus Areas
+::: {.g-col-12 .g-col-md-5 .text-center .pe-md-5}
+![](profile.jpg){.rounded width="85%" fig-alt="Profile photo"}
+
+### Contact & Links
+
+[<i class="bi bi-github"></i> GitHub](https://github.com/dgibb){.btn .btn-outline-secondary .d-block .mb-2}
+[<i class="bi bi-linkedin"></i> LinkedIn](https://www.linkedin.com/in/david-gibb-a04816b6/){.btn .btn-outline-secondary .d-block .mb-2}
+[<i class="bi bi-envelope"></i> DGibb802@gmail.com](mailto:dgibb802@gmail.com){.btn .btn-outline-secondary .d-block .mb-2}
+[<i class="bi bi-file-earmark-text"></i> Resume](resume.qmd){.btn .btn-outline-secondary .d-block}
+:::
+
+::: {.g-col-12 .g-col-md-7}
+I'm an engineer and researcher interested in **generative modeling**, **robotics**, and **high-performance simulation**. I like understanding methods from first principles, deriving the math, writing minimal proof-of-concept implementations from scratch, and compiling practical working demos that solve real world problems.
+
+I have worked independently as a freelance contractor and technical consultant across academic research, consumer hardware, and digital media including collaborations with **MIT**, **Bose**, and **Chernin Media**.
+
+Operating across such distinct environments taught me how to scope open-ended technical problems quickly, translate between research goals and production requirements, and deliver dependable software under real-world constraints whether building research prototypes, hardware-adjacent tools, or media engineering workflows
+
+## Education & Areas of interest
+
+I am currently pursuing M.S. in Electrical and Computer Engineering at **The University of Massachusetts Amherst**, building on a background in B.S. in Computer Engineering. My coursework and independent research sit at the intersection of mathematical machine learning, physical AI, and systems-level engineering:
 
 * **Generative Modeling:** Diffusion models, continuous-time SDEs/ODEs, Flow Matching, and few-step sampling methods.
 * **Robotics & Control:** Motion planning, trajectory optimization, and visuomotor imitation learning (Diffusion Policy / Flow Matching policies).
@@ -39,4 +44,12 @@ I'm an engineer and researcher interested in **generative modeling**, **robotics
 
 ## About This Site
 
-Every blog post here follows a three-part format: an intuitive explanation without jargon, a toy model connecting equations directly to code, and a practical demo you can inspect or run in the browser.
+This site serves as my personal portfolio, a showcase for my projects and my personal blog  posts here typically follow a four-part format:
+
+1. **Intuition:** An intuitive explanation of the concept meant for a layman.
+2. **Math & Theory:** A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.
+3. **Proof of Concept:** A simple proof-of-concept model connecting the equations directly to code.
+4. **Practical Demo:** A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.
+:::
+
+::::

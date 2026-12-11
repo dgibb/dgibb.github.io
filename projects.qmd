@@ -2,7 +2,9 @@
 title: "Projects"
 subtitle: "Selected work across generative modeling, robotics planning, physics simulation, and emulation."
 listing:
-  contents: "projects/*/index.qmd"
+  contents: 
+    - projects/*/index.qmd
+    - coming-soon.yml
   sort: "date desc"
   type: grid
   grid-columns: 3
@@ -10,6 +12,8 @@ listing:
   sort-ui: false
   filter-ui: true
   fields: [image, title, description, categories, date]
+  image-height: "180px"
+  image-placeholder: images/default-thumb.svg
 page-layout: full
 title-block-banner: true
 ---

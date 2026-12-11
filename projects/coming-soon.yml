@@ -1,0 +1,4 @@
+- title: "Game Boy (LR35902) Cycle-Accurate Emulator"
+  description: "Coming soon — Rust + WebAssembly Game Boy emulator with scanline PPU rendering and headless RL stepping."
+  categories: [Coming Soon, Emulation, Rust]
+  image: images/default-thumb.svg

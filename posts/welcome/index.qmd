@@ -1,12 +1,47 @@
 ---
-title: "Welcome To My Blog"
+title: "Welcome: What This Blog Is For (and How It Works)"
 author: "Tristan O'Malley"
-date: "2026-12-07"
+date: "2026-11-30"
 categories: [news]
+image: thumbnail.jpg
 ---
 
-This is the first post in a Quarto blog. Welcome!
+This blog is a technical notebook for bridging the gap between **reading a paper** and **actually understanding how the system works under the hood**.
 
-![](thumbnail.jpg)
+Most technical writing leans heavily to one side: either high-level intuition that hand-waves the math, or dense derivations disconnected from working code. My goal here is to document ideas across machine learning, robotics, and low-level simulation in a way that connects all three—why an idea exists, how the math actually works, and what it looks like when you build a minimal version from scratch.
 
-Since this post doesn't specify an explicit `image`, the first image in the post will be used in the listing page of posts.
+## How Posts Are Structured
+
+While not every post will follow a rigid template, most deep dives here will be organized into three parts:
+
+1. **Intuition:** An intuitive explanation of the concept meant for a layman.
+2. **Math & Theory:** A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.
+3. **Proof of Concept:** A simple proof-of-concept model connecting the equations directly to code.
+4. **Practical Demo:** A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.
+
+Rather than scattering posts across random one-off subjects, everything on this site maps back to a nine-track curriculum spanning foundations through modern research and systems engineering:
+
+1. **Image Processing** — Filtering, frequency analysis, inverse problems, and classical segmentation.
+2. **Classical ML** — Statistical foundations, regression/classification, unsupervised methods, and ensembles.
+3. **Deep Learning** — Backpropagation, normalization, conditioning, attention mechanisms, and optimization.
+4. **Generative Modeling** — VAEs, energy-based models, continuous-time diffusion, flow matching, and few-step generative models.
+5. **Reinforcement Learning** — MDPs, value methods, policy gradients, continuous control, and model-based RL.
+6. **Robotics** — Kinematics, state estimation, motion planning, control, and robot learning.
+7. **Medical & Biotech Applications** — Biomedical imaging, geometric deep learning for biology, and clinical deployment.
+8. **Physics Simulation, RL Environments & Emulation** — Cycle-accurate emulators, physics engine internals, vectorized environments, and sim-to-real transfer.
+9. **Efficient & Edge ML** — Hardware-aware performance, compression, quantization, and edge/browser deployment.
+
+## About the Publishing Order
+
+**Posts will not be published strictly in numerical order.**
+
+If I waited to finish every foundational topic in Track 1 and Track 2 before writing about flow matching, robotic planning, or building an emulator in WebAssembly, I'd never get to the things I'm actively researching and building right now.
+
+Instead, the blog works in two ways at once:
+
+* **Published organically:** New posts go up in whatever order matches what I'm currently studying, building for a project, or trying to demystify—whether that's a cutting-edge generative modeling paper or a classic signal-processing trick that suddenly became relevant again.
+* **Organized systematically:** Every finished post gets linked back into its proper place in the broader curriculum, so over time the archive fills in like a map rather than a one-way feed.
+
+If you're here for the latest write-up, the chronological [Blog](/blog.qmd) feed has everything newest-first. If you're looking for working implementations and larger builds, check out [Projects](/projects.qmd).
+
+Thanks for stopping by—more soon.

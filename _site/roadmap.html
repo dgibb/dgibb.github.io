@@ -41,7 +41,6 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
@@ -285,7 +284,7 @@ window.Quarto = {
   </script>
 
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
@@ -344,149 +343,394 @@ window.Quarto = {
     </nav>
 </header>
 <!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Conceptual Roadmap</h1>
+            <p class="subtitle lead">A structured curriculum across ML, generative modeling, robotics and simulation ordered by prerequisite flow rather than publish date. View the <a href="blog.html">Blog Page</a> to see posts ordered by date of publication</p>
+                      </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
         <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">Tracks</h2>
+    <h2 id="toc-title">Sections</h2>
    
   <ul>
-  <li><a href="#classical-ml" id="toc-classical-ml" class="nav-link active" data-scroll-target="#classical-ml">1. Classical ML</a></li>
-  <li><a href="#deep-learning" id="toc-deep-learning" class="nav-link" data-scroll-target="#deep-learning">2. Deep Learning</a></li>
-  <li><a href="#generative-modeling" id="toc-generative-modeling" class="nav-link" data-scroll-target="#generative-modeling">3. Generative Modeling</a></li>
-  <li><a href="#reinforcement-learning" id="toc-reinforcement-learning" class="nav-link" data-scroll-target="#reinforcement-learning">4. Reinforcement Learning</a></li>
-  <li><a href="#robotics" id="toc-robotics" class="nav-link" data-scroll-target="#robotics">5. Robotics</a></li>
-  <li><a href="#medical-biotech-applications" id="toc-medical-biotech-applications" class="nav-link" data-scroll-target="#medical-biotech-applications">6. Medical &amp; Biotech Applications</a></li>
-  <li><a href="#physics-simulation-rl-environments-emulation" id="toc-physics-simulation-rl-environments-emulation" class="nav-link" data-scroll-target="#physics-simulation-rl-environments-emulation">7. Physics Simulation, RL Environments &amp; Emulation</a></li>
-  <li><a href="#efficient-edge-ml" id="toc-efficient-edge-ml" class="nav-link" data-scroll-target="#efficient-edge-ml">8. Efficient &amp; Edge ML</a></li>
+  <li><a href="#image-processing" id="toc-image-processing" class="nav-link active" data-scroll-target="#image-processing">1. Image processing</a></li>
+  <li><a href="#classical-ml" id="toc-classical-ml" class="nav-link" data-scroll-target="#classical-ml">2. Classical ML</a></li>
+  <li><a href="#deep-learning" id="toc-deep-learning" class="nav-link" data-scroll-target="#deep-learning">3. Deep Learning</a></li>
+  <li><a href="#generative-modeling" id="toc-generative-modeling" class="nav-link" data-scroll-target="#generative-modeling">4. Generative Modeling</a></li>
+  <li><a href="#reinforcement-learning" id="toc-reinforcement-learning" class="nav-link" data-scroll-target="#reinforcement-learning">5. Reinforcement Learning</a></li>
+  <li><a href="#robotics" id="toc-robotics" class="nav-link" data-scroll-target="#robotics">6. Robotics</a></li>
+  <li><a href="#medical-biotech-applications" id="toc-medical-biotech-applications" class="nav-link" data-scroll-target="#medical-biotech-applications">7. Medical &amp; Biotech Applications</a></li>
+  <li><a href="#physics-simulation-rl-environments-emulation" id="toc-physics-simulation-rl-environments-emulation" class="nav-link" data-scroll-target="#physics-simulation-rl-environments-emulation">8. Physics Simulation, RL Environments &amp; Emulation</a></li>
+  <li><a href="#efficient-edge-ml" id="toc-efficient-edge-ml" class="nav-link" data-scroll-target="#efficient-edge-ml">9. Efficient &amp; Edge ML</a></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1">
-
-
-<header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
-<h1 class="title">Conceptual Roadmap</h1>
-<p class="subtitle lead">A structured curriculum across ML, generative modeling, robotics, and simulation—ordered by prerequisite flow rather than publish date.</p>
-</div>
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
 
 
 
-<div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
 
 
-</header>
 
-
-<div class="callout callout-style-simple callout-note no-icon">
-<div class="callout-body d-flex">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-body-container">
-<p><strong>Status key:</strong> <strong>Linked titles</strong> are published posts. Unlinked topics are planned entries in the living syllabus. Prefer chronological order? <a href="./blog.html">View all posts →</a></p>
-</div>
-</div>
-</div>
-<section id="classical-ml" class="level2">
-<h2 class="anchored" data-anchor-id="classical-ml">1. Classical ML</h2>
+<section id="image-processing" class="level2">
+<h2 data-anchor-id="image-processing">1. Image processing</h2>
+<section id="point-geometric-operations" class="level5">
+<h5 data-anchor-id="point-geometric-operations"><strong>1.1 Point &amp; Geometric Operations</strong></h5>
 <ul>
-<li><strong>Foundations &amp; Theory:</strong> Bias-variance tradeoff, <span class="math inline">\(L_1\)</span>/<span class="math inline">\(L_2\)</span> regularization, cross-validation, MLE vs.&nbsp;MAP</li>
-<li><strong>Regression &amp; Classification:</strong> Linear regression, logistic regression, softmax/cross-entropy, SVMs &amp; the kernel trick</li>
-<li><strong>Unsupervised Learning:</strong> <span class="math inline">\(k\)</span>-Means, Gaussian Mixture Models &amp; EM, PCA / SVD</li>
-<li><strong>Ensembles:</strong> Decision trees, bagging vs.&nbsp;boosting, Random Forests, XGBoost / LightGBM</li>
+<li>1.1.1 Histogram normalization &amp; equalization,</li>
+<li>1.1.2 Affine transformations (homogeneous coordinates),</li>
+<li>1.1.3 Spatial interpolation (nearest-neighbor bilinear bicubic)</li>
 </ul>
+</section>
+<section id="spatial-filtering-frequency-analysis" class="level5">
+<h5 data-anchor-id="spatial-filtering-frequency-analysis"><strong>1.2 Spatial Filtering &amp; Frequency Analysis</strong></h5>
+<ul>
+<li>1.2.1: 2D convolution &amp; correlation (Gaussian, Sobel, LoG, edge detection)</li>
+<li>1.2.2: 2D Fourier Transform and &amp; FFT</li>
+<li>1.2.3: frequency-domain filtering &amp; aliasing</li>
+</ul>
+</section>
+<section id="image-restoration-inverse-problems" class="level5">
+<h5 data-anchor-id="image-restoration-inverse-problems"><strong>1.3 Image Restoration &amp; Inverse Problems</strong></h5>
+<ul>
+<li>1.3.1: Degradation models &amp; motion blur (PSFs)</li>
+<li>1.3.2: Naive inverse filtering vs.&nbsp;the Wiener filter (linear MMSE denoising)</li>
+</ul>
+</section>
+<section id="classical-segmentation" class="level5">
+<h5 data-anchor-id="classical-segmentation"><strong>1.4 Classical Segmentation</strong></h5>
+<ul>
+<li>1.4.1: <span class="math inline">\(k\)</span>-Means clustering in pixel/feature space</li>
+<li>1.4.2: Felzenszwalb–Huttenlocher graph-based segmentation</li>
+<li>1.4.3: Normalized Cuts (NCuts) via graph Laplacians &amp; spectral clustering</li>
+</ul>
+</section>
+</section>
+<section id="classical-ml" class="level2">
+<h2 data-anchor-id="classical-ml">2. Classical ML</h2>
+<section id="foundations-theory" class="level5">
+<h5 data-anchor-id="foundations-theory"><strong>2.1 Foundations &amp; Theory</strong></h5>
+<ul>
+<li>2.1.1: Bias-variance tradeoff</li>
+<li>2.1.2: <span class="math inline">\(L_1\)</span>/<span class="math inline">\(L_2\)</span> regularization</li>
+<li>2.1.3: Cross-validation</li>
+<li>2.1.4: MLE vs.&nbsp;MAP</li>
+</ul>
+</section>
+<section id="regression-classification" class="level5">
+<h5 data-anchor-id="regression-classification"><strong>2.2 Regression &amp; Classification</strong></h5>
+<ul>
+<li>2.2.1: Linear regression</li>
+<li>2.2.2: Logistic regression</li>
+<li>2.2.3: Softmax/cross-entropy</li>
+<li>2.2.4: SVMs &amp; the kernel trick</li>
+</ul>
+</section>
+<section id="unsupervised-learning" class="level5">
+<h5 data-anchor-id="unsupervised-learning"><strong>2.3 Unsupervised Learning</strong></h5>
+<ul>
+<li>2.3.1: <span class="math inline">\(k\)</span>-Means</li>
+<li>2.3.2: Gaussian Mixture Models &amp; EM</li>
+<li>2.3.3: PCA / SVD</li>
+</ul>
+</section>
+<section id="ensembles" class="level5">
+<h5 data-anchor-id="ensembles"><strong>2.4 Ensembles</strong></h5>
+<ul>
+<li>2.4.1: Decision trees</li>
+<li>2.4.2: Bagging vs.&nbsp;boosting</li>
+<li>2.4.3: Random Forests</li>
+<li>2.4.4: XGBoost / LightGBM</li>
+</ul>
+</section>
 </section>
 <section id="deep-learning" class="level2">
-<h2 class="anchored" data-anchor-id="deep-learning">2. Deep Learning</h2>
+<h2 data-anchor-id="deep-learning">3. Deep Learning</h2>
+<section id="core-mechanics" class="level5">
+<h5 data-anchor-id="core-mechanics"><strong>3.1 Core Mechanics</strong></h5>
 <ul>
-<li><strong>Core Mechanics:</strong> MLPs &amp; backpropagation, weight initialization (Xavier/Kaiming), vanishing/exploding gradients, ResNets</li>
-<li><strong>Normalization &amp; Conditioning:</strong> BatchNorm vs.&nbsp;LayerNorm vs.&nbsp;RMSNorm, FiLM &amp; AdaLN-Zero</li>
-<li><strong>Attention &amp; Sequences:</strong> CNNs, RNNs/LSTMs, scaled dot-product attention, positional encodings (Sinusoidal, RoPE), KV caching</li>
-<li><strong>Optimization &amp; Beyond:</strong> SGD + momentum → Adam / AdamW, LR schedules, State Space Models (Mamba)</li>
+<li>3.1.1: MLPs &amp; backpropagation</li>
+<li>3.1.2: Weight initialization (Xavier/Kaiming)</li>
+<li>3.1.3: Vanishing/exploding gradients</li>
+<li>3.1.4: ResNets</li>
 </ul>
+</section>
+<section id="normalization-conditioning" class="level5">
+<h5 data-anchor-id="normalization-conditioning"><strong>3.2 Normalization &amp; Conditioning</strong></h5>
+<ul>
+<li>3.2.1: BatchNorm vs.&nbsp;LayerNorm vs.&nbsp;RMSNorm</li>
+<li>3.2.2: FiLM &amp; AdaLN-Zero</li>
+</ul>
+</section>
+<section id="attention-sequences" class="level5">
+<h5 data-anchor-id="attention-sequences"><strong>3.3 Attention &amp; Sequences</strong></h5>
+<ul>
+<li>3.3.1: CNNs</li>
+<li>3.3.2: RNNs/LSTMs</li>
+<li>3.3.3: Scaled dot-product attention</li>
+<li>3.3.4: Positional encodings (Sinusoidal, RoPE)</li>
+<li>3.3.5: KV caching</li>
+</ul>
+</section>
+<section id="optimization-beyond" class="level5">
+<h5 data-anchor-id="optimization-beyond"><strong>3.4 Optimization &amp; Beyond</strong></h5>
+<ul>
+<li>3.4.1: SGD + momentum → Adam / AdamW</li>
+<li>3.4.2: LR schedules</li>
+<li>3.4.3: State Space Models (Mamba)</li>
+</ul>
+</section>
 </section>
 <section id="generative-modeling" class="level2">
-<h2 class="anchored" data-anchor-id="generative-modeling">3. Generative Modeling</h2>
+<h2 data-anchor-id="generative-modeling">4. Generative Modeling</h2>
+<section id="latent-likelihood-foundations" class="level5">
+<h5 data-anchor-id="latent-likelihood-foundations"><strong>4.1 Latent &amp; Likelihood Foundations</strong></h5>
 <ul>
-<li><strong>Latent &amp; Likelihood Foundations:</strong> Autoregressive models, Normalizing Flows (RealNVP), VAEs (ELBO &amp; reparameterization)</li>
-<li><strong>Implicit &amp; Energy-Based:</strong> GANs (minimax, WGAN), EBMs (Score Matching &amp; Langevin dynamics)</li>
-<li><strong>Continuous-Time Diffusion:</strong>
-<ul>
-<li><a href="./posts/ddpm-to-ddim/index.html">From DDPM to DDIM: Making Diffusion Deterministic and Fast</a></li>
-<li><a href="./posts/sde-to-probability-flow-ode/index.html">Diffusion SDEs to the Probability Flow ODE</a></li>
-<li>Classifier-Free Guidance (CFG) &amp; Diffusion Transformers (DiT)</li>
-</ul></li>
-<li><strong>Flows &amp; Few-Step SOTA:</strong>
-<ul>
-<li><a href="./posts/diffusion-to-flow-matching/index.html">From Diffusion to Flow Matching: Straightening Generative Paths</a></li>
-<li>Rectified Flow, Stochastic Interpolants, Consistency Models</li>
-</ul></li>
-<li><strong>Cutting Edge:</strong> Flow Maps, MeanFlow, Normalizing Flow Maps, Flow Map Trajectory Tilting, Discrete / Masked Diffusion</li>
+<li>4.1.1: Autoregressive models</li>
+<li>4.1.2: Normalizing Flows (RealNVP)</li>
+<li>4.1.3: VAEs (ELBO &amp; reparameterization)</li>
 </ul>
+</section>
+<section id="implicit-energy-based" class="level5">
+<h5 data-anchor-id="implicit-energy-based"><strong>4.2 Implicit &amp; Energy-Based</strong></h5>
+<ul>
+<li>4.2.1: GANs (minimax, WGAN)</li>
+<li>4.2.2: EBMs (Score Matching &amp; Langevin dynamics)</li>
+</ul>
+</section>
+<section id="continuous-time-diffusion" class="level5">
+<h5 data-anchor-id="continuous-time-diffusion"><strong>4.3 Continuous-Time Diffusion</strong></h5>
+<ul>
+<li>4.3.1: <a href="./posts/ddpm-to-ddim/index.html">From DDPM to DDIM: Making Diffusion Deterministic and Fast</a></li>
+<li>4.3.2: <a href="./posts/sde-to-probability-flow-ode/index.html">Diffusion SDEs to the Probability Flow ODE</a></li>
+<li>4.3.3: Classifier-Free Guidance (CFG) &amp; Diffusion Transformers (DiT)</li>
+</ul>
+</section>
+<section id="flows-few-step-sota" class="level5">
+<h5 data-anchor-id="flows-few-step-sota"><strong>4.4 Flows &amp; Few-Step SOTA</strong></h5>
+<ul>
+<li>4.4.1: <a href="./posts/diffusion-to-flow-matching/index.html">From Diffusion to Flow Matching: Straightening Generative Paths</a></li>
+<li>4.4.2: Rectified Flow</li>
+<li>4.4.3: Stochastic Interpolants</li>
+<li>4.4.4: Consistency Models</li>
+</ul>
+</section>
+<section id="cutting-edge" class="level5">
+<h5 data-anchor-id="cutting-edge"><strong>4.5 Cutting Edge</strong></h5>
+<ul>
+<li>4.5.1: Flow Maps</li>
+<li>4.5.2: MeanFlow</li>
+<li>4.5.3: Normalizing Flow Maps</li>
+<li>4.5.4: Flow Map Trajectory Tilting</li>
+<li>4.5.5: Discrete / Masked Diffusion</li>
+</ul>
+</section>
 </section>
 <section id="reinforcement-learning" class="level2">
-<h2 class="anchored" data-anchor-id="reinforcement-learning">4. Reinforcement Learning</h2>
+<h2 data-anchor-id="reinforcement-learning">5. Reinforcement Learning</h2>
+<section id="foundations" class="level5">
+<h5 data-anchor-id="foundations"><strong>5.1 Foundations</strong></h5>
 <ul>
-<li><strong>Foundations:</strong> MDPs, Bellman optimality equations, Dynamic Programming (Value &amp; Policy Iteration)</li>
-<li><strong>Model-Free Value Methods:</strong> Monte Carlo vs.&nbsp;TD learning, SARSA, Q-Learning, DQN</li>
-<li><strong>Policy Gradients &amp; Actor-Critic:</strong> REINFORCE, baselines &amp; GAE, A2C, TRPO, PPO</li>
-<li><strong>Off-Policy Continuous Control:</strong> DDPG, TD3, Soft Actor-Critic (SAC)</li>
-<li><strong>Model-Based &amp; Modern RL:</strong> World Models / Dreamer, MuZero, Imitation Learning &amp; Offline RL (BC, DAgger, CQL), DPO &amp; GRPO</li>
+<li>5.1.1: MDPs</li>
+<li>5.1.2: Bellman optimality equations</li>
+<li>5.1.3: Dynamic Programming (Value &amp; Policy Iteration)</li>
 </ul>
+</section>
+<section id="model-free-value-methods" class="level5">
+<h5 data-anchor-id="model-free-value-methods"><strong>5.2 Model-Free Value Methods</strong></h5>
+<ul>
+<li>5.2.1: Monte Carlo vs.&nbsp;TD learning</li>
+<li>5.2.2: SARSA</li>
+<li>5.2.3: Q-Learning</li>
+<li>5.2.4: DQN</li>
+</ul>
+</section>
+<section id="policy-gradients-actor-critic" class="level5">
+<h5 data-anchor-id="policy-gradients-actor-critic"><strong>5.3 Policy Gradients &amp; Actor-Critic</strong></h5>
+<ul>
+<li>5.3.1: REINFORCE</li>
+<li>5.3.2: Baselines &amp; GAE</li>
+<li>5.3.3: A2C</li>
+<li>5.3.4: TRPO</li>
+<li>5.3.5: PPO</li>
+</ul>
+</section>
+<section id="off-policy-continuous-control" class="level5">
+<h5 data-anchor-id="off-policy-continuous-control"><strong>5.4 Off-Policy Continuous Control</strong></h5>
+<ul>
+<li>5.4.1: DDPG</li>
+<li>5.4.2: TD3</li>
+<li>5.4.3: Soft Actor-Critic (SAC)</li>
+</ul>
+</section>
+<section id="model-based-modern-rl" class="level5">
+<h5 data-anchor-id="model-based-modern-rl"><strong>5.5 Model-Based &amp; Modern RL</strong></h5>
+<ul>
+<li>5.5.1: World Models / Dreamer</li>
+<li>5.5.2: MuZero</li>
+<li>5.5.3: Imitation Learning &amp; Offline RL (BC, DAgger, CQL)</li>
+<li>5.5.4: DPO &amp; GRPO</li>
+</ul>
+</section>
 </section>
 <section id="robotics" class="level2">
-<h2 class="anchored" data-anchor-id="robotics">5. Robotics</h2>
+<h2 data-anchor-id="robotics">6. Robotics</h2>
+<section id="kinematics-geometry" class="level5">
+<h5 data-anchor-id="kinematics-geometry"><strong>6.1 Kinematics &amp; Geometry</strong></h5>
 <ul>
-<li><strong>Kinematics &amp; Geometry:</strong> <span class="math inline">\(SE(2)/SE(3)\)</span> transforms, rotations &amp; quaternions, forward/inverse kinematics, Jacobians &amp; dynamics</li>
-<li><strong>State Estimation &amp; Perception:</strong> Bayes filters, Kalman / EKF / UKF, Particle Filters, SLAM &amp; visual odometry</li>
-<li><strong>Planning &amp; Control:</strong>
+<li>6.1.1: <span class="math inline">\(SE(2)/SE(3)\)</span> transforms</li>
+<li>6.1.2: Rotations &amp; quaternions</li>
+<li>6.1.3: Forward/inverse kinematics</li>
+<li>6.1.4: Jacobians &amp; dynamics</li>
+</ul>
+</section>
+<section id="state-estimation-perception" class="level5">
+<h5 data-anchor-id="state-estimation-perception"><strong>6.2 State Estimation &amp; Perception</strong></h5>
 <ul>
-<li><em>Search &amp; Sampling:</em> A*, Weighted A*, PRM, RRT / RRT*</li>
-<li><em>Control &amp; Optimization:</em> PID, LQR, Direct Collocation / Trajectory Optimization, MPC, Control Barrier Functions (CBFs)</li>
+<li>6.2.1: Bayes filters</li>
+<li>6.2.2: Kalman / EKF / UKF</li>
+<li>6.2.3: Particle Filters</li>
+<li>6.2.4: SLAM &amp; visual odometry</li>
+</ul>
+</section>
+<section id="planning-control" class="level5">
+<h5 data-anchor-id="planning-control"><strong>6.3 Planning &amp; Control</strong></h5>
+<ul>
+<li>6.3.1: Search &amp; Sampling
+<ul>
+<li>A*</li>
+<li>Weighted A*</li>
+<li>PRM</li>
+<li>RRT / RRT*</li>
 </ul></li>
-<li><strong>Robot Learning:</strong>
+<li>6.3.2: Control &amp; Optimization
 <ul>
-<li><a href="./posts/flow-matching-imitation-learning/index.html">Flow Matching for Robotic Imitation Learning</a></li>
-<li>Action Chunking, Diffusion Policy, Vision-Language-Action (VLA) models (<span class="math inline">\(\pi_0\)</span>), Riemannian Flow Matching on <span class="math inline">\(SE(3)\)</span></li>
+<li>PID</li>
+<li>LQR</li>
+<li>Direct Collocation / Trajectory Optimization</li>
+<li>MPC</li>
+<li>Control Barrier Functions (CBFs)</li>
 </ul></li>
 </ul>
+</section>
+<section id="robot-learning" class="level5">
+<h5 data-anchor-id="robot-learning"><strong>6.4 Robot Learning</strong></h5>
+<ul>
+<li>6.4.1: <a href="./posts/flow-matching-imitation-learning/index.html">Flow Matching for Robotic Imitation Learning</a></li>
+<li>6.4.2: Action Chunking</li>
+<li>6.4.3: Diffusion Policy</li>
+<li>6.4.4: Vision-Language-Action (VLA) models (<span class="math inline">\(\pi_0\)</span>)</li>
+<li>6.4.5: Riemannian Flow Matching on <span class="math inline">\(SE(3)\)</span></li>
+</ul>
+</section>
 </section>
 <section id="medical-biotech-applications" class="level2">
-<h2 class="anchored" data-anchor-id="medical-biotech-applications">6. Medical &amp; Biotech Applications</h2>
+<h2 data-anchor-id="medical-biotech-applications">7. Medical &amp; Biotech Applications</h2>
+<section id="biomedical-imaging" class="level5">
+<h5 data-anchor-id="biomedical-imaging"><strong>7.1 Biomedical Imaging</strong></h5>
 <ul>
-<li><strong>Biomedical Imaging:</strong> Semantic segmentation (U-Net / nnU-Net), image registration, accelerated MRI reconstruction</li>
-<li><strong>Generative Structural Biology:</strong> <span class="math inline">\(E(3)/SE(3)\)</span> equivariant networks, protein structure prediction, diffusion/flow matching for molecules &amp; proteins</li>
-<li><strong>Clinical ML &amp; Deployment:</strong> EHR time-series, survival analysis, uncertainty quantification &amp; calibration, hospital distribution shift, Federated Learning</li>
+<li>7.1.1: Semantic segmentation (U-Net / nnU-Net)</li>
+<li>7.1.2: Image registration</li>
+<li>7.1.3: Accelerated MRI reconstruction</li>
 </ul>
+</section>
+<section id="generative-structural-biology" class="level5">
+<h5 data-anchor-id="generative-structural-biology"><strong>7.2 Generative Structural Biology</strong></h5>
+<ul>
+<li>7.2.1: <span class="math inline">\(E(3)/SE(3)\)</span> equivariant networks</li>
+<li>7.2.2: Protein structure prediction</li>
+<li>7.2.3: Diffusion/flow matching for molecules &amp; proteins</li>
+</ul>
+</section>
+<section id="clinical-ml-deployment" class="level5">
+<h5 data-anchor-id="clinical-ml-deployment"><strong>7.3 Clinical ML &amp; Deployment</strong></h5>
+<ul>
+<li>7.3.1: EHR time-series</li>
+<li>7.3.2: Survival analysis</li>
+<li>7.3.3: Uncertainty quantification &amp; calibration</li>
+<li>7.3.4: Hospital distribution shift</li>
+<li>7.3.5: Federated Learning</li>
+</ul>
+</section>
 </section>
 <section id="physics-simulation-rl-environments-emulation" class="level2">
-<h2 class="anchored" data-anchor-id="physics-simulation-rl-environments-emulation">7. Physics Simulation, RL Environments &amp; Emulation</h2>
+<h2 data-anchor-id="physics-simulation-rl-environments-emulation">8. Physics Simulation, RL Environments &amp; Emulation</h2>
+<section id="emulation-systems-determinism" class="level5">
+<h5 data-anchor-id="emulation-systems-determinism"><strong>8.1 Emulation (Systems &amp; Determinism)</strong></h5>
 <ul>
-<li><strong>Emulation (Systems &amp; Determinism):</strong> CHIP-8 in WebAssembly, Game Boy / NES (fetch-decode-execute, memory-mapped I/O, scanline PPU)</li>
-<li><strong>Physics Engine Internals:</strong> Symplectic integrators (Euler, Semi-Implicit Euler, RK4), collision detection (AABB, SAT, GJK/EPA), contact solvers</li>
-<li><strong>GPU-Vectorized RL Environments:</strong> Headless emulators, MuJoCo / MJX, NVIDIA Isaac Lab, Genesis</li>
-<li><strong>Sim-to-Real:</strong> System identification, domain randomization, solver sensitivity</li>
+<li>8.1.1: CHIP-8 in WebAssembly</li>
+<li>8.1.2: Game Boy / NES (fetch-decode-execute, memory-mapped I/O, scanline PPU)</li>
 </ul>
 </section>
-<section id="efficient-edge-ml" class="level2">
-<h2 class="anchored" data-anchor-id="efficient-edge-ml">8. Efficient &amp; Edge ML</h2>
+<section id="physics-engine-internals" class="level5">
+<h5 data-anchor-id="physics-engine-internals"><strong>8.2 Physics Engine Internals</strong></h5>
 <ul>
-<li><strong>Hardware Intuition:</strong> Roofline model, arithmetic intensity, FlashAttention</li>
-<li><strong>Model Compression:</strong> Pruning &amp; sparsity, Quantization (INT8, AWQ 4-bit, 1.58-bit), Knowledge &amp; Consistency Distillation</li>
-<li><strong>Edge &amp; Browser Deployment:</strong> PyTorch → ONNX Runtime Web / WebGPU, SIMD-accelerated robotics planning (VAMP)</li>
+<li>8.2.1: Symplectic integrators (Euler, Semi-Implicit Euler, RK4)</li>
+<li>8.2.2: Collision detection (AABB, SAT, GJK/EPA)</li>
+<li>8.2.3: Contact solvers</li>
+</ul>
+</section>
+<section id="gpu-vectorized-rl-environments" class="level5">
+<h5 data-anchor-id="gpu-vectorized-rl-environments"><strong>8.3 GPU-Vectorized RL Environments</strong></h5>
+<ul>
+<li>8.3.1: Headless emulators</li>
+<li>8.3.2: MuJoCo / MJX</li>
+<li>8.3.3: NVIDIA Isaac Lab</li>
+<li>8.3.4: Genesis</li>
+</ul>
+</section>
+<section id="sim-to-real" class="level5">
+<h5 data-anchor-id="sim-to-real"><strong>8.4 Sim-to-Real</strong></h5>
+<ul>
+<li>8.4.1: System identification</li>
+<li>8.4.2: Domain randomization</li>
+<li>8.4.3: Solver sensitivity</li>
+</ul>
+</section>
+</section>
+<section id="efficient-edge-ml" class="level2">
+<h2 data-anchor-id="efficient-edge-ml">9. Efficient &amp; Edge ML</h2>
+<section id="hardware-intuition" class="level5">
+<h5 data-anchor-id="hardware-intuition"><strong>9.1 Hardware Intuition</strong></h5>
+<ul>
+<li>9.1.1: Roofline model</li>
+<li>9.1.2: Arithmetic intensity</li>
+<li>9.1.3: FlashAttention</li>
+</ul>
+</section>
+<section id="model-compression" class="level5">
+<h5 data-anchor-id="model-compression"><strong>9.2 Model Compression</strong></h5>
+<ul>
+<li>9.2.1: Pruning &amp; sparsity</li>
+<li>9.2.2: Quantization (INT8, AWQ 4-bit, 1.58-bit)</li>
+<li>9.2.3: Knowledge &amp; Consistency Distillation</li>
+</ul>
+</section>
+<section id="edge-browser-deployment" class="level5">
+<h5 data-anchor-id="edge-browser-deployment"><strong>9.3 Edge &amp; Browser Deployment</strong></h5>
+<ul>
+<li>9.3.1: PyTorch → ONNX Runtime Web / WebGPU</li>
+<li>9.3.2: SIMD-accelerated robotics planning (VAMP)</li>
 </ul>
 
 
+</section>
 </section>
 
 </main> <!-- /main -->
@@ -540,13 +784,6 @@ window.Quarto = {
       window.document.body.appendChild(container);
     }
     setColorSchemeToggle(hasAlternateSentinel())
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
     const isCodeAnnotation = (el) => {
       for (const clz of el.classList) {
         if (clz.startsWith('code-annotation-')) {                     

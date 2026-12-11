@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>About – David Gibb</title>
+<title>Resume – David Gibb</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -82,7 +82,7 @@ ul.task-list li input[type="checkbox"] {
 <link rel="stylesheet" href="styles.css">
 </head>
 
-<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -255,7 +255,7 @@ ul.task-list li input[type="checkbox"] {
   </script>
 
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
@@ -285,6 +285,10 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text">Blog</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="./roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link active" href="./resume.html" aria-current="page"> 
 <span class="menu-text">Resume</span></a>
   </li>  
@@ -310,43 +314,292 @@ ul.task-list li input[type="checkbox"] {
     </nav>
 </header>
 <!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Resume</h1>
+                      </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Sections</h2>
+   
+  <ul>
+  <li><a href="#education" id="toc-education" class="nav-link active" data-scroll-target="#education">Education</a></li>
+  <li><a href="#work-experience" id="toc-work-experience" class="nav-link" data-scroll-target="#work-experience">Work Experience</a></li>
+  <li><a href="#projects" id="toc-projects" class="nav-link" data-scroll-target="#projects">Projects</a></li>
+  <li><a href="#skills" id="toc-skills" class="nav-link" data-scroll-target="#skills">Skills</a></li>
+  </ul>
+</nav>
+    </div>
 <!-- main -->
-<div class="quarto-about-jolla">
-  <img src="profile.jpg" class="about-image
-  round " style="height: 15em; width: 15em;">
- <header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
-<h1 class="title">About</h1>
-</div>
-<div class="quarto-title-meta">
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+
+<template id="cv-banner-controls">
+  <a id="cv-pdf-btn" href="resume.pdf" target="_blank" rel="noopener" class="btn btn-sm btn-primary cv-pdf-btn">
+    <i class="bi bi-file-earmark-pdf me-1"></i>View / Download PDF
+  </a>
+  <div class="cv-filters" role="group" aria-label="Filter resume by industry">
+    <span class="cv-filter-label">Focus:</span><br><br>
+    <button type="button" class="btn btn-sm btn-primary cv-filter-btn active" data-filter="generic">Generic</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary cv-filter-btn" data-filter="ml">ML / AI</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary cv-filter-btn" data-filter="robotics">Robotics</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary cv-filter-btn" data-filter="web">Web / Systems</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary cv-filter-btn" data-filter="healthcare">Healthcare</button>
   </div>
-</header><main class="content" id="quarto-document-content" tabindex="-1">
+</template>
 
-<p>About this blog</p>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // 1. Place the PDF button across from "Resume" and the Focus pills below it inside the title banner
+  const tpl = document.getElementById("cv-banner-controls");
+  const titleBlock = document.querySelector("#title-block-header .quarto-title");
+  const h1 = titleBlock?.querySelector("h1.title");
 
+  if (tpl && titleBlock && h1) {
+    const content = tpl.content.cloneNode(true);
+    const pdfBtn = content.querySelector("#cv-pdf-btn");
+    const filters = content.querySelector(".cv-filters");
 
-</main> 
-  <hr class="about-sep">
-   <div class="about-links">
-  <a href="https://bsky.app/" class="about-link" rel="" target="">
-    <i class="bi bi-bluesky"></i>
-     <span class="about-link-text">Bluesky</span>
-  </a>
-  <a href="https://linkedin.com" class="about-link" rel="" target="">
-    <i class="bi bi-linkedin"></i>
-     <span class="about-link-text">LinkedIn</span>
-  </a>
-  <a href="https://github.com" class="about-link" rel="" target="">
-    <i class="bi bi-github"></i>
-     <span class="about-link-text">Github</span>
-  </a>
+    const titleRow = document.createElement("div");
+    titleRow.className = "cv-title-row";
+    h1.parentNode.insertBefore(titleRow, h1);
+    titleRow.appendChild(h1);
+    if (pdfBtn) titleRow.appendChild(pdfBtn);
+    if (filters) titleBlock.appendChild(filters);
+  }
+
+  // 2. Move section header links (e.g., "View all" on Projects) into the heading row
+  document.querySelectorAll(".cv-heading-link").forEach(wrapper => {
+    const heading = wrapper.closest("section")?.querySelector(":scope > h2, :scope > h3");
+    const link = wrapper.querySelector("a");
+    if (heading && link) {
+      heading.classList.add("cv-heading-with-link");
+      heading.appendChild(link);
+      wrapper.remove();
+    }
+  });
+
+  // 3. Industry filter logic + PDF link sync
+  const pdfMap = {
+    generic: "resume.pdf",
+    ml: "resume.pdf",
+    robotics: "resume.pdf",
+    web: "resume.pdf",
+    healthcare: "resume.pdf"
+  };
+
+  const buttons = document.querySelectorAll(".cv-filter-btn");
+  const items = document.querySelectorAll(".cv-item[data-tracks]");
+  const groups = document.querySelectorAll(".cv-group");
+  const sections = document.querySelectorAll("section.level2");
+  const pdfBtn = document.getElementById("cv-pdf-btn");
+
+  function applyFilter(track, updateUrl = true) {
+    if (!pdfMap[track]) track = "generic";
+
+    buttons.forEach(btn => {
+      const isActive = btn.dataset.filter === track;
+      btn.classList.toggle("active", isActive);
+      btn.classList.toggle("btn-primary", isActive);
+      btn.classList.toggle("btn-outline-secondary", !isActive);
+    });
+
+    if (pdfBtn) pdfBtn.href = pdfMap[track];
+
+    items.forEach(item => {
+      const tracks = item.dataset.tracks.trim().split(/\s+/);
+      const visible = tracks.includes(track) || tracks.includes("all");
+      item.classList.toggle("cv-hidden", !visible);
+    });
+
+    groups.forEach(group => {
+      const childItems = group.querySelectorAll(".cv-item[data-tracks]");
+      if (childItems.length > 0) {
+        const anyVisible = Array.from(childItems).some(el => !el.classList.contains("cv-hidden"));
+        group.classList.toggle("cv-hidden", !anyVisible);
+      }
+    });
+
+    sections.forEach(section => {
+      const childItems = section.querySelectorAll(".cv-item[data-tracks]");
+      if (childItems.length > 0) {
+        const anyVisible = Array.from(childItems).some(el => !el.classList.contains("cv-hidden"));
+        section.classList.toggle("cv-hidden", !anyVisible);
+      }
+    });
+
+    if (updateUrl) {
+      const url = new URL(window.location);
+      if (track === "generic") {
+        url.searchParams.delete("focus");
+      } else {
+        url.searchParams.set("focus", track);
+      }
+      window.history.replaceState({}, "", url);
+    }
+  }
+
+  buttons.forEach(btn => {
+    btn.addEventListener("click", () => applyFilter(btn.dataset.filter));
+  });
+
+  const initialFocus = new URLSearchParams(window.location.search).get("focus") || "generic";
+  applyFilter(initialFocus, false);
+});
+</script>
+<section id="education" class="level2">
+<h2 data-anchor-id="education">Education</h2>
+<section id="university-of-massachusetts-amherst" class="level5 cv-row cv-org">
+<h5 data-anchor-id="university-of-massachusetts-amherst"><strong>University of Massachusetts Amherst</strong></h5>
+<p><em>Amherst, Massachusetts</em></p>
+</section>
+<div class="cv-row cv-sub">
+<p><strong>M.S. in Electrical and Computer Engineering</strong></p>
+<p><em>2025</em></p>
 </div>
+<ul>
+<li>Robotics Club Member</li>
+</ul>
+<div class="cv-row cv-sub">
+<p><strong>B.S. in Computer Engineering</strong></p>
+<p><em>2023</em></p>
 </div>
- <!-- /main -->
+<ul>
+<li>Dean’s List, Robotics Club Member, Hack UMass 2021 Participant</li>
+</ul>
+</section>
+<section id="work-experience" class="level2">
+<h2 data-anchor-id="work-experience">Work Experience</h2>
+<section id="freelance-software-engineer-data-scientist" class="level5 cv-row cv-org">
+<h5 data-anchor-id="freelance-software-engineer-data-scientist"><strong>Freelance — Software Engineer &amp; Data Scientist</strong></h5>
+<p><em>Northampton, Massachusetts</em></p>
+</section>
+<div class="cv-row cv-sub">
+<hr>
+<p><em>2025 – Present</em></p>
+</div>
+<ul>
+<li>Formulated original software engineering, algorithmic, and data science problems engineered to satisfy strict technical, mathematical, and difficulty constraints.</li>
+<li>Developed verified, reproducible reference solutions and comprehensive test suites in Python to validate correctness, edge-case coverage, and computational efficiency.</li>
+<li>Translated ambiguous client specifications into well-scoped problem statements with unambiguous acceptance criteria and clear grading rubrics.</li>
+<li>Audited and refined complex technical solutions to eliminate edge-case failures, enforce best practices, and guarantee full alignment with project requirements</li>
+</ul>
+<section id="rocket-insights-software-engineer" class="level5 cv-row cv-org">
+<h5 data-anchor-id="rocket-insights-software-engineer"><strong>Rocket Insights — Software Engineer</strong></h5>
+<p><em>Newburyport, Massachusetts</em></p>
+</section>
+<div class="cv-row cv-sub">
+<p><strong>MIT Horizon Learning Platform (Backend Lead / Project Lead)</strong></p>
+<p><em>June 2018 – May 2020</em></p>
+</div>
+<ul>
+<li>Acted as back-end lead for a web application enabling users to search and view material from Contentful.</li>
+<li>Developed a Node.js server to serve content and implement authentication and tenant management.</li>
+<li>Created a back-end API to manage user data in compliance with GDPR and client security standards.</li>
+<li>Led the client onboarding process by coordinating meetings and building SAML integrations for a simple, intuitive SSO authentication experience.</li>
+</ul>
+<div class="cv-row cv-sub">
+<p><strong>Meateater (Full Stack Developer)</strong></p>
+</div>
+<ul>
+<li>Worked on a team to build a Single Page Application using Vue.js and Node.js interfacing with WordPress.</li>
+<li>Contributed to a Node.js API relay server that transforms raw data into a consumable format.</li>
+<li>Built a responsive front-end in Vue.js to navigate and display content from the WordPress back-end.</li>
+<li>Implemented Redis caching for frequently viewed articles to improve application performance.</li>
+</ul>
+<p><strong>Internal Responsibilities</strong></p>
+<ul>
+<li>Maintained a 100% track record of delivering projects I led or contributed to on time and within the initially agreed-upon budget.</li>
+<li>Contributed to a consistent record of client satisfaction resulting in a 100% rate of returning customers and follow-up contracts.</li>
+<li>Consulted with and mentored other developers internally whenever my areas of expertise could add value.</li>
+<li>Assumed ownership of and executed a major refactor of internal projects involving both design and structural overhauls.</li>
+</ul>
+<section id="star-systems-company-web-developer" class="level5 cv-row cv-org">
+<h5 data-anchor-id="star-systems-company-web-developer"><strong>Star Systems Company — Web Developer</strong></h5>
+<p><em>Georgetown, Massachusetts</em></p>
+</section>
+<div class="cv-row cv-sub">
+<p><strong>Company Website</strong></p>
+<p><em>May 2016 – June 2018</em></p>
+</div>
+<ul>
+<li>Customized and maintained WordPress website by deploying new content, features, and plugins, ensuring compatibility across devices.</li>
+<li>Performed regular site maintenance, including plugin and core updates, backups, and troubleshooting to ensure uptime and reliability.</li>
+<li>Attended events coordinating with race officials to set up clocks and synchronize them with official race times.</li>
+</ul>
+</section>
+<section id="projects" class="level2">
+<h2 data-anchor-id="projects">Projects</h2>
+<div class="cv-heading-link">
+<p><a href="./projects.html">View all →</a></p>
+</div>
+<div class="cv-row">
+<p><strong>MOES: Multiplayer Online Emulator Suite</strong></p>
+<p><em>Ongoing</em></p>
+</div>
+<ul>
+<li>Engineered browser-based emulators for Game Boy, NES, and CHIP-8 in JavaScript by simulating hardware from datasheet specifications.</li>
+<li>Designed a web platform to select emulator consoles, handle button input and screen output, and relay emulator state to the server.</li>
+<li>Built a multiplayer synchronization server using Node.js and WebSockets to relay user input, enabling real-time online gameplay across devices.</li>
+</ul>
+<div class="cv-row">
+<p><strong>Computer Vision-Based Path Planning for 6-DOF Robotic Arms Using Deep Q-Learning and Neural Networks</strong></p>
+<p><em>Fall 2024</em></p>
+</div>
+<ul>
+<li>Designed and implemented a modular neural network pipeline integrating object detection, path planning, and coordinate transformation.</li>
+<li>Created a custom environment and agent from scratch and trained deep learning models in Python with TensorFlow and PyTorch.</li>
+<li>Achieved a 100% success rate in object detection, localization, path-finding, and grasp execution across all test cases.</li>
+</ul>
+<div class="cv-row">
+<p><strong>Optimizing Path Planning for Search and Rescue Drones Using Reinforcement Learning</strong></p>
+<p><em>Spring 2024</em></p>
+</div>
+<ul>
+<li>Collaborated in a group of 3 to develop a reinforcement learning approach to locating a missing object from a probability distribution.</li>
+<li>Developed a simulation environment and neural network-based agent trained on randomly generated data.</li>
+<li>Achieved a 500% speedup over the naive baseline and a 15% speedup over shortest-path algorithm metrics.</li>
+</ul>
+<div class="cv-row">
+<p><strong>Managing the Health of Aquatic Ecosystems through Remote Sensors and Web-Based Data Analytics Platform</strong></p>
+<p><em>2023</em></p>
+</div>
+<ul>
+<li>Designed the system architecture and multiple subsystems including a custom PCB, embedded software, communications, and a data analytics platform.</li>
+<li>Developed and deployed the analytics platform to display telemetry, identify key metrics, trends, and seasonality, filter noise, and generate predictions.</li>
+<li>Applied vendor, earned value, and schedule management principles to deliver the project on time and within budget.</li>
+</ul>
+</section>
+<section id="skills" class="level2">
+<h2 data-anchor-id="skills">Skills</h2>
+<ul>
+<li><strong>Languages &amp; Libraries:</strong> Python, JavaScript, TypeScript, React.js, Vue.js, Node.js, Express.js, Vuex, Redux, SQL, GraphQL, Go, Bash, CSS</li>
+<li><strong>Tools &amp; Software:</strong> Git, Linux, Docker, AWS, Heroku, Redis, Webpack, CI/CD, VirtualBox</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right
@@ -461,7 +714,7 @@ ul.task-list li input[type="checkbox"] {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
+        var filterRegex = new RegExp("[https:\/\/dgibb\.github\.io](https:\/\/dgibb\.github\.io)");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

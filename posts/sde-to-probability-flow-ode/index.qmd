@@ -1,9 +1,9 @@
 ---
 title: "Diffusion SDEs to the Probability Flow ODE"
-description: "Moving from discrete Markov chains to continuous-time stochastic differential equations—and why every diffusion SDE hides a deterministic ODE."
+description: "Moving from discrete Markov chains to continuous-time stochastic differential equations and why every diffusion SDE hides a deterministic ODE."
 date: "2026-12-04"
 categories: [Generative Modeling, Diffusion, Differential Equations]
-image: thumbnail.png
+image: thumbnail.jpg
 ---
 
 ## 1. Intuition: Random Walks vs. Smooth Streamlines

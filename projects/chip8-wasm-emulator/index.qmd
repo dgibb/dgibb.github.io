@@ -3,6 +3,7 @@ title: "Cycle-Accurate CHIP-8 Emulator in WebAssembly"
 description: "A clean-room CHIP-8 / SUPER-CHIP virtual machine written in Rust, compiled to WebAssembly, and playable inside the browser."
 date: "2026-10-15"
 categories: [Emulation, Rust, WebAssembly, Systems]
+image: thumbnail.jpg
 ---
 
 ::: {.callout-tip appearance="minimal"}

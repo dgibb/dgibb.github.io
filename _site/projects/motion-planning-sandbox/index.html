@@ -43,7 +43,6 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../../site_libs/quarto-html/popper.min.js"></script>
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
@@ -317,6 +316,10 @@ window.Quarto = {
 <span class="menu-text">Blog</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="../../roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../../resume.html"> 
 <span class="menu-text">Resume</span></a>
   </li>  
@@ -397,11 +400,11 @@ window.Quarto = {
 </div>
 </div>
 <section id="overview" class="level2">
-<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<h2 data-anchor-id="overview">Overview</h2>
 <p>A modular planning benchmark built to study classical discrete search, sampling-based planners, and continuous trajectory optimization side by side on cluttered 2D planar-arm and mobile-robot environments.</p>
 </section>
 <section id="benchmarks" class="level2">
-<h2 class="anchored" data-anchor-id="benchmarks">Benchmarks</h2>
+<h2 data-anchor-id="benchmarks">Benchmarks</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 21%">
@@ -440,7 +443,7 @@ window.Quarto = {
 </table>
 </section>
 <section id="technical-highlights" class="level2">
-<h2 class="anchored" data-anchor-id="technical-highlights">Technical Highlights</h2>
+<h2 data-anchor-id="technical-highlights">Technical Highlights</h2>
 <ul>
 <li><strong>Analytical collision geometry:</strong> Separating Axis Theorem (SAT) and signed distance fields (SDF) for fast obstacle queries without external physics engines.</li>
 <li><strong>Shortcut &amp; spline smoothing:</strong> Post-processes jagged RRT trees into <span class="math inline">\(C^2\)</span>-continuous cubic B-splines respecting velocity and acceleration limits.</li>
@@ -501,13 +504,6 @@ window.Quarto = {
       window.document.body.appendChild(container);
     }
     setColorSchemeToggle(hasAlternateSentinel())
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
     const isCodeAnnotation = (el) => {
       for (const clz of el.classList) {
         if (clz.startsWith('code-annotation-')) {                     
@@ -572,7 +568,7 @@ window.Quarto = {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
+        var filterRegex = new RegExp("[https:\/\/dgibb\.github\.io](https:\/\/dgibb\.github\.io)");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

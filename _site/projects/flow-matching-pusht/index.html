@@ -43,7 +43,6 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../../site_libs/quarto-html/popper.min.js"></script>
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
@@ -317,6 +316,10 @@ window.Quarto = {
 <span class="menu-text">Blog</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="../../roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../../resume.html"> 
 <span class="menu-text">Resume</span></a>
   </li>  
@@ -397,11 +400,11 @@ window.Quarto = {
 </div>
 </div>
 <section id="overview" class="level2">
-<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<h2 data-anchor-id="overview">Overview</h2>
 <p>Standard regression-based imitation learning averages conflicting human demonstrations and fails on non-convex manipulation tasks. This project implements a lightweight 1D Temporal U-Net with FiLM conditioning trained via Conditional Flow Matching to predict 16-step action chunks on the 2D Push-T benchmark.</p>
 </section>
 <section id="key-results" class="level2">
-<h2 class="anchored" data-anchor-id="key-results">Key Results</h2>
+<h2 data-anchor-id="key-results">Key Results</h2>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -434,7 +437,7 @@ window.Quarto = {
 </table>
 </section>
 <section id="technical-highlights" class="level2">
-<h2 class="anchored" data-anchor-id="technical-highlights">Technical Highlights</h2>
+<h2 data-anchor-id="technical-highlights">Technical Highlights</h2>
 <ul>
 <li><strong>Straight-line ODE trajectories:</strong> Cuts sampling steps in half compared to DDIM while maintaining multimodal obstacle avoidance.</li>
 <li><strong>Receding-horizon control:</strong> Predicts <span class="math inline">\(T_p = 16\)</span> future actions and executes <span class="math inline">\(T_a = 8\)</span> before re-querying observations.</li>
@@ -442,7 +445,7 @@ window.Quarto = {
 </ul>
 </section>
 <section id="demo" class="level2">
-<h2 class="anchored" data-anchor-id="demo">Demo</h2>
+<h2 data-anchor-id="demo">Demo</h2>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -511,13 +514,6 @@ Note
       window.document.body.appendChild(container);
     }
     setColorSchemeToggle(hasAlternateSentinel())
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
     const isCodeAnnotation = (el) => {
       for (const clz of el.classList) {
         if (clz.startsWith('code-annotation-')) {                     

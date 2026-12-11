@@ -33,3 +33,4 @@ format:
       light: cosmo
       dark: darkly
     css: styles.css
+    anchor-sections: false

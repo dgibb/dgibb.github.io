@@ -43,7 +43,6 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../../site_libs/quarto-html/popper.min.js"></script>
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
@@ -288,6 +287,10 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text">Blog</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="../../roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../../resume.html"> 
 <span class="menu-text">Resume</span></a>
   </li>  
@@ -368,11 +371,11 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 <section id="overview" class="level2">
-<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<h2 data-anchor-id="overview">Overview</h2>
 <p>A deterministic CHIP-8 interpreter built from scratch to explore fetch-decode-execute pipelines, fixed-timestep timers, memory-mapped display buffers, and headless stepping—the same core loop architecture used in deterministic RL environments.</p>
 </section>
 <section id="architecture" class="level2">
-<h2 class="anchored" data-anchor-id="architecture">Architecture</h2>
+<h2 data-anchor-id="architecture">Architecture</h2>
 <ul>
 <li><strong>CPU Core:</strong> Full 35-opcode decoder with 4 KB addressable RAM, 16 general-purpose 8-bit registers (<code>V0</code>–<code>VF</code>), 16-level call stack, and configurable quirk flags for original COSMAC VIP vs.&nbsp;modern ROMs.</li>
 <li><strong>Headless Stepping API:</strong> Separates clock ticks, framebuffer state, and keypad input from rendering so the emulator can run either at 60 Hz in a browser canvas or at &gt; 100,000 steps/sec headless for RL experiments.</li>
@@ -380,7 +383,7 @@ ul.task-list li input[type="checkbox"] {
 </ul>
 </section>
 <section id="playable-demo" class="level2">
-<h2 class="anchored" data-anchor-id="playable-demo">Playable Demo</h2>
+<h2 data-anchor-id="playable-demo">Playable Demo</h2>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -449,13 +452,6 @@ Note
       window.document.body.appendChild(container);
     }
     setColorSchemeToggle(hasAlternateSentinel())
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
     const isCodeAnnotation = (el) => {
       for (const clz of el.classList) {
         if (clz.startsWith('code-annotation-')) {                     
@@ -520,7 +516,7 @@ Note
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
+        var filterRegex = new RegExp("[https:\/\/dgibb\.github\.io](https:\/\/dgibb\.github\.io)");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

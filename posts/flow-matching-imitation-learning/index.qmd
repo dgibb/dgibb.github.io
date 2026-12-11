@@ -3,6 +3,7 @@ title: "Flow Matching for Robotic Imitation Learning"
 description: "Why MSE regression fails on multimodal human demonstrations, and how action-chunked Flow Matching powers fast closed-loop robot policies."
 date: "2026-12-10"
 categories: [Robotics, Flow Matching, Imitation Learning]
+image: thumbnail.jpg
 ---
 
 ## 1. Intuition: Escaping the Average-Action Trap

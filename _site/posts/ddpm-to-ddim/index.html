@@ -43,7 +43,6 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../../site_libs/quarto-html/popper.min.js"></script>
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
@@ -317,6 +316,10 @@ window.Quarto = {
 <span class="menu-text">Blog</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="../../roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../../resume.html"> 
 <span class="menu-text">Resume</span></a>
   </li>  
@@ -387,12 +390,12 @@ window.Quarto = {
 
 
 <section id="intuition-reversing-noise-without-walking-every-step" class="level2">
-<h2 class="anchored" data-anchor-id="intuition-reversing-noise-without-walking-every-step">1. Intuition: Reversing Noise Without Walking Every Step</h2>
+<h2 data-anchor-id="intuition-reversing-noise-without-walking-every-step">1. Intuition: Reversing Noise Without Walking Every Step</h2>
 <p>Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.</p>
 <p><strong>DDIM</strong> (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution <span class="math inline">\(q(x_t \mid x_0)\)</span>, not on how you walked from <span class="math inline">\(x_0\)</span> to <span class="math inline">\(x_t\)</span>. By swapping in a non-Markovian reverse process with zero injected noise (<span class="math inline">\(\sigma_t = 0\)</span>), you can reuse the <em>exact same trained DDPM weights</em> and jump straight across 20–50 steps deterministically.</p>
 </section>
 <section id="formula-to-code-the-ddim-sampling-step" class="level2">
-<h2 class="anchored" data-anchor-id="formula-to-code-the-ddim-sampling-step">2. Formula to Code: The DDIM Sampling Step</h2>
+<h2 data-anchor-id="formula-to-code-the-ddim-sampling-step">2. Formula to Code: The DDIM Sampling Step</h2>
 <p>Given a noisy sample <span class="math inline">\(x_t\)</span> and a trained noise predictor <span class="math inline">\(\epsilon_\theta(x_t, t)\)</span>, DDIM first estimates the clean sample <span class="math inline">\(\hat{x}_0\)</span> and then points directly back toward <span class="math inline">\(x_{t-1}\)</span>:</p>
 <p><span class="math display">\[x_{t-1} = \sqrt{\bar{\alpha}_{t-1}} \underbrace{\left(\frac{x_t - \sqrt{1 - \bar{\alpha}_t}\,\epsilon_\theta(x_t, t)}{\sqrt{\bar{\alpha}_t}}\right)}_{\text{predicted } \hat{x}_0} + \sqrt{1 - \bar{\alpha}_{t-1} - \sigma_t^2}\,\epsilon_\theta(x_t, t) + \sigma_t \epsilon\]</span></p>
 <p>```python import torch</p>
@@ -452,13 +455,6 @@ window.Quarto = {
       window.document.body.appendChild(container);
     }
     setColorSchemeToggle(hasAlternateSentinel())
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
     const isCodeAnnotation = (el) => {
       for (const clz of el.classList) {
         if (clz.startsWith('code-annotation-')) {                     
@@ -523,7 +519,7 @@ window.Quarto = {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
+        var filterRegex = new RegExp("[https:\/\/dgibb\.github\.io](https:\/\/dgibb\.github\.io)");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

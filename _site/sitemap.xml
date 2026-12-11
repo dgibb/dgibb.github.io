@@ -2,26 +2,58 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>[https://dgibb.github.io](https://dgibb.github.io)/projects.html</loc>
-    <lastmod>2026-12-11T01:16:11.421Z</lastmod>
+    <lastmod>2026-12-11T18:10:40.479Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/projects/motion-planning-sandbox/index.html</loc>
+    <lastmod>2026-12-11T01:19:30.342Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/projects/chip8-wasm-emulator/index.html</loc>
+    <lastmod>2026-12-11T18:07:52.045Z</lastmod>
   </url>
   <url>
     <loc>[https://dgibb.github.io](https://dgibb.github.io)/about.html</loc>
-    <lastmod>2026-12-11T01:21:26.888Z</lastmod>
+    <lastmod>2026-12-11T17:01:54.939Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/index.html</loc>
+    <lastmod>2026-12-11T17:48:20.025Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/posts/welcome/index.html</loc>
+    <lastmod>2026-12-11T17:59:32.313Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/posts/sde-to-probability-flow-ode/index.html</loc>
+    <lastmod>2026-12-11T17:54:31.597Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/posts/ddpm-to-ddim/index.html</loc>
+    <lastmod>2026-12-11T17:54:44.829Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/posts/flow-matching-imitation-learning/index.html</loc>
+    <lastmod>2026-12-11T17:56:20.756Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/posts/diffusion-to-flow-matching/index.html</loc>
+    <lastmod>2026-12-11T17:53:58.093Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/roadmap.html</loc>
+    <lastmod>2026-12-11T15:52:24.494Z</lastmod>
+  </url>
+  <url>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/blog.html</loc>
+    <lastmod>2026-12-11T15:32:03.302Z</lastmod>
   </url>
   <url>
     <loc>[https://dgibb.github.io](https://dgibb.github.io)/projects/flow-matching-pusht/index.html</loc>
     <lastmod>2026-12-11T01:19:01.671Z</lastmod>
   </url>
   <url>
-    <loc>[https://dgibb.github.io](https://dgibb.github.io)/blog.html</loc>
-    <lastmod>2026-12-11T12:39:55.161Z</lastmod>
-  </url>
-  <url>
-    <loc>[https://dgibb.github.io](https://dgibb.github.io)/roadmap.html</loc>
-    <lastmod>2026-12-11T12:30:24.106Z</lastmod>
-  </url>
-  <url>
-    <loc>[https://dgibb.github.io](https://dgibb.github.io)/index.html</loc>
-    <lastmod>2026-12-11T00:46:51.878Z</lastmod>
+    <loc>[https://dgibb.github.io](https://dgibb.github.io)/resume.html</loc>
+    <lastmod>2026-12-11T17:31:57.152Z</lastmod>
   </url>
 </urlset>

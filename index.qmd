@@ -13,6 +13,8 @@ listing:
     max-items: 3
     grid-columns: 3
     categories: false
+    image-height: "180px"
+    image-placeholder: images/default-thumb.svg
   - id: top-posts
     contents: posts
     type: grid
@@ -20,6 +22,8 @@ listing:
     max-items: 3
     grid-columns: 3
     categories: false
+    image-height: "180px"
+    image-placeholder: images/default-thumb.svg
 ---
 
 :::{#hero-heading}

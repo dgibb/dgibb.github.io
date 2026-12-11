@@ -3,6 +3,7 @@ title: "From DDPM to DDIM: Making Diffusion Deterministic and Fast"
 description: "Why standard DDPM needs 1,000 noisy steps, how non-Markovian forward processes remove the bottleneck, and a 2D Swiss Roll implementation."
 date: "2026-12-01"
 categories: [Generative Modeling, Diffusion, Theory]
+image: thumbnail.jpg
 ---
 
 ## 1. Intuition: Reversing Noise Without Walking Every Step

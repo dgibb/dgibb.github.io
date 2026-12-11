@@ -82,7 +82,7 @@ ul.task-list li input[type="checkbox"] {
 <link rel="stylesheet" href="styles.css">
 </head>
 
-<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -255,7 +255,7 @@ ul.task-list li input[type="checkbox"] {
   </script>
 
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
@@ -314,46 +314,49 @@ ul.task-list li input[type="checkbox"] {
     </nav>
 </header>
 <!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-page">
+      <h1 class="title">About Me</h1>
+                      </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta column-page">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
     
 <!-- main -->
-<div class="quarto-about-trestles">
-  <div class="about-entity">
-    <img src="profile.jpg" class="about-image
-  rounded " style="width: 20em;">
-<header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
-<h1 class="title">About Me</h1>
-</div>
-<div class="quarto-title-meta">
-  </div>
-</header>
-    <div class="about-links">
-  <a href="https://github.com/yourusername" class="about-link" rel="" target="">
-    <i class="bi bi-github"></i>
-     <span class="about-link-text">GitHub</span>
-  </a>
-  <a href="https://linkedin.com/in/yourusername" class="about-link" rel="" target="">
-    <i class="bi bi-linkedin"></i>
-     <span class="about-link-text">LinkedIn</span>
-  </a>
-  <a href="mailto:you@example.com" class="about-link" rel="" target="">
-    <i class="bi bi-envelope"></i>
-     <span class="about-link-text">Email</span>
-  </a>
-  <a href="/resume.html" class="about-link" rel="" target="">
-    <i class="bi bi-file-earmark-text"></i>
-     <span class="about-link-text">Resume</span>
-  </a>
-</div>
-  </div>
-  <div class="about-contents"><main class="content" id="quarto-document-content" tabindex="-1">
+<main class="content quarto-banner-title-block column-page" id="quarto-document-content" tabindex="-1">
 
-<p>I’m an engineer and researcher interested in <strong>generative modeling</strong>, <strong>robotics</strong>, and <strong>high-performance simulation</strong>. I like understanding methods from first principles, deriving the math, writing minimal toy implementations from scratch, and compiling working demos that run in real time.</p>
-<section id="focus-areas" class="level2">
-<h2 data-anchor-id="focus-areas">Focus Areas</h2>
+
+
+
+
+
+<div class="grid">
+<div class="g-col-12 g-col-md-5 text-center pe-md-5">
+<p><img src="profile.jpg" class="rounded img-fluid" style="width:85.0%" alt="Profile photo"></p>
+<section id="contact-links" class="level3">
+<h3 data-anchor-id="contact-links">Contact &amp; Links</h3>
+<p><a href="https://github.com/dgibb" class="btn btn-outline-secondary d-block mb-2"><i class="bi bi-github"></i> GitHub</a> <a href="https://www.linkedin.com/in/david-gibb-a04816b6/" class="btn btn-outline-secondary d-block mb-2"><i class="bi bi-linkedin"></i> LinkedIn</a> <a href="mailto:dgibb802@gmail.com" class="btn btn-outline-secondary d-block mb-2"><i class="bi bi-envelope"></i> DGibb802@gmail.com</a> <a href="./resume.html" class="btn btn-outline-secondary d-block"><i class="bi bi-file-earmark-text"></i> Resume</a></p>
+</section>
+</div>
+<div class="g-col-12 g-col-md-7">
+<p>I’m an engineer and researcher interested in <strong>generative modeling</strong>, <strong>robotics</strong>, and <strong>high-performance simulation</strong>. I like understanding methods from first principles, deriving the math, writing minimal proof-of-concept implementations from scratch, and compiling practical working demos that solve real world problems.</p>
+<p>I have worked independently as a freelance contractor and technical consultant across academic research, consumer hardware, and digital media including collaborations with <strong>MIT</strong>, <strong>Bose</strong>, and <strong>Chernin Media</strong>.</p>
+<p>Operating across such distinct environments taught me how to scope open-ended technical problems quickly, translate between research goals and production requirements, and deliver dependable software under real-world constraints whether building research prototypes, hardware-adjacent tools, or media engineering workflows</p>
+<section id="education-areas-of-interest" class="level2">
+<h2 data-anchor-id="education-areas-of-interest">Education &amp; Areas of interest</h2>
+<p>I am currently pursuing M.S. in Electrical and Computer Engineering at <strong>The University of Massachusetts Amherst</strong>, building on a background in B.S. in Computer Engineering. My coursework and independent research sit at the intersection of mathematical machine learning, physical AI, and systems-level engineering:</p>
 <ul>
 <li><strong>Generative Modeling:</strong> Diffusion models, continuous-time SDEs/ODEs, Flow Matching, and few-step sampling methods.</li>
 <li><strong>Robotics &amp; Control:</strong> Motion planning, trajectory optimization, and visuomotor imitation learning (Diffusion Policy / Flow Matching policies).</li>
@@ -392,13 +395,20 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="about-this-site" class="level2">
 <h2 data-anchor-id="about-this-site">About This Site</h2>
-<p>Every blog post here follows a three-part format: an intuitive explanation without jargon, a toy model connecting equations directly to code, and a practical demo you can inspect or run in the browser.</p>
-
-
+<p>This site serves as my personal portfolio, a showcase for my projects and my personal blog posts here typically follow a four-part format:</p>
+<ol type="1">
+<li><strong>Intuition:</strong> An intuitive explanation of the concept meant for a layman.</li>
+<li><strong>Math &amp; Theory:</strong> A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.</li>
+<li><strong>Proof of Concept:</strong> A simple proof-of-concept model connecting the equations directly to code.</li>
+<li><strong>Practical Demo:</strong> A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.</li>
+</ol>
 </section>
-</main></div>
 </div>
- <!-- /main -->
+</div>
+
+
+
+</main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right

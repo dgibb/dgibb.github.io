@@ -43,7 +43,6 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../../site_libs/quarto-html/popper.min.js"></script>
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
@@ -317,6 +316,10 @@ window.Quarto = {
 <span class="menu-text">Blog</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="../../roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../../resume.html"> 
 <span class="menu-text">Resume</span></a>
   </li>  
@@ -387,12 +390,12 @@ window.Quarto = {
 
 
 <section id="intuition-escaping-the-average-action-trap" class="level2">
-<h2 class="anchored" data-anchor-id="intuition-escaping-the-average-action-trap">1. Intuition: Escaping the Average-Action Trap</h2>
+<h2 data-anchor-id="intuition-escaping-the-average-action-trap">1. Intuition: Escaping the Average-Action Trap</h2>
 <p>Imagine teaching a robot arm to navigate around a mug on a table by collecting human demonstrations: half go around the left side, half go around the right. A standard Behavioral Cloning policy trained with MSE loss averages the two valid strategies and drives <strong>straight into the mug</strong>.</p>
 <p>Generative policies solve this by learning the full multimodal distribution over future actions rather than its mean. Instead of generating an <span class="math inline">\(H \times W \times 3\)</span> image, the policy generates an <strong>action chunk</strong>—a short trajectory of <span class="math inline">\(T_p\)</span> future joint commands—conditioned on the current camera view and proprioception. Using Flow Matching instead of 100-step DDPM cuts inference to just 5–10 ODE steps, meeting the tight 10–50 Hz real-time control loop required on physical hardware.</p>
 </section>
 <section id="formula-to-code-action-chunk-flow-policy-with-film-conditioning" class="level2">
-<h2 class="anchored" data-anchor-id="formula-to-code-action-chunk-flow-policy-with-film-conditioning">2. Formula to Code: Action-Chunk Flow Policy with FiLM Conditioning</h2>
+<h2 data-anchor-id="formula-to-code-action-chunk-flow-policy-with-film-conditioning">2. Formula to Code: Action-Chunk Flow Policy with FiLM Conditioning</h2>
 <p>Let <span class="math inline">\(\mathbf{A}^1 \in \mathbb{R}^{T_p \times D_a}\)</span> be a ground-truth action chunk of horizon <span class="math inline">\(T_p\)</span> and action dimension <span class="math inline">\(D_a\)</span>, and let <span class="math inline">\(\mathbf{o}_t\)</span> be the robot’s current observation embedding. We flow pure noise <span class="math inline">\(\mathbf{A}^0 \sim \mathcal{N}(0, I)\)</span> into a valid trajectory over flow time <span class="math inline">\(\tau \in [0, 1]\)</span>:</p>
 <p><span class="math display">\[\mathbf{A}^\tau = (1 - \tau)\mathbf{A}^0 + \tau \mathbf{A}^1, \qquad \mathcal{L}(\theta) = \mathbb{E}_{\tau, \mathbf{A}^0, (\mathbf{o}_t, \mathbf{A}^1)} \left[ \left\Vert{} v_\theta(\mathbf{A}^\tau, \tau \mid \mathbf{o}_t) - (\mathbf{A}^1 - \mathbf{A}^0) \right\Vert{}^2 \right]\]</span></p>
 <p>At runtime, we predict <span class="math inline">\(T_p = 16\)</span> future actions, execute the first <span class="math inline">\(T_a = 8\)</span> steps open-loop, and immediately re-observe and replan.</p>
@@ -458,13 +461,6 @@ window.Quarto = {
       window.document.body.appendChild(container);
     }
     setColorSchemeToggle(hasAlternateSentinel())
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
     const isCodeAnnotation = (el) => {
       for (const clz of el.classList) {
         if (clz.startsWith('code-annotation-')) {                     
@@ -529,7 +525,7 @@ window.Quarto = {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
+        var filterRegex = new RegExp("[https:\/\/dgibb\.github\.io](https:\/\/dgibb\.github\.io)");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

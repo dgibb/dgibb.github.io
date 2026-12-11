@@ -43,7 +43,6 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../../site_libs/quarto-html/popper.min.js"></script>
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
@@ -317,6 +316,10 @@ window.Quarto = {
 <span class="menu-text">Blog</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="../../roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../../resume.html"> 
 <span class="menu-text">Resume</span></a>
   </li>  
@@ -387,12 +390,12 @@ window.Quarto = {
 
 
 <section id="intuition-why-curve-when-you-can-drive-straight" class="level2">
-<h2 class="anchored" data-anchor-id="intuition-why-curve-when-you-can-drive-straight">1. Intuition: Why Curve When You Can Drive Straight?</h2>
+<h2 data-anchor-id="intuition-why-curve-when-you-can-drive-straight">1. Intuition: Why Curve When You Can Drive Straight?</h2>
 <p>Even after converting a diffusion model into a Probability Flow ODE, its trajectories are heavily curved because the forward noising schedule mixes signal and noise nonlinearly. Curved paths force numerical ODE solvers to take dozens of tiny steps to avoid drifting off course.</p>
 <p><strong>Flow Matching</strong> (and Rectified Flow) flips the design around: pick the simplest possible path between a noise sample <span class="math inline">\(x_0\)</span> and a data point <span class="math inline">\(x_1\)</span>—a straight line—and train a neural network <span class="math inline">\(v_\theta(x_t, t)\)</span> to predict the velocity along that line. Straighter trajectories mean an ODE solver can jump from noise to crisp data in just a handful of Euler steps.</p>
 </section>
 <section id="formula-to-code-conditional-flow-matching-loss" class="level2">
-<h2 class="anchored" data-anchor-id="formula-to-code-conditional-flow-matching-loss">2. Formula to Code: Conditional Flow Matching Loss</h2>
+<h2 data-anchor-id="formula-to-code-conditional-flow-matching-loss">2. Formula to Code: Conditional Flow Matching Loss</h2>
 <p>Define the linear interpolation between noise <span class="math inline">\(x_0 \sim \mathcal{N}(0, I)\)</span> and data <span class="math inline">\(x_1 \sim q(x_1)\)</span> for <span class="math inline">\(t \in [0, 1]\)</span>:</p>
 <p><span class="math display">\[x_t = (1 - t)x_0 + t x_1, \qquad u_t(x_t \mid x_0, x_1) = \frac{dx_t}{dt} = x_1 - x_0\]</span></p>
 <p>The entire training objective reduces to simple mean-squared error on the constant target velocity <span class="math inline">\(x_1 - x_0\)</span>:</p>
@@ -455,13 +458,6 @@ window.Quarto = {
       window.document.body.appendChild(container);
     }
     setColorSchemeToggle(hasAlternateSentinel())
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
     const isCodeAnnotation = (el) => {
       for (const clz of el.classList) {
         if (clz.startsWith('code-annotation-')) {                     
@@ -526,7 +522,7 @@ window.Quarto = {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
+        var filterRegex = new RegExp("[https:\/\/dgibb\.github\.io](https:\/\/dgibb\.github\.io)");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
