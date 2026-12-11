@@ -6,14 +6,14 @@
       version="2.0">
 <channel>
 <title>David Gibb</title>
-<link>[https://dgibb.github.io](https://dgibb.github.io)/blog.html</link>
-<atom:link href="[https://dgibb.github.io](https://dgibb.github.io)/blog.xml" rel="self" type="application/rss+xml"/>
+<link>https://dgibb.github.io)/blog.html</link>
+<atom:link href="https://dgibb.github.io)/blog.xml" rel="self" type="application/rss+xml"/>
 <description></description>
 <generator>quarto-1.11.9</generator>
 <lastBuildDate>Thu, 10 Dec 2026 05:00:00 GMT</lastBuildDate>
 <item>
   <title>Flow Matching for Robotic Imitation Learning</title>
-  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/flow-matching-imitation-learning/</link>
+  <link>https://dgibb.github.io)/posts/flow-matching-imitation-learning/</link>
   <description><![CDATA[ 
 
 
@@ -46,13 +46,13 @@
   <category>Robotics</category>
   <category>Flow Matching</category>
   <category>Imitation Learning</category>
-  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/flow-matching-imitation-learning/</guid>
+  <guid>https://dgibb.github.io)/posts/flow-matching-imitation-learning/</guid>
   <pubDate>Thu, 10 Dec 2026 05:00:00 GMT</pubDate>
-  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/flow-matching-imitation-learning/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+  <media:content url="https://dgibb.github.io)/posts/flow-matching-imitation-learning/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
 </item>
 <item>
   <title>From Diffusion to Flow Matching: Straightening Generative Paths</title>
-  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/diffusion-to-flow-matching/</link>
+  <link>https://dgibb.github.io)/posts/diffusion-to-flow-matching/</link>
   <description><![CDATA[ 
 
 
@@ -82,13 +82,13 @@
   <category>Generative Modeling</category>
   <category>Flow Matching</category>
   <category>PyTorch</category>
-  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/diffusion-to-flow-matching/</guid>
+  <guid>https://dgibb.github.io)/posts/diffusion-to-flow-matching/</guid>
   <pubDate>Mon, 07 Dec 2026 05:00:00 GMT</pubDate>
-  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/diffusion-to-flow-matching/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+  <media:content url="https://dgibb.github.io)/posts/diffusion-to-flow-matching/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
 </item>
 <item>
   <title>Diffusion SDEs to the Probability Flow ODE</title>
-  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/sde-to-probability-flow-ode/</link>
+  <link>https://dgibb.github.io)/posts/sde-to-probability-flow-ode/</link>
   <description><![CDATA[ 
 
 
@@ -117,13 +117,13 @@
   <category>Generative Modeling</category>
   <category>Diffusion</category>
   <category>Differential Equations</category>
-  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/sde-to-probability-flow-ode/</guid>
+  <guid>https://dgibb.github.io)/posts/sde-to-probability-flow-ode/</guid>
   <pubDate>Fri, 04 Dec 2026 05:00:00 GMT</pubDate>
-  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/sde-to-probability-flow-ode/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+  <media:content url="https://dgibb.github.io)/posts/sde-to-probability-flow-ode/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
 </item>
 <item>
   <title>From DDPM to DDIM: Making Diffusion Deterministic and Fast</title>
-  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/ddpm-to-ddim/</link>
+  <link>https://dgibb.github.io)/posts/ddpm-to-ddim/</link>
   <description><![CDATA[ 
 
 
@@ -150,14 +150,14 @@
   <category>Generative Modeling</category>
   <category>Diffusion</category>
   <category>Theory</category>
-  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/ddpm-to-ddim/</guid>
+  <guid>https://dgibb.github.io)/posts/ddpm-to-ddim/</guid>
   <pubDate>Tue, 01 Dec 2026 05:00:00 GMT</pubDate>
-  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/ddpm-to-ddim/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+  <media:content url="https://dgibb.github.io)/posts/ddpm-to-ddim/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
 </item>
 <item>
   <title>Welcome: What This Blog Is For (and How It Works)</title>
   <dc:creator>Tristan O&#39;Malley</dc:creator>
-  <link>[https://dgibb.github.io](https://dgibb.github.io)/posts/welcome/</link>
+  <link>https://dgibb.github.io)/posts/welcome/</link>
   <description><![CDATA[ 
 
 
@@ -206,9 +206,9 @@
 
  ]]></description>
   <category>news</category>
-  <guid>[https://dgibb.github.io](https://dgibb.github.io)/posts/welcome/</guid>
+  <guid>https://dgibb.github.io)/posts/welcome/</guid>
   <pubDate>Mon, 30 Nov 2026 05:00:00 GMT</pubDate>
-  <media:content url="[https://dgibb.github.io](https://dgibb.github.io)/posts/welcome/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+  <media:content url="https://dgibb.github.io)/posts/welcome/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
 </item>
 </channel>
 </rss>
