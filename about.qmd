@@ -28,16 +28,17 @@ Operating across such distinct environments taught me how to scope open-ended te
 
 I am currently pursuing M.S. in Electrical and Computer Engineering at **The University of Massachusetts Amherst**, building on a background in B.S. in Computer Engineering. My coursework and independent research sit at the intersection of mathematical machine learning, physical AI, and systems-level engineering:
 
+* **Machine Learning:**  Efficient Inference, Embedded ML, Reinforcement Learning
 * **Generative Modeling:** Diffusion models, continuous-time SDEs/ODEs, Flow Matching, and few-step sampling methods.
-* **Robotics & Control:** Motion planning, trajectory optimization, and visuomotor imitation learning (Diffusion Policy / Flow Matching policies).
-* **Systems, Simulation & Emulation:** Physics integrators, vectorized RL environments, efficient inference (quantization/distillation), and retro hardware emulation in Rust/C++ and WebAssembly.
-* **AI for Healthcare & Biotech:** Biomedical imaging and generative modeling for biological structures.
+* **Robotics & Control:** State estimation and localization/SLAM, Planning, Optimal and Learning Based Control and Robot Learning.
+* **Systems, Simulation & Emulation:** Physics Simulators, RL environments, and hardware simulation/emulation
+* **AI for Healthcare & Biotech:** Biomedical Imaging and Generative Modeling
 
 ## Technical Stack
 
 | Area | Tools & Languages |
 | :--- | :--- |
-| **Languages** | Python, C++, Rust |
+| **Languages** | Python, JavaScript, C, C++, Rust |
 | **ML & GenAI** | PyTorch, JAX, ONNX Runtime, Hugging Face |
 | **Robotics & Sim** | MuJoCo, ROS 2, Drake, Isaac Sim |
 | **Deployment** | WebAssembly (WASM), ONNX Runtime Web, Linux |
@@ -48,7 +49,7 @@ This site serves as my personal portfolio, a showcase for my projects and my per
 
 1. **Intuition:** An intuitive explanation of the concept meant for a layman.
 2. **Math & Theory:** A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.
-3. **Proof of Concept:** A simple proof-of-concept model connecting the equations directly to code.
+3. **Proof of Concept:** A simple proof-of-concept model in 1 or 2 dimensions connecting the intuition and equations directly to the code. Typically this will have a visualization showing that the model works and how changing the variables or equations impacts the results. 
 4. **Practical Demo:** A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.
 :::
 

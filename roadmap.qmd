@@ -9,7 +9,9 @@ page-layout: article
 title-block-banner: true
 ---
 
+
 ## 1. Image processing 
+
 
 ##### **1.1 Point & Geometric Operations**
 *  1.1.1 Histogram normalization & equalization,
@@ -30,7 +32,9 @@ title-block-banner: true
 - 1.4.2: Felzenszwalb–Huttenlocher graph-based segmentation
 - 1.4.3: Normalized Cuts (NCuts) via graph Laplacians & spectral clustering
 
+
 ## 2. Classical ML
+
 
 ##### **2.1 Foundations & Theory**
 - 2.1.1: Bias-variance tradeoff
@@ -55,7 +59,9 @@ title-block-banner: true
 - 2.4.3: Random Forests
 - 2.4.4: XGBoost / LightGBM
 
+
 ## 3. Deep Learning
+
 
 ##### **3.1 Core Mechanics**
 - 3.1.1: MLPs & backpropagation
@@ -66,49 +72,76 @@ title-block-banner: true
 ##### **3.2 Normalization & Conditioning**
 - 3.2.1: BatchNorm vs. LayerNorm vs. RMSNorm
 - 3.2.2: FiLM & AdaLN-Zero
+- 3.2.3: ADM & AdaGN (Adaptive Group Normalization)
 
 ##### **3.3 Attention & Sequences**
 - 3.3.1: CNNs
-- 3.3.2: RNNs/LSTMs
-- 3.3.3: Scaled dot-product attention
-- 3.3.4: Positional encodings (Sinusoidal, RoPE)
-- 3.3.5: KV caching
+- 3.3.2: RNNs
+- 3.3.3: LSTMs
+- 3.3.4: Scaled dot-product attention
+- 3.3.5: Positional encodings (Sinusoidal, RoPE)
+- 3.3.6: KV caching
 
 ##### **3.4 Optimization & Beyond**
 - 3.4.1: SGD + momentum → Adam / AdamW
 - 3.4.2: LR schedules
 - 3.4.3: State Space Models (Mamba)
 
+
 ## 4. Generative Modeling
 
+
 ##### **4.1 Latent & Likelihood Foundations**
-- 4.1.1: Autoregressive models
-- 4.1.2: Normalizing Flows (RealNVP)
-- 4.1.3: VAEs (ELBO & reparameterization)
+- 4.1.1: Intro to generative modeling
+- 4.1.2: Autoregressive models
+- 4.1.3: Normalizing Flows (RealNVP)
+- 4.1.4: VAEs (ELBO & reparameterization)
 
-##### **4.2 Implicit & Energy-Based**
-- 4.2.1: GANs (minimax, WGAN)
-- 4.2.2: EBMs (Score Matching & Langevin dynamics)
+##### **4.2 Implicit & Energy-Based Models**
+- 4.2.1: GANs
+- 4.2.2: f-GANs
+- 4.2.3: WGANs
+- 4.2.4: EBMs (Score Matching & Langevin dynamics)
 
-##### **4.3 Continuous-Time Diffusion**
-- 4.3.1: [From DDPM to DDIM: Making Diffusion Deterministic and Fast](posts/ddpm-to-ddim/index.qmd)
-- 4.3.2: [Diffusion SDEs to the Probability Flow ODE](posts/sde-to-probability-flow-ode/index.qmd)
-- 4.3.3: Classifier-Free Guidance (CFG) & Diffusion Transformers (DiT)
+##### **4.3 Transformers**
+- 4.3.1: Attention (scaled dot-product & multi-head self-attention)
+- 4.3.2: Transformer block architecture & positional encodings (Sinusoidal, RoPE)
+- 4.3.3: Decoder-only autoregressive generation (causal masking, KV caching, top-$k$/top-$p$ sampling)
+- 4.3.4: Discrete visual tokenization (VQ-VAE & VQGAN)
+- 4.3.5: Vision Transformers (ViT) & spatiotemporal patching
+- 4.3.6: Conditioning & multimodal fusion (cross-attention vs. adaptive normalization)
+- 4.3.7: Non-raster & multi-scale generation (MaskGIT & Visual Autoregressive / VAR)
 
-##### **4.4 Flows & Few-Step SOTA**
-- 4.4.1: [From Diffusion to Flow Matching: Straightening Generative Paths](posts/diffusion-to-flow-matching/index.qmd)
-- 4.4.2: Rectified Flow
-- 4.4.3: Stochastic Interpolants
-- 4.4.4: Consistency Models
+##### **4.4 Diffusion Models**
+- 4.4.1: From EBMs to DDPM
+- 4.4.2: [From DDPM to DDIM: Making Diffusion Deterministic and Fast](posts/4/4/ddpm-to-ddim)
+- 4.4.3: [Score-based diffusion](posts/4/4/score-based-diffusion)
+- 4.4.4: [Deriving an SDE model of diffusion](posts/4/4/sde-model-of-diffusion)
+- 4.4.5: [Diffusion SDEs to the Probability Flow ODE](posts/sde-to-probability-flow-ode)
+- 4.4.8: Guided Diffusion Models (Classifier & Classifier-Free Guidance)
+- 4.4.9: CLIP (Contrastive Language–Image Pre-training) & multimodal conditioning
+- 4.4.10: Latent Diffusion Models
+- 4.4.11: Diffusion Transformers (DiT & AdaLN-Zero)
 
-##### **4.5 Cutting Edge**
-- 4.5.1: Flow Maps
-- 4.5.2: MeanFlow
-- 4.5.3: Normalizing Flow Maps
-- 4.5.4: Flow Map Trajectory Tilting
-- 4.5.5: Discrete / Masked Diffusion
+##### **4.5 Flows & Few-Step SOTA**
+- 4.5.1: [From Diffusion to Flow Matching: Straightening Generative Paths](posts/diffusion-to-flow-matching/index.qmd)
+- 4.5.2: Rectified Flow
+- 4.5.3: Stochastic Interpolants
+- 4.5.4: Consistency Models
+
+##### **4.6 Cutting Edge**
+- 4.6.1: Flow Maps
+- 4.6.2: MeanFlow
+- 4.6.3: Normalizing Flow Maps
+- 4.6.4: Flow Map Trajectory Tilting
+- 4.6.5: Discrete / Masked Diffusion
+- 4.6.6: Diamond Maps: Efficient Reward Alignment via Stochastic Flow Maps
+- 4.6.7: Glass Flows
+- 4.6.8: Discrete Flow Maps
+
 
 ## 5. Reinforcement Learning
+
 
 ##### **5.1 Foundations**
 - 5.1.1: MDPs
@@ -139,64 +172,84 @@ title-block-banner: true
 - 5.5.3: Imitation Learning & Offline RL (BC, DAgger, CQL)
 - 5.5.4: DPO & GRPO
 
+
 ## 6. Robotics
 
-##### **6.1 Kinematics & Geometry**
-- 6.1.1: $SE(2)/SE(3)$ transforms
-- 6.1.2: Rotations & quaternions
-- 6.1.3: Forward/inverse kinematics
-- 6.1.4: Jacobians & dynamics
 
-##### **6.2 State Estimation & Perception**
-- 6.2.1: Bayes filters
-- 6.2.2: Kalman / EKF / UKF
-- 6.2.3: Particle Filters
-- 6.2.4: SLAM & visual odometry
 
-##### **6.3 Planning & Control**
-- 6.3.1: Search & Sampling
-    - A\*
-    - Weighted A\*
-    - PRM
-    - RRT / RRT\*
-- 6.3.2: Control & Optimization
-    - PID
-    - LQR
-    - Direct Collocation / Trajectory Optimization
-    - MPC
-    - Control Barrier Functions (CBFs)
+##### **6.1 Kinematics, Lie Groups & Dynamics**
+- 6.1.1: Rigid-body transformations ($SE(2)/SE(3)$), rotation matrices, and quaternions
+- 6.1.2: Lie groups & Lie algebras ($\mathfrak{so}(3)/\mathfrak{se}(3)$), exponential/logarithmic maps, and screw theory
+- 6.1.3: Forward and inverse kinematics (analytical & numerical)
+- 6.1.4: Manipulator Jacobians, velocity kinematics, and singularities
+- 6.1.5: Rigid-body & manipulator dynamics (Euler–Lagrange and Newton–Euler formulations)
+- 6.1.6: Underactuated & aerial vehicle dynamics (quadrotor modeling)
 
-##### **6.4 Robot Learning**
-- 6.4.1: [Flow Matching for Robotic Imitation Learning](posts/flow-matching-imitation-learning/index.qmd)
-- 6.4.2: Action Chunking
-- 6.4.3: Diffusion Policy
-- 6.4.4: Vision-Language-Action (VLA) models ($\pi_0$)
-- 6.4.5: Riemannian Flow Matching on $SE(3)$
+##### **6.2 State Estimation, Perception & SLAM**
+- 6.2.1: Camera geometry & 3D vision primitives (projection, calibration, epipolar geometry, PnP, optical flow)
+- 6.2.2: Recursive Bayes filters & discrete histogram (nondeterministic) filters
+- 6.2.3: Linear Kalman Filter (KF)
+- 6.2.4: Nonlinear state estimation: Extended (EKF) and Unscented Kalman Filters (UKF)
+- 6.2.5: Particle Filters & Monte Carlo Localization (MCL)
+- 6.2.6: Factor graphs & nonlinear least-squares smoothing on manifolds (Gauss–Newton, Levenberg–Marquardt)
+- 6.2.7: Visual odometry & SLAM paradigms (occupancy-grid SLAM, feature/direct Visual SLAM, and feed-forward 3D foundation models like VGGT-SLAM)
+- 6.2.8: Multisensor fusion (Visual-Inertial Odometry & LiDAR-inertial state estimation)
+
+##### **6.3 Motion & Trajectory Planning**
+- 6.3.1: Configuration space ($\mathcal{C}$-space), collision checking (GJK/EPA, signed distance fields), and differential flatness
+- 6.3.2: Discrete & search-based planning (A*, Weighted A*, D* Lite, state lattices)
+- 6.3.3: Sampling-based planning (PRM, RRT, RRT-Connect, RRT*, BIT*)
+- 6.3.4: Hardware-accelerated motion planning (SIMD & GPU parallelization: VAMP, cuRobo)
+- 6.3.5: Numerical trajectory optimization (direct collocation, multiple shooting, CHOMP / TrajOpt)
+- 6.3.6: Classical Task and Motion Planning (TAMP) & symbolic-geometric interfaces
+
+##### **6.4 Feedback, Optimal & Safe Control**
+- 6.4.1: Lyapunov stability, PID / PD + gravity compensation, and operational-space / inverse dynamics control
+- 6.4.2: Nonlinear optimization foundations (KKT conditions, constrained NLP) & Calculus of Variations (Pontryagin's Maximum Principle, indirect vs. direct methods)
+- 6.4.3: Dynamic Programming, Hamilton–Jacobi–Bellman (HJB) equations, and HJI reachability analysis
+- 6.4.4: Linear Quadratic Regulator (LQR) & iterative LQR / Differential Dynamic Programming (iLQR / DDP)
+- 6.4.5: Model Predictive Control (MPC) & real-time receding-horizon tracking
+- 6.4.6: Safety-critical control & Control Barrier Functions (CBFs)
+
+##### **6.5 Robot Learning & Embodied AI**
+- 6.5.1: Imitation learning fundamentals: Behavior Cloning, covariate shift, DAgger, and data augmentation
+- 6.5.2: Action Chunking (ACT) & temporal ensembling
+- 6.5.3: Diffusion Policy for visuomotor control
+- 6.5.4: [Flow Matching for behavior cloning](posts/flow-matching-imitation-learning/index.qmd)
+- 6.5.5: Geometric & safe generative policies: Riemannian Flow Matching on $SE(3)$ and Safe Flow Matching (CBF-guided flows)
+- 6.5.6: Vision-Language-Action (VLA) foundation models ($\pi_0$, GR00T) & VLM-guided TAMP
+- 6.5.7: World models & joint embedding predictive architectures (JEPA / latent dynamics planning)
+- 6.5.8: Cross-embodiment & multi-morphology generalization
+- 6.5.9: Reinforcement learning for locomotion/manipulation & Sim-to-Real transfer *(bridges to Track 5 RL & Track 8 Simulation)*
+
 
 ## 7. Medical & Biotech Applications
+
 
 ##### **7.1 Biomedical Imaging**
 - 7.1.1: Semantic segmentation (U-Net / nnU-Net)
 - 7.1.2: Image registration
 - 7.1.3: Accelerated MRI reconstruction
 
-##### **7.2 Generative Structural Biology**
-- 7.2.1: $E(3)/SE(3)$ equivariant networks
-- 7.2.2: Protein structure prediction
-- 7.2.3: Diffusion/flow matching for molecules & proteins
-
-##### **7.3 Clinical ML & Deployment**
+##### **7.2 Clinical ML & Deployment**
 - 7.3.1: EHR time-series
 - 7.3.2: Survival analysis
 - 7.3.3: Uncertainty quantification & calibration
 - 7.3.4: Hospital distribution shift
 - 7.3.5: Federated Learning
 
+
 ## 8. Physics Simulation, RL Environments & Emulation
 
-##### **8.1 Emulation (Systems & Determinism)**
-- 8.1.1: CHIP-8 in WebAssembly
-- 8.1.2: Game Boy / NES (fetch-decode-execute, memory-mapped I/O, scanline PPU)
+
+##### **8.1 Hardware Emulation**
+- 8.1.2: [How to write an GameBoy Enulator](posts/8/1/how-to-write-an-emulator)
+- 8.1.3: [NES](/posts/8/1/emulating-the-NES) 
+- 8.1.1: [CHIP-8 (Rust/Wasm)](posts/8/1/emulating-the-chip-8) 
+- 8.1.4: SNES
+- 8.1.5: N64
+- 8.1.6: GBA 
+- 8.1.7: MOES
 
 ##### **8.2 Physics Engine Internals**
 - 8.2.1: Symplectic integrators (Euler, Semi-Implicit Euler, RK4)
@@ -214,7 +267,9 @@ title-block-banner: true
 - 8.4.2: Domain randomization
 - 8.4.3: Solver sensitivity
 
+
 ## 9. Efficient & Edge ML
+
 
 ##### **9.1 Hardware Intuition**
 - 9.1.1: Roofline model

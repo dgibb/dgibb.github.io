@@ -6,10 +6,10 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-10-15">
-<meta name="description" content="A clean-room CHIP-8 / SUPER-CHIP virtual machine written in Rust, compiled to WebAssembly, and playable inside the browser.">
+<meta name="dcterms.date" content="2026-12-12">
+<meta name="description" content="A GameBoy Emulator written in Javascript and playable inside the browser.">
 
-<title>Cycle-Accurate CHIP-8 Emulator in WebAssembly – David Gibb</title>
+<title>Browser compatible GameBoy Emulator – David Gibb</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -302,7 +302,7 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text"></span></a>
   </li>  
   <li class="nav-item compact">
-    <a class="nav-link" href="https://linkedin.com/in/yourusername"> <i class="bi bi-linkedin" role="img">
+    <a class="nav-link" href="https://linkedin.com/in/david-gibb-a04816b6"> <i class="bi bi-linkedin" role="img">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
@@ -326,18 +326,16 @@ ul.task-list li input[type="checkbox"] {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Cycle-Accurate CHIP-8 Emulator in WebAssembly</h1>
+<h1 class="title">Browser compatible GameBoy Emulator</h1>
   <div class="quarto-categories">
     <div class="quarto-category">Emulation</div>
-    <div class="quarto-category">Rust</div>
-    <div class="quarto-category">WebAssembly</div>
-    <div class="quarto-category">Systems</div>
+    <div class="quarto-category">Javascript</div>
   </div>
   </div>
 
 <div>
   <div class="description">
-    A clean-room CHIP-8 / SUPER-CHIP virtual machine written in Rust, compiled to WebAssembly, and playable inside the browser.
+    A GameBoy Emulator written in Javascript and playable inside the browser.
   </div>
 </div>
 
@@ -348,7 +346,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">October 15, 2026</p>
+      <p class="date">December 12, 2026</p>
     </div>
   </div>
   
@@ -366,21 +364,32 @@ ul.task-list li input[type="checkbox"] {
 <i class="callout-icon no-icon"></i>
 </div>
 <div class="callout-body-container">
-<p><strong>Links:</strong> <a href="https://github.com/yourusername/chip8-wasm">GitHub Repository</a> · <a href="#architecture">Architecture</a></p>
+<p><strong>Links:</strong> <a href="https://github.com/dgibb/javascript-gb-emulator">GitHub Repository</a> · <a href="#architecture">Architecture</a></p>
 </div>
 </div>
 </div>
 <section id="overview" class="level2">
 <h2 data-anchor-id="overview">Overview</h2>
-<p>A deterministic CHIP-8 interpreter built from scratch to explore fetch-decode-execute pipelines, fixed-timestep timers, memory-mapped display buffers, and headless stepping—the same core loop architecture used in deterministic RL environments.</p>
+<p>A deterministic GameBoy emulator built from scratch to explore fetch-decode-execute pipelines, fixed-timestep timers, memory-mapped display buffers, and headless stepping—the same core loop architecture used in deterministic RL environments.</p>
 </section>
-<section id="architecture" class="level2">
-<h2 data-anchor-id="architecture">Architecture</h2>
+<section id="key-features" class="level2">
+<h2 data-anchor-id="key-features">Key features</h2>
 <ul>
-<li><strong>CPU Core:</strong> Full 35-opcode decoder with 4 KB addressable RAM, 16 general-purpose 8-bit registers (<code>V0</code>–<code>VF</code>), 16-level call stack, and configurable quirk flags for original COSMAC VIP vs.&nbsp;modern ROMs.</li>
-<li><strong>Headless Stepping API:</strong> Separates clock ticks, framebuffer state, and keypad input from rendering so the emulator can run either at 60 Hz in a browser canvas or at &gt; 100,000 steps/sec headless for RL experiments.</li>
-<li><strong>Zero-dependency WASM build:</strong> Compiled via <code>wasm-bindgen</code> into a ~28 KB binary.</li>
+<li><strong>feature 1</strong></li>
+<li><strong>feature 2</strong></li>
+<li><strong>feature 3</strong></li>
+<li><strong>feature 4</strong></li>
+<li><strong>feature 5</strong></li>
 </ul>
+<section id="upcoming-features" class="level5">
+<h5 data-anchor-id="upcoming-features"><strong>upcoming features</strong></h5>
+<ul>
+<li>despaghettified code</li>
+<li>sound</li>
+<li>gameboy color support</li>
+<li>link cable support through MOES</li>
+</ul>
+</section>
 </section>
 <section id="playable-demo" class="level2">
 <h2 data-anchor-id="playable-demo">Playable Demo</h2>
@@ -394,9 +403,25 @@ Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Embedded WebAssembly canvas + ROM selector placeholder.</p>
+<p>Due to copyright law I am not able to provide ROMs for many of the popular games. However you may upload your own ROMs to play.</p>
 </div>
 </div>
+<p>Embedded canvas + ROM selector placeholder.</p>
+</section>
+<section id="bug-tracking" class="level2">
+<h2 data-anchor-id="bug-tracking">Bug Tracking</h2>
+<p>Due to the sheer number of games that must be tested some incorrect behavior may</p>
+<p>If you encounter any bugs while testing out ROMs please report them <a href="https://github.com/dgibb/javascript-gb-emulator/issues">here</a></p>
+</section>
+<section id="sources-and-further-reading" class="level2">
+<h2 data-anchor-id="sources-and-further-reading">Sources and further reading</h2>
+<ul>
+<li><a href="https://imrannazar.com/series/gameboy-emulation-in-javascript">https://imrannazar.com/series/gameboy-emulation-in-javascript</a></li>
+<li><a href="https://course.ece.cmu.edu/~ece545/F16/reports/F09_GameBoy.pdf">https://course.ece.cmu.edu/~ece545/F16/reports/F09_GameBoy.pdf</a></li>
+<li><a href="https://bgb.bircd.org/">https://bgb.bircd.org/</a></li>
+<li><a href="https://reddit.com/r/emudev">https://reddit.com/r/emudev</a></li>
+<li><a href="https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html">https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html</a></li>
+</ul>
 
 
 </section>

@@ -177,3 +177,20 @@ h2.cv-heading-with-link a:hover {
     display: none !important;
   }
 }
+
+/* Keep a neutral cursor on the outer grid slot */
+.coming-soon-grid .g-col-1 {
+  cursor: default;
+}
+
+/* Gray out and disable clicks on the card link */
+.coming-soon-grid a.quarto-grid-link {
+  pointer-events: none;
+  opacity: 0.55;
+  filter: grayscale(100%);
+}
+
+.coming-soon-grid .quarto-grid-item {
+  box-shadow: none;
+  transform: none;
+}

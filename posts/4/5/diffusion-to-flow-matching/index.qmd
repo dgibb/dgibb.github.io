@@ -1,7 +1,7 @@
 ---
 title: "From Diffusion to Flow Matching: Straightening Generative Paths"
 description: "Why curved score-based diffusion paths waste solver steps, and how Conditional Flow Matching learns straight-line velocity fields directly."
-date: "2026-12-07"
+date: "2026-12-14"
 categories: [Generative Modeling, Flow Matching, PyTorch]
 image: thumbnail.jpg
 ---

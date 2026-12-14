@@ -1,0 +1,293 @@
+---
+title: "Score Based Diffusion"
+description: ""
+date: "2026-12-11"
+categories: [Generative Modeling, Diffusion, Theory]
+image: thumbnail.jpg
+---
+
+## 1. Intuition
+
+Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.
+
+**DDIM** (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution $q(x_t \mid x_0)$, not on how you walked from $x_0$ to $x_t$. By swapping in a non-Markovian reverse process with zero injected noise ($\sigma_t = 0$), you can reuse the *exact same trained DDPM weights* and jump straight across 20–50 steps deterministically.
+
+## 2. Deriving the Math Behind The Intuition
+
+##### **5. Score Matching Does Not Need the Data Score**
+
+(a) Deriving Hyvärinen's identity via integration by parts
+
+Write the expectation as an integral, substitute $p_{\text{data}}(x)\,s_d(x) = p'_{\text{data}}(x)$, and integrate by parts:
+
+$$
+\begin{aligned}
+\mathbb{E}[s_d(X)\,s_\theta(X)]
+&= \int_{-\infty}^{\infty} p_{\text{data}}(x)\,s_d(x)\,s_\theta(x)\,dx \\
+&= \int_{-\infty}^{\infty} p'_{\text{data}}(x)\,s_\theta(x)\,dx \\
+&= \Big[p_{\text{data}}(x)\,s_\theta(x)\Big]_{-\infty}^{\infty} - \int_{-\infty}^{\infty} p_{\text{data}}(x)\,s'_\theta(x)\,dx.
+\end{aligned}
+$$
+
+The boundary term vanishes by assumption ($p_{\text{data}}(x)\,s_\theta(x) \to 0$ as $x \to \pm\infty$), leaving $\mathbb{E}[s_d(X)\,s_\theta(X)] = -\mathbb{E}[s'_\theta(X)]$. Now expand the square in the Fisher divergence $D_F$:
+
+$$
+\begin{aligned}
+D_F
+&= \frac{1}{2}\mathbb{E}\!\left[s_d(X)^2\right] - \mathbb{E}\!\left[s_d(X)\,s_\theta(X)\right] + \frac{1}{2}\mathbb{E}\!\left[s_\theta(X)^2\right] \\
+&= \underbrace{\mathbb{E}\!\left[\frac{1}{2}s_\theta(X)^2 + s'_\theta(X)\right]}_{L_{\text{SM}}(\theta)} + \underbrace{\frac{1}{2}\mathbb{E}\!\left[s_d(X)^2\right]}_{C}.
+\end{aligned}
+$$
+
+The constant $C = \frac{1}{2}\mathbb{E}[s_d(X)^2]$ does not depend on $\theta$. The remaining terms require only samples from $p_{\text{data}}$ and the model $s_\theta$, not the unknown data score.
+
+(b) Explicit check for $p_{\text{data}} = \mathcal{N}(0, 1)$ and $s_\theta(x) = -ax$
+
+With $X \sim \mathcal{N}(0, 1)$, we have $\mathbb{E}[X^2] = 1$.
+
+* **Directly:** $s_d(X) - s_\theta(X) = -X + aX = (a - 1)X$, so
+
+  $$
+  D_F = \frac{1}{2}(a - 1)^2\,\mathbb{E}[X^2] = \frac{1}{2}(a - 1)^2.
+  $$
+
+* **Score-matching loss:** $s_\theta(X)^2 = a^2 X^2$ and $s'_\theta(X) = -a$, so
+
+  $$
+  L_{\text{SM}}(a) = \frac{1}{2}a^2 - a.
+  $$
+
+* **Constant difference:** For every $a$,
+
+  $$
+  D_F - L_{\text{SM}}(a) = \frac{1}{2}(a^2 - 2a + 1) - \frac{1}{2}a^2 + a = \frac{1}{2},
+  $$
+
+  which matches $C = \frac{1}{2}\mathbb{E}[s_d(X)^2] = \frac{1}{2}\mathbb{E}[X^2] = \frac{1}{2}$.
+
+Both objectives are minimized where $L'_{\text{SM}}(a) = a - 1 = 0$, giving $a = 1$ (with second derivative $1 > 0$). The fitted score is $-x$, which is exactly the data score. Notice that $L_{\text{SM}}$ can be negative (its minimum here is $-1/2$); only $D_F$ is a true divergence, and the two differ by the additive constant $C$.
+
+(c) Computational cost of $\operatorname{div} s_\theta(x)$ in high dimensions
+
+Computing $\operatorname{div} s_\theta(x) = \sum_{i=1}^d \partial s_{\theta, i}(x) / \partial x_i$ requires all $d$ diagonal entries of the Jacobian of $s_\theta$. Because backpropagation computes the gradient of one scalar output at a time, obtaining all $d$ diagonal entries costs roughly $d$ backward passes through the network per data point—far too slow for images, where $d$ is in the tens of thousands or larger. *(Denoising score matching eliminates this term.)*
+
+---
+
+##### **6. Why Denoising Score Matching Learns the Score of the Noisy Data**
+
+(a) Conditional score target vs. marginal noisy score
+
+Since $p_\sigma(x \mid x_0) = \mathcal{N}(x;\, x_0, \sigma^2 I)$, we have $\log p_\sigma(x \mid x_0) = \text{const} - \frac{\|x - x_0\|^2}{2\sigma^2}$, and therefore
+
+$$
+\nabla_x \log p_\sigma(x \mid x_0) = -\frac{x - x_0}{\sigma^2} = -\frac{\sigma z}{\sigma^2} = -\frac{z}{\sigma}.
+$$
+
+During training, we construct $x = x_0 + \sigma z$ ourselves by sampling $x_0$ from the dataset and $z \sim \mathcal{N}(0, I)$, so $z$ is already known and the target $-z/\sigma$ is free to compute. By contrast, $\nabla_x \log p_\sigma(x)$ depends on $p_\sigma(x) = \int p_\sigma(x \mid x_0)\,p_{\text{data}}(x_0)\,dx_0$, an intractable integral over the unknown data distribution.
+
+(b) Parameter-independent constants and matching first terms
+
+The term $C_1 = \mathbb{E}_{x \sim p_\sigma}[\|\nabla_x \log p_\sigma(x)\|^2]$ depends only on the noisy-data density, and by part (a), $C_2 = \mathbb{E}[\|z\|^2 / \sigma^2] = d / \sigma^2$. Neither contains the model $s_\theta$, so neither depends on $\theta$.
+
+Although the first term of $J_{\text{DSM}}$ is an expectation over joint pairs $(x_0, x)$, the integrand $\|s_\theta(x)\|^2$ depends only on $x$, whose marginal distribution is $p_\sigma$. Hence $\mathbb{E}_{x_0, x}[\|s_\theta(x)\|^2] = \mathbb{E}_{x \sim p_\sigma}[\|s_\theta(x)\|^2]$, matching the first term of $J_{\text{ESM}}$.
+
+(c) Equivalence of the cross terms
+
+Write the left-hand side as a double integral and apply the log-derivative identity $p\,\nabla_x \log p = \nabla_x p$ to $p = p_\sigma(x \mid x_0)$:
+
+$$
+\begin{aligned}
+\mathbb{E}_{x_0, x}\!\left[s_\theta(x)^T \nabla_x \log p_\sigma(x \mid x_0)\right]
+&= \iint p_{\text{data}}(x_0)\,p_\sigma(x \mid x_0)\,s_\theta(x)^T \nabla_x \log p_\sigma(x \mid x_0)\,dx_0\,dx \\
+&= \iint p_{\text{data}}(x_0)\,s_\theta(x)^T \nabla_x p_\sigma(x \mid x_0)\,dx_0\,dx.
+\end{aligned}
+$$
+
+Integrate over $x_0$ first. Since $s_\theta(x)$ does not depend on $x_0$ and we can move $\nabla_x$ outside the $x_0$-integral:
+
+$$
+\begin{aligned}
+&= \int s_\theta(x)^T \nabla_x\!\left(\int p_{\text{data}}(x_0)\,p_\sigma(x \mid x_0)\,dx_0\right) dx \\
+&= \int s_\theta(x)^T \nabla_x p_\sigma(x)\,dx.
+\end{aligned}
+$$
+
+Finally, apply $\nabla_x p_\sigma = p_\sigma\,\nabla_x \log p_\sigma$:
+
+$$
+= \int p_\sigma(x)\,s_\theta(x)^T \nabla_x \log p_\sigma(x)\,dx
+= \mathbb{E}_{x \sim p_\sigma}\!\left[s_\theta(x)^T \nabla_x \log p_\sigma(x)\right].
+$$
+
+(d) Equivalence of objectives and the noise-level trade-off
+
+By parts (b) and (c), $J_{\text{DSM}}$ and $J_{\text{ESM}}$ share the exact same $\theta$-dependent terms, so
+
+$$
+J_{\text{DSM}}(\theta) = J_{\text{ESM}}(\theta) + (C_2 - C_1).
+$$
+
+Because they have the same minimizer, denoising score matching learns the score of the *noisy* density $p_\sigma$, not the clean density $p_{\text{data}}$.
+
+* **Large $\sigma$:** $p_\sigma$ is spread widely off the data manifold, so the score is well-defined and easy to estimate even in regions with few training samples. However, $p_\sigma$ is far from $p_{\text{data}}$, leaving samples noisy.
+* **Small $\sigma$:** $p_\sigma$ closely approximates $p_{\text{data}}$, but its score is hard to learn accurately in low-density regions. This trade-off motivates learning the score across many noise levels.
+
+---
+
+##### **7. Denoising Score Matching at One Noise Level (Gaussian Data)**
+
+(a) Noisy-data distribution and score
+
+Because $X = X_0 + \sigma Z$ is a sum of independent Gaussians, $X \sim \mathcal{N}(\mu, s^2 + \sigma^2)$. For any $\mathcal{N}(\mu, v)$, $\log p(x) = \text{const} - \frac{(x - \mu)^2}{2v}$, so the score is $-\frac{x - \mu}{v}$. Setting $v = s^2 + \sigma^2$ yields
+
+$$
+\nabla_x \log p_\sigma(x) = -\frac{x - \mu}{s^2 + \sigma^2}.
+$$
+
+(b) Optimal score predictor and Tweedie's denoiser relation
+
+Let $Y = -Z/\sigma$. Then $\mathbb{E}[Y] = 0$, $\mathbb{E}[X] = \mu$, $\operatorname{Var}(X) = s^2 + \sigma^2$, and since $X_0$ and $Z$ are independent,
+
+$$
+\operatorname{Cov}(X, Y) = \operatorname{Cov}\!\left(X_0 + \sigma Z,\, -\frac{Z}{\sigma}\right) = -\frac{\sigma}{\sigma}\operatorname{Var}(Z) = -1.
+$$
+
+Because $(X, Y)$ is jointly Gaussian, the minimizer of $J$ is
+
+$$
+f^*(x) = \mathbb{E}[Y \mid X = x] = 0 + \frac{-1}{s^2 + \sigma^2}(x - \mu) = -\frac{x - \mu}{s^2 + \sigma^2},
+$$
+
+matching the exact score of $p_\sigma$ from part (a).
+
+For the optimal denoiser, $\operatorname{Cov}(X_0, X) = s^2$, so $\mathbb{E}[X_0 \mid X = x] = \mu + \frac{s^2}{s^2 + \sigma^2}(x - \mu)$. Meanwhile,
+
+$$
+x + \sigma^2 f^*(x)
+= x - \frac{\sigma^2(x - \mu)}{s^2 + \sigma^2}
+= \mu + (x - \mu)\left(1 - \frac{\sigma^2}{s^2 + \sigma^2}\right)
+= \mu + \frac{s^2}{s^2 + \sigma^2}(x - \mu).
+$$
+
+The two expressions are identical: knowing the score of $p_\sigma$ is equivalent to knowing the optimal MMSE denoiser.
+
+(c) Minimum achievable loss (irreducible variance)
+
+Expand the square in $J(f^*) = \mathbb{E}\!\left[\left(f^*(X) + Z/\sigma\right)^2\right]$:
+
+$$
+J(f^*) = \mathbb{E}\!\left[f^*(X)^2\right] + \frac{2}{\sigma}\mathbb{E}\!\left[f^*(X)Z\right] + \frac{\mathbb{E}[Z^2]}{\sigma^2}.
+$$
+
+Evaluate each term separately:
+
+1. $\mathbb{E}\!\left[f^*(X)^2\right] = \dfrac{\mathbb{E}[(X - \mu)^2]}{(s^2 + \sigma^2)^2} = \dfrac{1}{s^2 + \sigma^2}$.
+2. $\mathbb{E}[(X - \mu)Z] = \mathbb{E}[(X_0 - \mu)Z] + \sigma\,\mathbb{E}[Z^2] = \sigma$, so $\mathbb{E}\!\left[f^*(X)Z\right] = -\dfrac{\sigma}{s^2 + \sigma^2}$.
+3. $\mathbb{E}[Z^2] = 1$.
+
+Combining the three terms gives
+
+$$
+J(f^*) = \frac{1}{s^2 + \sigma^2} - \frac{2}{s^2 + \sigma^2} + \frac{1}{\sigma^2} = \frac{1}{\sigma^2} - \frac{1}{s^2 + \sigma^2} = \frac{s^2}{\sigma^2(s^2 + \sigma^2)} > 0.
+$$
+
+The loss remains strictly positive because the target $-Z/\sigma$ is still random even after observing $X$; the score is only its conditional average, and the remaining spread cannot be predicted. For $s^2 = 1$:
+
+* $\sigma = 0.1$: $100 - 1/1.01 \approx 99.01$
+* $\sigma = 1$: $1 - 0.5 = 0.5$
+* $\sigma = 10$: $0.01 - 1/101 \approx 9.90 \times 10^{-5}$
+
+(d) Noise-prediction weighting $\lambda(\sigma) = \sigma^2$
+
+Substituting $\tilde{\epsilon}(x) = -\sigma f(x)$:
+
+$$
+\sigma^2\left(f(X) + \frac{Z}{\sigma}\right)^2 = \left(\sigma f(X) + Z\right)^2 = \left(-\tilde{\epsilon}(X) + Z\right)^2 = \left(\tilde{\epsilon}(X) - Z\right)^2.
+$$
+
+Taking expectations yields $\sigma^2 J(f) = \mathbb{E}\!\left[(\tilde{\epsilon}(X) - Z)^2\right]$—the weighted loss trains the network to predict the added noise $Z$, just as in DDPM. Using part (c), $\sigma^2 J(f^*) = \frac{s^2}{s^2 + \sigma^2}$:
+
+| Noise Level $\sigma$ | Unweighted Min Loss $J(f^*)$ | Weighted Min Loss $\sigma^2 J(f^*)$ |
+| :---: | :---: | :---: |
+| $0.1$ | $99.01$ | $0.9901$ |
+| $1$ | $0.5$ | $0.5$ |
+| $10$ | $9.90 \times 10^{-5}$ | $0.0099$ |
+
+Without weighting, the minimum loss spans six orders of magnitude (from $\approx 99$ down to $\approx 10^{-4}$), so small-$\sigma$ levels would completely dominate an unweighted sum across noise levels. Multiplying by $\sigma^2$ keeps the minimum loss $\frac{s^2}{s^2 + \sigma^2}$ inside $(0, 1)$ for every $\sigma$—and even the trivial predictor $\tilde{\epsilon} = 0$ has loss $\mathbb{E}[Z^2] = 1$—putting all noise levels on a comparable scale.
+
+---
+
+##### **8. The Ancestral Sampler: Derivation and a Test**
+
+(a) Marginal distribution of the forward chain
+
+Unrolling the recursion gives $x_\ell = x_0 + \sqrt{\Delta_1}\,z_1 + \dots + \sqrt{\Delta_\ell}\,z_\ell$. Conditioned on $x_0$, this is $x_0$ plus a sum of independent Gaussian vectors, so it is Gaussian with mean $x_0$ and covariance
+
+$$
+(\Delta_1 + \dots + \Delta_\ell)I
+= \Big[(\sigma_1^2 - \sigma_0^2) + (\sigma_2^2 - \sigma_1^2) + \dots + (\sigma_\ell^2 - \sigma_{\ell-1}^2)\Big]I
+= \sigma_\ell^2 I,
+$$
+
+because the sum telescopes and $\sigma_0 = 0$. Thus $x_\ell \mid x_0 \sim \mathcal{N}(x_0, \sigma_\ell^2 I)$, identical in distribution to $x_0 + \sigma_\ell z$, so $x_\ell$ has marginal density $p_{\sigma_\ell}$.
+
+(b) Deriving the approximate reverse step by completing the square
+
+Take logarithms of Bayes' formula and substitute the first-order Taylor expansion. All terms independent of $x_{\ell-1}$ (including $\log p_{\sigma_{\ell-1}}(x_\ell)$) are absorbed into a constant. Setting $u = x_{\ell-1} - x_\ell$:
+
+$$
+\log p(x_{\ell-1} \mid x_\ell) \approx \text{const} + s^T u - \frac{\|u\|^2}{2\Delta_\ell}.
+$$
+
+Complete the square in $u$:
+
+$$
+s^T u - \frac{\|u\|^2}{2\Delta_\ell}
+= -\frac{1}{2\Delta_\ell}\left(\|u\|^2 - 2\Delta_\ell\,s^T u\right)
+= -\frac{1}{2\Delta_\ell}\|u - \Delta_\ell s\|^2 + \frac{\Delta_\ell}{2}\|s\|^2.
+$$
+
+Because $\frac{\Delta_\ell}{2}\|s\|^2$ does not depend on $u$, we obtain $u \approx \mathcal{N}(\Delta_\ell s,\, \Delta_\ell I)$, and hence $x_{\ell-1} = x_\ell + u \approx \mathcal{N}(x_\ell + \Delta_\ell s,\, \Delta_\ell I)$. This produces the ancestral sampling update:
+
+$$
+x_{\ell-1} = x_\ell + (\sigma_\ell^2 - \sigma_{\ell-1}^2)\,s_\theta(x_\ell, \sigma_\ell) + \sqrt{\sigma_\ell^2 - \sigma_{\ell-1}^2}\,z, \qquad z \sim \mathcal{N}(0, I).
+$$
+
+(c) 1D Gaussian variance test and discretization error scaling
+
+Set $b = \tau^2 + \sigma_\ell^2$ and $a = \tau^2 + \sigma_{\ell-1}^2$, so that $a = b - \Delta_\ell$. Plugging the exact score $-x_\ell / b$ into the step gives
+
+$$
+x_{\ell-1} = x_\ell - \frac{\Delta_\ell}{b}x_\ell + \sqrt{\Delta_\ell}\,z = \frac{a}{b}x_\ell + \sqrt{\Delta_\ell}\,z.
+$$
+
+Because $x_\ell \sim \mathcal{N}(0, b)$ is independent of $z \sim \mathcal{N}(0, 1)$, $x_{\ell-1}$ is Gaussian with mean $0$ and variance
+
+$$
+v = \frac{a^2}{b^2}\,b + \Delta_\ell = \frac{a^2}{b} + (b - a).
+$$
+
+Subtracting the exact target variance $a$:
+
+$$
+v - a = \frac{a^2 - 2ab + b^2}{b} = \frac{(b - a)^2}{b} = \frac{\Delta_\ell^2}{b},
+$$
+
+which gives $v = (\tau^2 + \sigma_{\ell-1}^2) + \dfrac{\Delta_\ell^2}{\tau^2 + \sigma_\ell^2}$.
+
+Evaluating for $\tau^2 = 1$ and $\sigma_\ell^2 = 1$ (so $b = 2$):
+
+| Target $\sigma_{\ell-1}^2$ | Step Size $\Delta_\ell$ | True Variance $a$ | Sampler Variance $v$ | Variance Error $v - a$ | Relative Error |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| $0.64$ | $0.36$ | $1.64$ | $1.7048$ | $0.0648$ | $\approx 4.0\%$ |
+| $0.81$ | $0.19$ | $1.81$ | $1.82805$ | $0.01805$ | $\approx 1.0\%$ |
+
+The error ratio is $0.0648 / 0.01805 \approx 3.59 = (0.36 / 0.19)^2$: roughly halving $\Delta_\ell$ shrinks the single-step error by roughly a factor of $4$, because the error scales as $\Delta_\ell^2$. This is the cost of the local approximations in part (b). Over $K$ equal steps, the per-step error is $O(1/K^2)$ and the cumulative error is $O(1/K)$, vanishing as the step size shrinks.
+
+::: {.callout-note title="Remark: Exact Gaussian Reverse Conditional"}
+In this 1D Gaussian setting, the exact reverse conditional is $p(x_{\ell-1} \mid x_\ell) = \mathcal{N}\!\left(\frac{a}{b}x_\ell,\, \frac{a}{b}\Delta_\ell\right)$. The ancestral sampler gets the mean exactly right, but injects variance $\Delta_\ell$ instead of the slightly smaller $\frac{a}{b}\Delta_\ell$ (which would yield the exact variance $\frac{a^2}{b} + \frac{a}{b}\Delta_\ell = a$).
+:::
+
+## 3. A Small Proof of Concept Example and Visualization 
+
+## 4. Scaling up and solving a real world problem 

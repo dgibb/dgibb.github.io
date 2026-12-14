@@ -1,0 +1,329 @@
+---
+title: "From DDPM to DDIM: Making Diffusion Deterministic and Fast"
+description: "Why standard DDPM needs 1,000 noisy steps, how non-Markovian forward processes remove the bottleneck, and a 2D Swiss Roll implementation."
+date: "2026-12-10"
+categories: [Generative Modeling, Diffusion, Theory]
+image: thumbnail.jpg
+---
+
+## 1. Intuition
+
+Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.
+
+**DDIM** (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution $q(x_t \mid x_0)$, not on how you walked from $x_0$ to $x_t$. By swapping in a non-Markovian reverse process with zero injected noise ($\sigma_t = 0$), you can reuse the *exact same trained DDPM weights* and jump straight across 20–50 steps deterministically.
+
+## 2. Deriving the Math Behind The Intuition
+
+##### **1. DDIM: A Non-Markovian Forward Process with DDPM Marginals**
+
+**(a) Marginal distribution of $x_{t-1}$ given $x_0$**
+
+Hold $x_0$ fixed and apply the linear-Gaussian marginal identity with $X = x_t$ and $Y = x_{t-1}$. The inputs are
+
+$$
+\mu_X = \sqrt{\alpha_t}\,x_0, \qquad \Sigma_X = (1 - \alpha_t)I, \qquad A = A_t I, \qquad b = B_t x_0, \qquad \Sigma_{Y \mid X} = \sigma_t^2 I.
+$$
+
+Applying the identity gives
+
+$$
+x_{t-1} \mid x_0 \sim \mathcal{N}\!\left((A_t\sqrt{\alpha_t} + B_t)\,x_0,\; \big(A_t^2(1 - \alpha_t) + \sigma_t^2\big)I\right).
+$$
+
+**(b) Matching the DDPM marginal at step $t - 1$**
+
+We need the mean and covariance from part (a) to match $\mathcal{N}\!\left(\sqrt{\alpha_{t-1}}\,x_0,\; (1 - \alpha_{t-1})I\right)$.
+
+* **Covariance:** Setting $A_t^2(1 - \alpha_t) + \sigma_t^2 = 1 - \alpha_{t-1}$ gives
+
+  $$
+  A_t^2 = \frac{1 - \alpha_{t-1} - \sigma_t^2}{1 - \alpha_t}.
+  $$
+
+  Because the left-hand side is a square and $1 - \alpha_t > 0$, this requires $\sigma_t^2 \le 1 - \alpha_{t-1}$. Taking the nonnegative root ($A_t \ge 0$) yields
+
+  $$
+  A_t = \sqrt{\frac{1 - \alpha_{t-1} - \sigma_t^2}{1 - \alpha_t}}.
+  $$
+
+* **Mean:** Matching $(A_t\sqrt{\alpha_t} + B_t)\,x_0 = \sqrt{\alpha_{t-1}}\,x_0$ for all $x_0$ gives
+
+  $$
+  B_t = \sqrt{\alpha_{t-1}} - \sqrt{\alpha_t}\,A_t.
+  $$
+
+* **Standard DDIM form:** Substituting $B_t$ and then $A_t$ into the conditional mean:
+
+  $$
+  \begin{aligned}
+  A_t x_t + B_t x_0
+  &= A_t x_t + \sqrt{\alpha_{t-1}}\,x_0 - \sqrt{\alpha_t}\,A_t x_0 \\
+  &= \sqrt{\alpha_{t-1}}\,x_0 + A_t\left(x_t - \sqrt{\alpha_t}\,x_0\right) \\
+  &= \sqrt{\alpha_{t-1}}\,x_0 + \sqrt{1 - \alpha_{t-1} - \sigma_t^2}\,\frac{x_t - \sqrt{\alpha_t}\,x_0}{\sqrt{1 - \alpha_t}}.
+  \end{aligned}
+  $$
+
+**(c) Why every $x_t$ retains the DDPM marginal**
+
+Proceed by backward induction from $t = T$. At $t = T$, the marginal $q_\sigma(x_T \mid x_0)$ is the DDPM marginal by definition. If $x_t \mid x_0 \sim \mathcal{N}\!\left(\sqrt{\alpha_t}\,x_0,\, (1 - \alpha_t)I\right)$, then generating $x_{t-1}$ via $q_\sigma(x_{t-1} \mid x_t, x_0)$ with the $A_t$ and $B_t$ from part (b) guarantees $x_{t-1} \mid x_0 \sim \mathcal{N}\!\left(\sqrt{\alpha_{t-1}}\,x_0,\, (1 - \alpha_{t-1})I\right)$. Thus the DDPM marginal holds for all $t = T, T - 1, \dots, 1$, which is why the DDPM training objective—depending only on $q(x_t \mid x_0)$—can be reused unchanged for DDIM.
+
+**(d) Numerical extremes ($\alpha_{t-1} = 0.64$, $\alpha_t = 0.36$)**
+
+Here $\sqrt{\alpha_{t-1}} = 0.8$, $\sqrt{1 - \alpha_{t-1}} = 0.6$, $\sqrt{\alpha_t} = 0.6$, and $\sqrt{1 - \alpha_t} = 0.8$.
+
+* **Deterministic extreme ($\sigma_t = 0$):**
+
+  $$
+  A_t = \sqrt{\frac{0.36}{0.64}} = 0.75, \qquad B_t = 0.8 - 0.6 \times 0.75 = 0.35.
+  $$
+
+  This gives $x_{t-1} = 0.75\,x_t + 0.35\,x_0$ with zero added noise: $x_{t-1}$ is a deterministic function of $x_t$ and $x_0$. *(Variance check: $A_t^2(1 - \alpha_t) = 0.5625 \times 0.64 = 0.36 = 1 - \alpha_{t-1}$.)*
+
+* **Maximum-noise extreme ($\sigma_t^2 = 1 - \alpha_{t-1} = 0.36$):**
+
+  $$
+  A_t = \sqrt{\frac{0.36 - 0.36}{0.64}} = 0, \qquad B_t = 0.8 - 0 = 0.8.
+  $$
+
+  This gives $x_{t-1} = 0.8\,x_0 + 0.6\,z'$ with fresh noise $z' \sim \mathcal{N}(0, I)$. Here $x_{t-1}$ does not depend on $x_t$ at all—it is an independent draw from $q(x_{t-1} \mid x_0)$.
+
+::: {.callout-note title="Remark: Recovering the DDPM Posterior"}
+Varying $\sigma_t$ interpolates between these two extremes. Choosing $\sigma_t^2 = \tilde{\beta}_t$, where $\beta_t = 1 - \alpha_t/\alpha_{t-1} = 0.4375$ and $\tilde{\beta}_t = \frac{0.36}{0.64} \times 0.4375 = 0.24609375$, produces $A_t = 0.421875$ and $B_t = 0.546875$. These match the exact DDPM posterior coefficients $\sqrt{1 - \beta_t}\,\frac{1 - \alpha_{t-1}}{1 - \alpha_t}$ and $\frac{\sqrt{\alpha_{t-1}}\,\beta_t}{1 - \alpha_t}$ of $q(x_{t-1} \mid x_t, x_0)$, confirming that DDPM is one member of the DDIM family.
+:::
+
+---
+
+##### **2. The DDIM Sampler and Its Link to DDPM**
+
+**(a) Simplified sampler form and noise variance**
+
+From the definition $\hat{x}_0 = \frac{x_t - \sqrt{1 - \alpha_t}\,\epsilon_\theta}{\sqrt{\alpha_t}}$, we have $\sqrt{\alpha_t}\,\hat{x}_0 = x_t - \sqrt{1 - \alpha_t}\,\epsilon_\theta$, so
+
+$$
+\frac{x_t - \sqrt{\alpha_t}\,\hat{x}_0}{\sqrt{1 - \alpha_t}} = \epsilon_\theta.
+$$
+
+Substituting this into the DDIM update yields
+
+$$
+x_{t-1} = \sqrt{\alpha_{t-1}}\,\hat{x}_0 + \sqrt{1 - \alpha_{t-1} - \sigma_t^2}\,\epsilon_\theta + \sigma_t z.
+$$
+
+* **Role of each term:** The first term is the predicted clean sample $\hat{x}_0$, scaled to the signal level $\sqrt{\alpha_{t-1}}$ of step $t - 1$. The second term points back along the *predicted* noise direction $\epsilon_\theta$. The third term injects *fresh* random noise $z \sim \mathcal{N}(0, I)$.
+* **Sum of squared noise coefficients:**
+
+  $$
+  \left(1 - \alpha_{t-1} - \sigma_t^2\right) + \sigma_t^2 = 1 - \alpha_{t-1},
+  $$
+
+  which equals the noise variance of $q(x_{t-1} \mid x_0) = \mathcal{N}\!\left(\sqrt{\alpha_{t-1}}\,x_0,\, (1 - \alpha_{t-1})I\right)$.
+* **Why this gives the exact variance in the forward construction:** With the true $x_0$, the middle term uses $\epsilon = (x_t - \sqrt{\alpha_t}\,x_0)/\sqrt{1 - \alpha_t} \sim \mathcal{N}(0, I)$, which is independent of $z$. Therefore, the combined noise $\sqrt{1 - \alpha_{t-1} - \sigma_t^2}\,\epsilon + \sigma_t z$ is Gaussian with covariance $\big[(1 - \alpha_{t-1} - \sigma_t^2) + \sigma_t^2\big]I = (1 - \alpha_{t-1})I$. The parameter $\sigma_t$ controls how this total noise budget is split between existing noise from $x_t$ and newly sampled noise. *(During reverse sampling, $\epsilon_\theta$ is only an estimate computed from $x_t$, so this coefficient identity alone does not guarantee the output achieves the same variance—as shown in Section 3.)*
+
+**(b) Rewriting in terms of $x_t$ and $\epsilon_\theta$**
+
+Using $\sqrt{\alpha_{t-1}/\alpha_t} = 1/\sqrt{1 - \beta_t}$,
+
+$$
+\sqrt{\alpha_{t-1}}\,\hat{x}_0
+= \sqrt{\frac{\alpha_{t-1}}{\alpha_t}}\left(x_t - \sqrt{1 - \alpha_t}\,\epsilon_\theta\right)
+= \frac{1}{\sqrt{1 - \beta_t}}\,x_t - \frac{\sqrt{1 - \alpha_t}}{\sqrt{1 - \beta_t}}\,\epsilon_\theta.
+$$
+
+Adding the remaining two terms from part (a) gives
+
+$$
+x_{t-1} = \frac{1}{\sqrt{1 - \beta_t}}\,x_t + c_t\,\epsilon_\theta + \sigma_t z,
+\qquad
+c_t = \sqrt{1 - \alpha_{t-1} - \sigma_t^2} - \frac{\sqrt{1 - \alpha_t}}{\sqrt{1 - \beta_t}}.
+$$
+
+**(c) Recovering the DDPM sampler at $\sigma_t^2 = \tilde{\beta}_t$**
+
+* **Algebraic identity:** Since $\alpha_t = (1 - \beta_t)\alpha_{t-1}$,
+
+  $$
+  (1 - \alpha_t) - \beta_t = (1 - \beta_t) - (1 - \beta_t)\alpha_{t-1} = (1 - \beta_t)(1 - \alpha_{t-1}).
+  $$
+
+* **Simplifying the square root:** Factoring out $1 - \alpha_{t-1}$ and applying the identity:
+
+  $$
+  1 - \alpha_{t-1} - \tilde{\beta}_t
+  = (1 - \alpha_{t-1})\left(1 - \frac{\beta_t}{1 - \alpha_t}\right)
+  = (1 - \alpha_{t-1})\,\frac{(1 - \alpha_t) - \beta_t}{1 - \alpha_t}
+  = \frac{(1 - \beta_t)(1 - \alpha_{t-1})^2}{1 - \alpha_t}.
+  $$
+
+  Since $1 - \alpha_{t-1} > 0$, taking the square root gives
+
+  $$
+  \sqrt{1 - \alpha_{t-1} - \tilde{\beta}_t} = \frac{\sqrt{1 - \beta_t}\,(1 - \alpha_{t-1})}{\sqrt{1 - \alpha_t}}.
+  $$
+
+* **Simplifying $c_t$:** Combining both terms over the common denominator $\sqrt{1 - \beta_t}\sqrt{1 - \alpha_t}$ and applying the identity in the numerator:
+
+  $$
+  c_t = \frac{(1 - \beta_t)(1 - \alpha_{t-1}) - (1 - \alpha_t)}{\sqrt{1 - \beta_t}\sqrt{1 - \alpha_t}}
+      = \frac{-\beta_t}{\sqrt{1 - \beta_t}\sqrt{1 - \alpha_t}}.
+  $$
+
+Plugging $c_t$ back into part (b) yields the exact DDPM sampling step:
+
+$$
+x_{t-1} = \frac{1}{\sqrt{1 - \beta_t}}\left(x_t - \frac{\beta_t}{\sqrt{1 - \alpha_t}}\,\epsilon_\theta\right) + \sigma_t z.
+$$
+
+**(d) 1D numerical comparison ($\alpha_{t-1} = 0.64$, $\alpha_t = 0.36$, $x_t = 1$, $\epsilon_\theta = 0.5$)**
+
+Here $\sqrt{\alpha_t} = 0.6$, $\sqrt{1 - \alpha_t} = 0.8$, $\sqrt{\alpha_{t-1}} = 0.8$, and $\sqrt{1 - \alpha_{t-1}} = 0.6$.
+
+* **Deterministic DDIM ($\sigma_t = 0$):**
+
+  $$
+  \hat{x}_0 = \frac{1 - 0.8 \times 0.5}{0.6} = \frac{0.6}{0.6} = 1,
+  \qquad
+  x_{t-1} = 0.8 \times 1 + 0.6 \times 0.5 = 1.1.
+  $$
+
+* **DDPM ($\sigma_t^2 = \tilde{\beta}_t$):** We have $\beta_t = 1 - \alpha_t/\alpha_{t-1} = 1 - 0.5625 = 0.4375$, so $\sqrt{1 - \beta_t} = 0.75$ and
+
+  $$
+  \tilde{\beta}_t = \frac{0.36}{0.64} \times 0.4375 = 0.24609375 \approx 0.2461.
+  $$
+
+  The DDPM step mean is
+
+  $$
+  \frac{1}{0.75}\left(1 - \frac{0.4375}{0.8} \times 0.5\right) = \frac{1 - 0.2734375}{0.75} = \frac{0.7265625}{0.75} = 0.96875,
+  $$
+
+  with standard deviation $\sqrt{0.24609375} \approx 0.4961$. *(Cross-check via parts (b)–(c): $c_t = -0.4375/(0.75 \times 0.8) \approx -0.72917$, and $1/0.75 + (-0.72917)(0.5) = 0.96875$.)*
+
+Given the exact same network prediction, deterministic DDIM always outputs $1.1$, whereas DDPM samples from a Gaussian with mean $0.96875$ and standard deviation $\approx 0.496$.
+
+---
+
+##### **3. Skipping Steps with Deterministic DDIM: Measuring Variance Loss**
+
+**(a) Exact marginal, optimal noise predictor, and optimal denoiser**
+
+Since $x_t = \sqrt{\alpha_t}\,X_0 + \sqrt{1 - \alpha_t}\,\epsilon$ is a linear combination of independent standard Gaussians, $x_t$ is Gaussian with mean $0$ and variance $\alpha_t \cdot 1 + (1 - \alpha_t) \cdot 1 = 1$. Thus $x_t \sim \mathcal{N}(0, 1)$ for every $t$.
+
+* **Best noise predictor:** The pair $(x_t, \epsilon)$ is jointly Gaussian with zero means, $\operatorname{Var}(x_t) = 1$, and $\operatorname{Cov}(x_t, \epsilon) = \sqrt{1 - \alpha_t}\,\operatorname{Var}(\epsilon) = \sqrt{1 - \alpha_t}$. Hence
+
+  $$
+  \epsilon^*(x_t, t) = \mathbb{E}[\epsilon \mid x_t] = \frac{\sqrt{1 - \alpha_t}}{1}\,x_t = \sqrt{1 - \alpha_t}\,x_t.
+  $$
+
+* **Predicted data point:**
+
+  $$
+  \hat{x}_0 = \frac{x_t - \sqrt{1 - \alpha_t}\cdot\sqrt{1 - \alpha_t}\,x_t}{\sqrt{\alpha_t}} = \frac{\alpha_t x_t}{\sqrt{\alpha_t}} = \sqrt{\alpha_t}\,x_t.
+  $$
+
+* **Conditional-mean check:** $\operatorname{Cov}(x_t, X_0) = \sqrt{\alpha_t}\,\operatorname{Var}(X_0) = \sqrt{\alpha_t}$, so $\mathbb{E}[X_0 \mid x_t] = \sqrt{\alpha_t}\,x_t = \hat{x}_0$. The predicted data point is exactly the posterior mean given $x_t$.
+
+**(b) Per-jump shrinkage factor**
+
+Substituting part (a) into the deterministic DDIM jump from $t$ to $t'$:
+
+$$
+x_{t'} = \sqrt{\alpha_{t'}}\sqrt{\alpha_t}\,x_t + \sqrt{1 - \alpha_{t'}}\sqrt{1 - \alpha_t}\,x_t = c\,x_t,
+\qquad
+c = \sqrt{\alpha_{t'}\alpha_t} + \sqrt{(1 - \alpha_{t'})(1 - \alpha_t)}.
+$$
+
+Writing $\alpha = \cos^2\varphi$ with $\varphi \in [0, \pi/2]$ gives $\sqrt{\alpha} = \cos\varphi$ and $\sqrt{1 - \alpha} = \sin\varphi$, so
+
+$$
+c = \cos\varphi_{t'}\cos\varphi_t + \sin\varphi_{t'}\sin\varphi_t = \cos(\varphi_t - \varphi_{t'}).
+$$
+
+Because $\alpha_t < \alpha_{t'}$, we have $\varphi_t > \varphi_{t'}$ and $0 < \varphi_t - \varphi_{t'} \le \pi/2$, which forces $0 \le c < 1$. Therefore $\operatorname{Var}(x_{t'}) = c^2\operatorname{Var}(x_t) = c^2 < 1$ ($c = 1$ requires $\alpha_t = \alpha_{t'}$, i.e., no jump). Every finite jump loses variance relative to the true unit variance.
+
+**(c) Output variance across different numbers of jumps ($\alpha_T = 0.25 \to \alpha_0 = 1$)**
+
+Each jump scales its input by its own factor $c$, so a chain of jumps scales $x_T$ by the product of the factors and scales the output variance (starting from $\operatorname{Var}(x_T) = 1$) by the product of the $c^2$ values. Here $\alpha_T = 0.25 \implies \cos\varphi_T = 0.5 \implies \varphi_T = \pi/3$, and $\alpha_0 = 1 \implies \varphi_0 = 0$.
+
+1. **One jump ($T \to 0$):** $c = \cos(\pi/3) = 0.5$ (directly, $\sqrt{1 \times 0.25} + \sqrt{0 \times 0.75} = 0.5$). The output $x_0 = 0.5\,x_T$ has variance **$0.2500$**.
+2. **Two jumps ($T \to s \to 0$ with $\alpha_s = 0.75$):** $\cos\varphi_s = \sqrt{3}/2 \implies \varphi_s = \pi/6$. Each jump reduces the angle by $\pi/6$, multiplying by $\cos(\pi/6) = \sqrt{3}/2 \approx 0.8660$ (directly, $\sqrt{0.75 \times 0.25} + \sqrt{0.25 \times 0.75} = 2\sqrt{0.1875} \approx 0.8660$). The output is $x_0 = \frac{3}{4}x_T$, with variance $(3/4)^2 =$ **$0.5625$**.
+3. **$N = 10$ equally spaced jumps:** Each jump reduces the angle by $\pi/(3N)$ and scales by $\cos(\pi/(3N))$, so $x_0 = \cos^N(\pi/(3N))\,x_T$ with variance $\cos^{2N}(\pi/(3N))$. For $N = 10$, $\cos^{20}(\pi/30) \approx$ **$0.8960$** *(for comparison, $N = 100$ gives $\cos^{200}(\pi/300) \approx 0.9891$)*.
+
+| Number of Jumps ($N$) | Scaling Factor on $x_T$ | Output Variance $\operatorname{Var}(x_0)$ |
+| :---: | :---: | :---: |
+| $1$ | $0.5000$ | $0.2500$ |
+| $2$ | $0.7500$ | $0.5625$ |
+| $10$ | $\cos^{10}(\pi/30) \approx 0.9466$ | $0.8960$ |
+| $100$ | $\cos^{100}(\pi/300) \approx 0.9945$ | $0.9891$ |
+
+As $N \to \infty$, the variance converges to $1$. Using $\cos u \approx 1 - u^2/2$ and $\log(1 - u) \approx -u$,
+
+$$
+\log\cos^{2N}\!\left(\frac{\pi}{3N}\right)
+= 2N\log\cos\!\left(\frac{\pi}{3N}\right)
+\approx 2N\left(-\frac{1}{2}\cdot\frac{\pi^2}{9N^2}\right)
+= -\frac{\pi^2}{9N} \longrightarrow 0.
+$$
+
+Skipping steps works well, but only up to a point: 10 jumps preserve nearly 90% of the variance, whereas a single jump preserves only 25%.
+
+**(d) Intuitive explanation of variance collapse in one large jump**
+
+By part (a), $\hat{x}_0 = \mathbb{E}[X_0 \mid x_t]$ is the *average* of all clean data points consistent with $x_t$. When $x_t$ is heavily corrupted, many different values of $X_0$ could have produced it, pulling their conditional average toward the data mean $0$. A single jump directly to $t = 0$ outputs $x_0 = \sqrt{\alpha_0}\,\hat{x}_0 = \hat{x}_0$ (since $\sqrt{1 - \alpha_0} = 0$), so every generated sample is an average bunched near $0$—analogous to the blurry "average image" produced by one-step denoising from heavy noise. Taking many small jumps uses each prediction only to move a short step, allowing later predictions to condition on much cleaner inputs and preserving the true spread.
+
+::: {.callout-tip title="Connection to the Probability-Flow ODE"}
+In the limit of infinitesimally small steps, deterministic DDIM converges to the **probability-flow ODE**. Here $p_t = \mathcal{N}(0, 1)$ for every $t$, so the score is $-x$ and the ODE drift $-\frac{1}{2}\beta x - \frac{1}{2}\beta(-x) = 0$: the exact deterministic flow leaves $x$ unchanged, matching $c^N \to 1$.
+:::
+
+---
+
+##### **4. Score of a Gaussian and Score Matching for a Gaussian Model**
+
+**(a) Score of $\mathcal{N}(\mu, \Sigma)$ and 2D anisotropic example**
+
+Let $u = x - \mu$. Because $\nabla_x = \nabla_u$ and $\Sigma^{-1}$ is symmetric,
+
+$$
+s_p(x) = \nabla_x\!\left(\text{const} - \frac{1}{2}u^T \Sigma^{-1} u\right) = -\Sigma^{-1} u = -\Sigma^{-1}(x - \mu).
+$$
+
+For $d = 2$, $\mu = 0$, $\Sigma = \operatorname{diag}(4, 0.25)$, and $x = (2, 0.5)$, we have $\Sigma^{-1} = \operatorname{diag}(0.25, 4)$ and $x - \mu = (2, 0.5)$, giving
+
+$$
+s_p(x) = -(0.25 \times 2,\; 4 \times 0.5) = -(0.5,\; 2), \qquad -(x - \mu) = -(2,\; 0.5).
+$$
+
+While $-(x - \mu)$ points mostly along the first coordinate, the score points mostly along the **second** coordinate (its second component is $4\times$ larger than its first). The point $x$ sits exactly one standard deviation from the mean along both axes ($2 = 1 \times 2$ and $0.5 = 1 \times 0.5$), but the density is much narrower along the second coordinate (variance $0.25$). Consequently, $\log p$ drops off much more steeply along coordinate 2, so moving back toward the mean along that axis increases $\log p$ fastest. Dividing each coordinate by its variance captures this geometry.
+
+**(b) Minimizing the 1D score-matching loss**
+
+For $s_\theta(x) = -a(x - b)$ with $a > 0$, we have $s_\theta(x)^2 = a^2(x - b)^2$ and $s_\theta'(x) = -a$, so
+
+$$
+L_{\text{SM}}(a, b) = \mathbb{E}\!\left[\frac{1}{2}a^2(X - b)^2 - a\right].
+$$
+
+Let $m = \mathbb{E}[X]$ and $V = \operatorname{Var}(X)$. Using $\mathbb{E}[(X - b)^2] = V + (m - b)^2$,
+
+$$
+L_{\text{SM}}(a, b) = \frac{1}{2}a^2\left(V + (m - b)^2\right) - a.
+$$
+
+For any $a > 0$, this is minimized over $b$ at $b^* = m = \mathbb{E}[X]$. Substituting $b = m$ leaves $L_{\text{SM}}(a, m) = \frac{1}{2}a^2 V - a$. Setting its derivative $aV - 1 = 0$ gives $a^* = 1/V = 1/\operatorname{Var}(X)$, and since the second derivative is $V > 0$, this is the global minimum.
+
+**(c) Empirical fit on $\{1, 2, 4, 5\}$**
+
+Replacing expectations with empirical averages over the four points:
+
+$$
+m = \frac{1 + 2 + 4 + 5}{4} = 3, \qquad V = \frac{(1 - 3)^2 + (2 - 3)^2 + (4 - 3)^2 + (5 - 3)^2}{4} = \frac{4 + 1 + 1 + 4}{4} = 2.5.
+$$
+
+Thus $b^* = 3$ and $a^* = 1/2.5 = 0.4$, which is the score of $\mathcal{N}(3, 2.5)$—the Gaussian matching the empirical mean and variance of the data.
+
+* **Why the data score wasn't needed:** By Hyvärinen's identity, the cross-term involving the unknown data score $s_{p_{\text{data}}}$ is rewritten via integration by parts into $s_\theta'$, pushing all dependence on $s_{p_{\text{data}}}$ into an additive constant independent of $\theta$. The loss $L_{\text{SM}}$ depends only on $s_\theta$, $s_\theta'$, and data samples.
+* **Why no normalizing constant was needed:** The model is parameterized directly by its score, and normalizing constants vanish under $\nabla_x \log$: for any $c > 0$, $\nabla_x \log(c\,f(x)) = \nabla_x \log f(x)$.
+
+## 3. A Small Proof of Concept Example and Visualization 
+
+## 4. Scaling up and solving a real world problem 

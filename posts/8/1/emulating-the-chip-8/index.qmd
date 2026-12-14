@@ -1,0 +1,217 @@
+---
+title: "Emulating the chip-8 Using Rust and Wasm"
+description: "A complete walkthrough of how to build a game console emulator from scratch, using the original Game Boy and JavaScript for concrete implementation details."
+date: "2026-12-9"
+toc: true
+toc-depth: 3
+categories: [Emulation, JavaScript, Retro Gaming]
+image: thumbnail.jpg
+---
+
+## 1. Getting Started
+
+##### **What does an emulator actually do?**
+An **emulator** is a piece of software that mimics the behavior of a physical computer system, taking the same inputs and producing the same outputs, so you can run software meant for that system without owning the original hardware.
+
+Rather than simulating the physics of individual transistors and wires, an emulator models the system at a higher level of abstraction. Its primary goal is *behavioral accuracy*: as long as the virtual hardware responds to software the way the real hardware does, and the experience looks, sounds, and feels right to a human player, the emulator is doing its job. *(In practice, many classic games rely on quirky hardware edge cases, so getting that behavior right still requires faithfully tracking certain internal states, we will see plenty of examples as we build.)*
+
+##### **How does a game console work?**
+Inside a console like the Game Boy are several specialized hardware components, a processor, memory, a graphics chip, an audio chip, and button inputs, all operating at the same time. When you insert a game cartridge (or disc) and switch on the power, two things happen: the power supply energizes every component, and a tiny oscillator called the **clock** begins pulsing an electrical signal millions of times per second.
+
+Each pulse is called a **clock cycle** (or *tick*), and it is the smallest unit of time we care about in our emulator. Think of the clock like a conductor's metronome: on every beat, electrical signals take one step forward through a component's internal circuitry, keeping all the separate chips synchronized so they don't fall out of step with one another.
+
+Once powered on, the console runs a brief startup routine to initialize its hardware, then begins reading the game stored on the cartridge. Unlike human-readable code in Python or JavaScript, a cartridge stores raw binary numbers called **machine code**. The console's **CPU** (*Central Processing Unit*) reads and executes this code one tiny primitive operation at a time, things like *"add two numbers,"* *"read a byte from memory,"* or *"jump to a different line of code."* Each primitive operation is called an **instruction**, the smallest unit of executable code.
+
+In **non-pipelined** processors, such as the Game Boy's custom **Sharp SM83** (a close cousin of the Intel 8080 and Zilog Z80), the CPU finishes one instruction completely before starting the next, so a single instruction typically takes several clock cycles to work its way through the chip and produce a result. By contrast, **pipelined** processors work like an assembly line, overlapping steps of multiple instructions at once so they can finish roughly one instruction per clock cycle (we will dig into pipelining in the [N64 emulator blog post](/posts/n64-emulator/index.html)). As soon as the CPU finishes one instruction, it fetches the next one, executes it, and repeats that loop indefinitely until you turn the power off.
+
+##### **How do you write software to mimic a console?**
+There are two primary approaches to building an emulator:
+
+* **Interpretation:** Your program reads one console instruction at a time, looks up what that instruction is supposed to do, and runs a small chunk of code that simulates its effect. This is simpler to build, debug, and reason about.
+* **Dynamic recompilation** (often called a *JIT* or *dynarec*): Your program translates chunks of the console's machine code directly into your host computer's native machine code on the fly. This is dramatically faster, essential for complex 3D consoles, but significantly harder to implement.
+
+In this series, we will build an interpretive emulator. We will model each hardware component (CPU, memory, display, timers, input) as its own software module, then tie them together with a top-level coordinator that manages timing and communication between them.
+
+At the heart of that coordinator is the **execution loop**, a function which mirrors the console's endless fetch-and-execute cycle:
+
+1. The **CPU** fetches and executes a single instruction, tracking how many clock cycles that instruction took.
+2. The other hardware components, such as the **PPU** (*Picture Processing Unit*, the Game Boy's graphics chip) and **timers**, advance by that exact same number of clock cycles so every part of the virtual console stays synchronized.
+3. Along the way, the CPU reads from and writes to **memory**, the **input module** checks which buttons the user is pressing, and the PPU gradually draws pixels onto the screen.
+
+Finally, we need to synchronize our virtual console to *real-world time*. A modern computer is orders of magnitude faster than the Game Boy's 4.19 MHz processor, left unchecked, your emulator would run a game hundreds or thousands of times too fast to play.
+
+Modern operating systems and web browsers cannot accurately pause code for a single microsecond (one clock cycle), so instead of throttling every tick, we synchronize at the **frame** level. A *frame* is one complete image drawn to the screen, and the Game Boy refreshes its display at **59.73 Hz** (59.73 frames per second). That means 59.73 times per second, our emulator runs just enough clock cycles to render one full frame, pushes that image to the screen, and pauses until it is time to draw the next frame.
+
+
+## 2. High-Level Emulator Architecture
+
+Before diving into individual chips, it helps to see how the whole emulator fits together. We start by building a top-level **emulator wrapper** that holds every hardware subcomponent, (the CPU, memory, display, input, timers, and interrupts), and coordinates how they talk to one another.
+
+At this top level, the wrapper only needs to handle three core responsibilities:
+
+1. **Initialization (Reset):** Put every component into its known power-on state-clearing registers, zeroing out memory, and setting the starting instruction address.
+2. **Loading a Cartridge (ROM):** Read the raw binary game file from disk (or the browser) and hand it to the memory module so the CPU can start fetching instructions from it.
+3. **Running a Frame:** Drive the execution loop we described in Section 1, stepping the CPU one instruction at a time and advancing the display and timers by the matching number of clock cycles until one full frame (`59.73 Hz`) is ready to draw to the screen.
+
+```text
+                 ┌──────────────────────────────┐
+                 │       Emulator Wrapper       │
+                 │  (Init, Load ROM, Run Frame) │
+                 └──────────────┬───────────────┘
+                                │
+        ┌───────────┬───────────┼───────────┬───────────┐
+        ▼           ▼           ▼           ▼           ▼
+   ┌─────────┐  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
+   │   CPU   │◄►│ Memory  │ │ Display │ │  Input  │ │ Timers/ │
+   │ (SM83)  │  │  (MMU)  │ │  (PPU)  │ │(Joypad) │ │Interrupt│
+   └─────────┘  └────┬────┘ └─────────┘ └─────────┘ └─────────┘
+                    │
+             ┌──────┴──────┐
+             │  Cartridge  │
+             │    (ROM)    │
+             └─────────────┘
+```
+
+## 3. CPU
+
+##### ** 3.1 understanding the CPU **
+
+The CPU works reading and executing instructions. These instructions come from the game cartridge and tell the cpu to do one of a few things. Perfom a small calculation, read or write to memory, manipulate the stack, or move to a different part of the game code. 
+
+**registers**
+
+The CPU Also has a small amount of memory inside of it that can use to store variables. These are called registers and the gameboy CPU has 8 general purpose registers that can store 1 Byte (8 bits) of information. They can be read by themselves or in pairs. when read alone we will refer to them as regesters a, b, c, d, e, f, h, and l, and when read in pairs, they must be read as pairs AF, BC, DH and HL. Register A is sometimes also called the accumulator register and register f is sometimes called the flag register. 
+
+The cpu also has 2 special registers called the program counter and the stack pointer. The program counter keeps track of which location on the ROM (Read Only Memory, the read only game code stored in the game cartridge) the currently executing instruction came from so it knows where to get the next instruction from. After executing an instruction, the program counter increments automatically.
+
+ The gameboy also makes use of something called the stack. This is a pile of old variables the cpu stores in memory when it runs out of space in its general purpose registers. Each time we need to free up space in the general purpose registers we store a register value on the stack, and increment the stack pointer so the pointer always points to the top of the stack. This is so when we need those variables again the cpu remembers exactly where it stored them. 
+
+### 3.1 Understanding the CPU
+
+As we covered in Section 1, the **CPU** (*Central Processing Unit*) runs in an endless loop: fetch an **instruction** from memory, decode what it means, execute it, and repeat. Each instruction tells the CPU to perform one small, concrete job such as doing basic arithmetic, reading or writing a byte in memory, pushing data onto the stack, or jumping to a different part of the game's code.
+
+#### 3.1.0 Registers
+
+Reading from and writing to external memory is relatively slow. To keep fast-changing working values close at hand, the CPU has tiny, ultra-fast storage slots built directly into the chip called **registers**. Think of them as the CPU's built-in local variables.
+
+The Game Boy's CPU has **eight 8-bit registers** (`A`, `B`, `C`, `D`, `E`, `F`, `H`, and `L`), each capable of holding **1 byte** (8 bits, or an integer from `0` to `255`). Because an 8-bit number is too small to address all 65,536 bytes of Game Boy memory, many instructions let the CPU combine two 8-bit registers into a single **16-bit register pair** (`AF`, `BC`, `DE`, or `HL`). In addition, the CPU has **two dedicated 16-bit special registers**: the **Program Counter (`PC`)** and the **Stack Pointer (`SP`)**.
+
+| Register | Size | Pair | Role |
+| :--- | :---: | :---: | :--- |
+| **A** | 8-bit | **AF** | **Accumulator.** The primary scratchpad for arithmetic and logic; most math instructions read from and write their results back to `A`. |
+| **F** | 8-bit | **AF** | **Flags register.** Automatically tracks conditions from the last math/logic operation (zero, carry, etc.). Not used for general storage. |
+| **B**, **C** | 8-bit each | **BC** | General-purpose storage; combined as `BC` for 16-bit counters or addresses. |
+| **D**, **E** | 8-bit each | **DE** | General-purpose storage; combined as `DE` for 16-bit values or addresses. |
+| **H**, **L** | 8-bit each | **HL** | General-purpose storage; most commonly paired as `HL` to act as a 16-bit **memory pointer** (*High* byte + *Low* byte). |
+| **PC** | 16-bit | — | **Program Counter.** Holds the memory address of the next instruction to fetch (typically inside the cartridge's **ROM**, or *Read-Only Memory*). Advances automatically after each instruction. |
+| **SP** | 16-bit | — | **Stack Pointer.** Holds the memory address of the current top of the **stack**. |
+
+#### The Flags Register (`F`)
+
+Whenever the CPU performs an operation like addition or comparison, it needs a way to remember *facts* about the result so later instructions (like conditional jumps, the hardware equivalent of an `if` statement) can react to them. It stores these yes/no facts as individual bits inside the upper half of the **flags register (`F`)**:
+
+| Bit (Hex Mask) | Flag | Name | When It Is Set (`1`) |
+| :--- | :---: | :--- | :--- |
+| Bit 7 (`0x80`) | **Z** | **Zero** | The result of the operation was `0`. |
+| Bit 6 (`0x40`) | **N** | **Subtract** | The last instruction performed a subtraction (used internally for decimal arithmetic). |
+| Bit 5 (`0x20`) | **H** | **Half-Carry** | An addition carried a bit from **bit 3 into bit 4** (the lower 4 bits overflowed past `15`, or `0x0F`), or a borrow occurred there during subtraction. |
+| Bit 4 (`0x10`) | **C** | **Carry** | An 8-bit addition overflowed past **255 (`0xFF`)** (carrying out of bit 7), or a subtraction borrowed below `0`. |
+| Bits 3–0 | — | *Unused* | Always hardwired to `0` on the Game Boy. |
+
+#### The Stack
+
+With only a handful of general-purpose registers, the CPU quickly runs out of room whenever a game calls a function or handles an interrupt. To solve this, the Game Boy reserves a region of RAM called the **stack**, a Last-In, First-Out (LIFO) pile of temporary values, just like a stack of dinner plates.
+
+When the CPU needs to free up a register (or remember where to return after a function call), it **pushes** a 16-bit value onto the stack and moves the **Stack Pointer (`SP`)** to point to the newly stored item. On the Game Boy, the stack **grows downward** in memory: pushing a value *decrements* `SP` (moving it to a lower memory address), and **popping** that value back into a register *increments* `SP`. We will look at the exact memory region the stack lives in during Section 4.
+
+### 3.2 Reading an Opcode: `ADD A, B`
+
+Inside a cartridge, instructions aren't stored as readable words like `"add A and B"`, they are stored as single-byte numbers called **opcodes** (*operation codes*). When the CPU fetches a byte from the address in `PC`, it looks up that byte in an instruction table to know what to do.
+
+Throughout this guide, we will use [Pastraiser's Game Boy Opcode Table](https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html) as our hardware reference. If you look at row `8`, column `0` (opcode `0x80`), you will see this compact box:
+
+```text
+┌─────────┐
+| ADD A,B |
+|  1  4   |
+| Z 0 H C |
+└─────────┘
+
+```
+
+Every cell in the opcode table packs four crucial pieces of information into three lines:
+
+Mnemonic (ADD A,B): The human-readable instruction name. By convention in Game Boy assembly, the first operand is the destination: ADD A, B means "add the value in register B to register A, and store the 8-bit result back in A" (A = A + B).
+
+Byte Length (1): The instruction takes 1 byte in memory, meaning the Program Counter (PC) advances by 1 after executing it. (Multi-byte instructions, like loading a constant number directly from the ROM, occupy 2 or 3 bytes.)
+
+Duration (4): The instruction takes 4 clock cycles (also called T-cycles). Because every Game Boy CPU operation runs in multiples of 4 T-cycles, hardware docs often group 4 T-cycles into 1 machine cycle (M-cycle). So ADD A, B takes 1 M-cycle (4 T-cycles).
+
+Affected Flags (Z 0 H C): Read left to right for flags Z, N, H, and C:
+
+- **Z** - Set to 1 if the 8-bit result equals 0, otherwise reset to 0.
+
+- **0** - The Subtract flag (N) is always reset to 0 (because this is addition, not subtraction).
+
+- **H** - Set to 1 if adding the lower 4 bits of A and B exceeds 15 (0x0F), otherwise reset to 0.
+
+- **C** - Set to 1 if the sum exceeds 255 (0xFF), otherwise reset to 0.
+
+##### 3.2 Writing the CPU modiule
+
+var cpu = {
+  // 8-bit registers
+  a: 0,
+  b: 0,
+  c: 0,
+  d: 0,
+  e: 0,
+  h: 0,
+  l: 0,
+  f: 0, // Flags register: bits 7..4 hold Z, N, H, C
+
+  // 16-bit special registers
+  pc: 0,     // Program Counter
+  pcPrev: 0, // Previous PC (handy for debugging/tracing)
+  sp: 0,     // Stack Pointer
+
+  // Cycle counters for the most recently executed instruction
+  m: 0,      // Machine cycles (1 M-cycle = 4 T-cycles)
+  t: 0,      // Clock cycles (T-cycles)
+  timer: 0,  // Running cycle accumulator
+
+  // Interrupt Master Enable flag (covered in Section 7)
+  ime: 0,
+};
+
+
+## 4. Memory and Memory Bank Controllers
+
+##### ** 4.2 The Memory Map **
+
+##### ** 4.1 the game cartridge and Memory Bank controllers **
+
+##### ** 4.3 The Stack **
+
+##### ** 4.4 Writing the Memory Modiule **
+
+
+## 5. Display (PPU)
+## 6. Input Module
+## 7. Interrupt System
+## 8. Timers
+## 9. Audio (APU) *(or Putting It All Together)*
+## 10. Debugging Testing and Test ROMs
+
+## Full list of sources and interesting further reading
+
+- [Imran Nazar ,  Game Boy Emulation in JavaScript](https://imrannazar.com/series/gameboy-emulation-in-javascript)
+- [CMU 18-545 ,  Game Boy Hardware Report (PDF)](https://course.ece.cmu.edu/~ece545/F16/reports/F09_GameBoy.pdf)
+- [BGB ,  Accurate Game Boy Emulator & Debugger](https://bgb.bircd.org/)
+- [r/emudev ,  Emulator Development Community](https://reddit.com/r/emudev)
+- [Game Boy CPU (SM83) Opcode Table](https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html)
+- [Z80 Architecture Reference](http://www.z80.info/z80arki.htm)
+- [GameBoy Test ROMs](https://github.com/c-sp/game-boy-test-roms)
+
+## Next in the Series
+[Emulating the NES](/posts/emulating-the-NES)

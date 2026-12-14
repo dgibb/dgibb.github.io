@@ -2,18 +2,26 @@
 title: "Projects"
 subtitle: "Selected work across generative modeling, robotics planning, physics simulation, and emulation."
 listing:
-  contents: 
-    - projects/*/index.qmd
-    - coming-soon.yml
-  sort: "date desc"
-  type: grid
-  grid-columns: 3
-  categories: true
-  sort-ui: false
-  filter-ui: true
-  fields: [image, title, description, categories, date]
-  image-height: "180px"
-  image-placeholder: images/default-thumb.svg
+  - id: live-projects
+    contents: "projects/*/index.qmd"
+    sort: "date desc"
+    type: grid
+    grid-columns: 3
+    categories: true
+    image-placeholder: images/default-thumb.svg
+  - id: coming-soon
+    contents: coming-soon.yml
+    type: grid
+    grid-columns: 3
+    image-placeholder: images/coming-soon.png
 page-layout: full
 title-block-banner: true
 ---
+
+::: {#live-projects}
+:::
+
+## Coming Soon
+
+::: {#coming-soon .coming-soon-grid}
+:::

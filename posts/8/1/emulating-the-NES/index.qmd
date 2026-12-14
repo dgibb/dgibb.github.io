@@ -1,0 +1,72 @@
+---
+title: "Emulating the NES"
+description: "A complete walkthrough of how to build a game console emulator from scratch, using the original Game Boy and JavaScript for concrete implementation details."
+date: "2026-12-8"
+toc: true
+toc-depth: 3
+categories: [Emulation, JavaScript, Retro Gaming]
+image: thumbnail.jpg
+---
+
+::: {.callout-tip appearance="minimal"}
+This blog post assumes you either have read the [How to write an Emulator](posts/8/1/how-to-write-an-emulator) blog post or have some previous background or working knowlege of computer architecture, assembly/machine code, embedded engineering and/or emulation. 
+:::
+
+## 1. Getting Started
+
+## 2. High-Level Emulator Architecture
+
+Before diving into individual chips, it helps to see how the whole emulator fits together. We start by building a top-level **emulator wrapper** that holds every hardware subcomponent, (the CPU, memory, display, input, timers, and interrupts), and coordinates how they talk to one another.
+
+At this top level, the wrapper only needs to handle three core responsibilities:
+
+1. **Initialization (Reset):** Put every component into its known power-on state-clearing registers, zeroing out memory, and setting the starting instruction address.
+2. **Loading a Cartridge (ROM):** Read the raw binary game file from disk (or the browser) and hand it to the memory module so the CPU can start fetching instructions from it.
+3. **Running a Frame:** Drive the execution loop we described in Section 1, stepping the CPU one instruction at a time and advancing the display and timers by the matching number of clock cycles until one full frame (`59.73 Hz`) is ready to draw to the screen.
+
+```text
+                 ┌──────────────────────────────┐
+                 │       Emulator Wrapper       │
+                 │  (Init, Load ROM, Run Frame) │
+                 └──────────────┬───────────────┘
+                                │
+        ┌───────────┬───────────┼───────────┬───────────┐
+        ▼           ▼           ▼           ▼           ▼
+   ┌─────────┐  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
+   │   CPU   │◄►│ Memory  │ │ Display │ │  Input  │ │ Timers/ │
+   │ (SM83)  │  │  (MMU)  │ │  (PPU)  │ │(Joypad) │ │Interrupt│
+   └─────────┘  └────┬────┘ └─────────┘ └─────────┘ └─────────┘
+                    │
+             ┌──────┴──────┐
+             │  Cartridge  │
+             │    (ROM)    │
+             └─────────────┘
+```
+
+## 3. CPU
+
+6502
+
+## 4. Memory and Memory Bank Controllers
+
+##### ** 4.2 The Memory Map **
+
+##### ** 4.1 the game cartridge and Memory Bank controllers **
+
+##### ** 4.4 Writing the Memory Modiule **
+
+
+## 5. Display (PPU)
+## 6. Input Module
+## 7. Interrupt System
+## 8. Timers
+## 9. Audio (APU) *(or Putting It All Together)*
+## 10. Debugging Testing and Test ROMs
+
+## Full list of sources and interesting further reading
+
+- [Nesdev wiki programming guide](https://www.nesdev.org/wiki/Programming_guide)
+
+
+## Next in the Series
+[emulating-the-chip-8](/posts/8/1/emulating-the-chip-8)

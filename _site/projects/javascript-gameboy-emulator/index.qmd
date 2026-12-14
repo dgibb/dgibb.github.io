@@ -1,0 +1,55 @@
+---
+title: "Browser compatible GameBoy Emulator"
+description: "A GameBoy Emulator written in Javascript and playable inside the browser."
+date: "2026-12-12"
+categories: [Emulation, Javascript]
+image: thumbnail.jpg
+---
+
+::: {.callout-tip appearance="minimal"}
+**Links:** [GitHub Repository](https://github.com/dgibb/javascript-gb-emulator) · [Architecture](#architecture)
+:::
+
+## Overview
+
+A deterministic GameBoy emulator built from scratch to explore fetch-decode-execute pipelines, fixed-timestep timers, memory-mapped display buffers, and headless stepping—the same core loop architecture used in deterministic RL environments.
+
+
+## Key features
+
+* **feature 1**
+* **feature 2**
+* **feature 3**
+* **feature 4**
+* **feature 5**
+
+##### **upcoming features**
+
+* despaghettified code
+* sound
+* gameboy color support
+* link cable support through MOES
+
+## Playable Demo
+
+::: {.callout-note}
+Due to copyright law I am not able to provide ROMs for many of the popular games. However you may upload your own ROMs to play. 
+:::
+
+
+Embedded canvas + ROM selector placeholder.
+
+
+## Bug Tracking 
+
+Due to the sheer number of games that must be tested some incorrect behavior may 
+
+If you encounter any bugs while testing out ROMs please report them [here](https://github.com/dgibb/javascript-gb-emulator/issues)
+
+## Sources and further reading 
+
+* [https://imrannazar.com/series/gameboy-emulation-in-javascript](https://imrannazar.com/series/gameboy-emulation-in-javascript)
+* [https://course.ece.cmu.edu/~ece545/F16/reports/F09_GameBoy.pdf](https://course.ece.cmu.edu/~ece545/F16/reports/F09_GameBoy.pdf)
+* [https://bgb.bircd.org/](https://bgb.bircd.org/)
+* [https://reddit.com/r/emudev](https://reddit.com/r/emudev)
+* [https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html](https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html)
