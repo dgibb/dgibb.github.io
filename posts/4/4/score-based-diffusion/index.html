@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-12-11">
+<meta name="description" content="How multi-scale Denoising Score Matching overcomes the partition-function and low-density bottlenecks of Energy-Based Models and unifies score-based generation with DDPM">
 
 <title>Score Based Diffusion – David Gibb</title>
 <style>
@@ -348,7 +349,12 @@ window.Quarto = {
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-body">
       <h1 class="title">Score Based Diffusion</h1>
-                                <div class="quarto-categories">
+                  <div>
+        <div class="description">
+          How multi-scale Denoising Score Matching overcomes the partition-function and low-density bottlenecks of Energy-Based Models and unifies score-based generation with DDPM
+        </div>
+      </div>
+                          <div class="quarto-categories">
                 <div class="quarto-category">Generative Modeling</div>
                 <div class="quarto-category">Diffusion</div>
                 <div class="quarto-category">Theory</div>
@@ -385,13 +391,14 @@ window.Quarto = {
 
 <section id="intuition" class="level2">
 <h2 data-anchor-id="intuition">1. Intuition</h2>
-<p>Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.</p>
-<p><strong>DDIM</strong> (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution <span class="math inline">\(q(x_t \mid x_0)\)</span>, not on how you walked from <span class="math inline">\(x_0\)</span> to <span class="math inline">\(x_t\)</span>. By swapping in a non-Markovian reverse process with zero injected noise (<span class="math inline">\(\sigma_t = 0\)</span>), you can reuse the <em>exact same trained DDPM weights</em> and jump straight across 20–50 steps deterministically.</p>
+<p>Likelihood-based <strong>Energy-Based Models (EBMs)</strong> hit a computational wall in high dimensions because turning an unnormalized energy into a valid density requires integrating over the entire space to find the normalizing constant <span class="math inline">\(Z_\theta\)</span>. Classical <strong>score-based models</strong> sidestep <span class="math inline">\(Z_\theta\)</span> by learning the <em>score function</em> <span class="math inline">\(\nabla_x \log p(x)\)</span> the vector field pointing uphill toward higher log-density since constant multipliers vanish under <span class="math inline">\(\nabla_x \log\)</span>. Yet early score-based methods still suffered from two major shortcomings: Hyvärinen’s score matching required computing the divergence <span class="math inline">\(\operatorname{div} s_\theta(x)\)</span> (costing <span class="math inline">\(d\)</span> backward passes per data point), while training at a single noise level <span class="math inline">\(\sigma\)</span> forced a lose-lose trade-off. At small <span class="math inline">\(\sigma\)</span>, the score is poorly estimated in low-density gaps where training data is scarce; at large <span class="math inline">\(\sigma\)</span>, the score is smooth and easy to learn everywhere, but samples remain heavily blurred.</p>
+<p><strong>Score-Based Diffusion</strong> overcomes both limitations by pairing <strong>Denoising Score Matching (DSM)</strong> with a <strong>multi-scale ladder of noise levels</strong> (<span class="math inline">\(\sigma_1 &lt; \dots &lt; \sigma_L\)</span>). Instead of computing expensive second derivatives, we perturb clean data with Gaussian noise (<span class="math inline">\(x = x_0 + \sigma z\)</span>) and train a noise-conditioned score network <span class="math inline">\(s_\theta(x, \sigma)\)</span> directly against the known conditional score <span class="math inline">\(-z/\sigma\)</span>. Weighting each noise level by <span class="math inline">\(\lambda(\sigma) = \sigma^2\)</span> balances the training signal across scales and turns score estimation into predicting the added noise <span class="math inline">\(\tilde{\epsilon}_\theta(x, \sigma) = -\sigma s_\theta(x, \sigma)\)</span>. Crucially, this reveals an exact equivalence with discrete DDPM: up to a scaling factor (<span class="math inline">\(s_\theta(x_t, t) = -\epsilon_\theta(x_t, t)/\sqrt{1-\alpha_t}\)</span>), a diffusion noise predictor <em>is</em> a multi-scale score model.</p>
+<p>At inference time, an <strong>ancestral sampler</strong> walks backward down the noise ladder from <span class="math inline">\(\sigma_L\)</span> to <span class="math inline">\(\sigma_0 = 0\)</span>: large noise levels act as smooth bridges that guide samples across empty regions toward the right modes, while progressively smaller noise levels sharpen fine details onto the data manifold. By the end of this section, we replace the intractable normalizing constants and low-density blind spots of classic EBMs with a unified score-based diffusion framework, giving us the geometric vector-field view needed to take diffusion into continuous time with SDEs.</p>
 </section>
-<section id="deriving-the-math-behind-the-intuition" class="level2">
-<h2 data-anchor-id="deriving-the-math-behind-the-intuition">2. Deriving the Math Behind The Intuition</h2>
+<section id="formalizing-the-intuition" class="level2">
+<h2 data-anchor-id="formalizing-the-intuition">2. Formalizing the Intuition</h2>
 <section id="score-matching-does-not-need-the-data-score" class="level5">
-<h5 data-anchor-id="score-matching-does-not-need-the-data-score"><strong>5. Score Matching Does Not Need the Data Score</strong></h5>
+<h5 data-anchor-id="score-matching-does-not-need-the-data-score"><strong>1. Score Matching Does Not Need the Data Score</strong></h5>
 <ol type="a">
 <li>Deriving Hyvärinen’s identity via integration by parts</li>
 </ol>
@@ -436,11 +443,11 @@ D_F - L_{\text{SM}}(a) = \frac{1}{2}(a^2 - 2a + 1) - \frac{1}{2}a^2 + a = \frac{
 <ol start="3" type="a">
 <li>Computational cost of <span class="math inline">\(\operatorname{div} s_\theta(x)\)</span> in high dimensions</li>
 </ol>
-<p>Computing <span class="math inline">\(\operatorname{div} s_\theta(x) = \sum_{i=1}^d \partial s_{\theta, i}(x) / \partial x_i\)</span> requires all <span class="math inline">\(d\)</span> diagonal entries of the Jacobian of <span class="math inline">\(s_\theta\)</span>. Because backpropagation computes the gradient of one scalar output at a time, obtaining all <span class="math inline">\(d\)</span> diagonal entries costs roughly <span class="math inline">\(d\)</span> backward passes through the network per data point—far too slow for images, where <span class="math inline">\(d\)</span> is in the tens of thousands or larger. <em>(Denoising score matching eliminates this term.)</em></p>
+<p>Computing <span class="math inline">\(\operatorname{div} s_\theta(x) = \sum_{i=1}^d \partial s_{\theta, i}(x) / \partial x_i\)</span> requires all <span class="math inline">\(d\)</span> diagonal entries of the Jacobian of <span class="math inline">\(s_\theta\)</span>. Because backpropagation computes the gradient of one scalar output at a time, obtaining all <span class="math inline">\(d\)</span> diagonal entries costs roughly <span class="math inline">\(d\)</span> backward passes through the network per data point, far too slow for images, where <span class="math inline">\(d\)</span> is in the tens of thousands or larger. <em>(Denoising score matching eliminates this term.)</em></p>
 <hr>
 </section>
 <section id="why-denoising-score-matching-learns-the-score-of-the-noisy-data" class="level5">
-<h5 data-anchor-id="why-denoising-score-matching-learns-the-score-of-the-noisy-data"><strong>6. Why Denoising Score Matching Learns the Score of the Noisy Data</strong></h5>
+<h5 data-anchor-id="why-denoising-score-matching-learns-the-score-of-the-noisy-data"><strong>2. Why Denoising Score Matching Learns the Score of the Noisy Data</strong></h5>
 <ol type="a">
 <li>Conditional score target vs.&nbsp;marginal noisy score</li>
 </ol>
@@ -492,7 +499,7 @@ J_{\text{DSM}}(\theta) = J_{\text{ESM}}(\theta) + (C_2 - C_1).
 <hr>
 </section>
 <section id="denoising-score-matching-at-one-noise-level-gaussian-data" class="level5">
-<h5 data-anchor-id="denoising-score-matching-at-one-noise-level-gaussian-data"><strong>7. Denoising Score Matching at One Noise Level (Gaussian Data)</strong></h5>
+<h5 data-anchor-id="denoising-score-matching-at-one-noise-level-gaussian-data"><strong>3. Denoising Score Matching at One Noise Level (Gaussian Data)</strong></h5>
 <ol type="a">
 <li>Noisy-data distribution and score</li>
 </ol>
@@ -550,7 +557,7 @@ J(f^*) = \frac{1}{s^2 + \sigma^2} - \frac{2}{s^2 + \sigma^2} + \frac{1}{\sigma^2
 <p><span class="math display">\[
 \sigma^2\left(f(X) + \frac{Z}{\sigma}\right)^2 = \left(\sigma f(X) + Z\right)^2 = \left(-\tilde{\epsilon}(X) + Z\right)^2 = \left(\tilde{\epsilon}(X) - Z\right)^2.
 \]</span></p>
-<p>Taking expectations yields <span class="math inline">\(\sigma^2 J(f) = \mathbb{E}\!\left[(\tilde{\epsilon}(X) - Z)^2\right]\)</span>—the weighted loss trains the network to predict the added noise <span class="math inline">\(Z\)</span>, just as in DDPM. Using part (c), <span class="math inline">\(\sigma^2 J(f^*) = \frac{s^2}{s^2 + \sigma^2}\)</span>:</p>
+<p>Taking expectations yields <span class="math inline">\(\sigma^2 J(f) = \mathbb{E}\!\left[(\tilde{\epsilon}(X) - Z)^2\right]\)</span> the weighted loss trains the network to predict the added noise <span class="math inline">\(Z\)</span>, just as in DDPM. Using part (c), <span class="math inline">\(\sigma^2 J(f^*) = \frac{s^2}{s^2 + \sigma^2}\)</span>:</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -582,11 +589,11 @@ J(f^*) = \frac{1}{s^2 + \sigma^2} - \frac{2}{s^2 + \sigma^2} + \frac{1}{\sigma^2
 </tr>
 </tbody>
 </table>
-<p>Without weighting, the minimum loss spans six orders of magnitude (from <span class="math inline">\(\approx 99\)</span> down to <span class="math inline">\(\approx 10^{-4}\)</span>), so small-<span class="math inline">\(\sigma\)</span> levels would completely dominate an unweighted sum across noise levels. Multiplying by <span class="math inline">\(\sigma^2\)</span> keeps the minimum loss <span class="math inline">\(\frac{s^2}{s^2 + \sigma^2}\)</span> inside <span class="math inline">\((0, 1)\)</span> for every <span class="math inline">\(\sigma\)</span>—and even the trivial predictor <span class="math inline">\(\tilde{\epsilon} = 0\)</span> has loss <span class="math inline">\(\mathbb{E}[Z^2] = 1\)</span>—putting all noise levels on a comparable scale.</p>
+<p>Without weighting, the minimum loss spans six orders of magnitude (from <span class="math inline">\(\approx 99\)</span> down to <span class="math inline">\(\approx 10^{-4}\)</span>), so small-<span class="math inline">\(\sigma\)</span> levels would completely dominate an unweighted sum across noise levels. Multiplying by <span class="math inline">\(\sigma^2\)</span> keeps the minimum loss <span class="math inline">\(\frac{s^2}{s^2 + \sigma^2}\)</span> inside <span class="math inline">\((0, 1)\)</span> for every <span class="math inline">\(\sigma\)</span> and even the trivial predictor <span class="math inline">\(\tilde{\epsilon} = 0\)</span> has loss <span class="math inline">\(\mathbb{E}[Z^2] = 1\)</span> putting all noise levels on a comparable scale.</p>
 <hr>
 </section>
 <section id="the-ancestral-sampler-derivation-and-a-test" class="level5">
-<h5 data-anchor-id="the-ancestral-sampler-derivation-and-a-test"><strong>8. The Ancestral Sampler: Derivation and a Test</strong></h5>
+<h5 data-anchor-id="the-ancestral-sampler-derivation-and-a-test"><strong>4. The Ancestral Sampler: Derivation and a Test</strong></h5>
 <ol type="a">
 <li>Marginal distribution of the forward chain</li>
 </ol>
@@ -687,9 +694,6 @@ v - a = \frac{a^2 - 2ab + b^2}{b} = \frac{(b - a)^2}{b} = \frac{\Delta_\ell^2}{b
 </section>
 <section id="a-small-proof-of-concept-example-and-visualization" class="level2">
 <h2 data-anchor-id="a-small-proof-of-concept-example-and-visualization">3. A Small Proof of Concept Example and Visualization</h2>
-</section>
-<section id="scaling-up-and-solving-a-real-world-problem" class="level2">
-<h2 data-anchor-id="scaling-up-and-solving-a-real-world-problem">4. Scaling up and solving a real world problem</h2>
 
 
 </section>
