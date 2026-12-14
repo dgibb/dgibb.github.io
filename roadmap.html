@@ -329,7 +329,7 @@ window.Quarto = {
 <span class="menu-text"></span></a>
   </li>  
   <li class="nav-item compact">
-    <a class="nav-link" href="https://linkedin.com/in/yourusername"> <i class="bi bi-linkedin" role="img">
+    <a class="nav-link" href="https://linkedin.com/in/david-gibb-a04816b6"> <i class="bi bi-linkedin" role="img">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
@@ -476,16 +476,18 @@ window.Quarto = {
 <ul>
 <li>3.2.1: BatchNorm vs.&nbsp;LayerNorm vs.&nbsp;RMSNorm</li>
 <li>3.2.2: FiLM &amp; AdaLN-Zero</li>
+<li>3.2.3: ADM &amp; AdaGN (Adaptive Group Normalization)</li>
 </ul>
 </section>
 <section id="attention-sequences" class="level5">
 <h5 data-anchor-id="attention-sequences"><strong>3.3 Attention &amp; Sequences</strong></h5>
 <ul>
 <li>3.3.1: CNNs</li>
-<li>3.3.2: RNNs/LSTMs</li>
-<li>3.3.3: Scaled dot-product attention</li>
-<li>3.3.4: Positional encodings (Sinusoidal, RoPE)</li>
-<li>3.3.5: KV caching</li>
+<li>3.3.2: RNNs</li>
+<li>3.3.3: LSTMs</li>
+<li>3.3.4: Scaled dot-product attention</li>
+<li>3.3.5: Positional encodings (Sinusoidal, RoPE)</li>
+<li>3.3.6: KV caching</li>
 </ul>
 </section>
 <section id="optimization-beyond" class="level5">
@@ -502,43 +504,67 @@ window.Quarto = {
 <section id="latent-likelihood-foundations" class="level5">
 <h5 data-anchor-id="latent-likelihood-foundations"><strong>4.1 Latent &amp; Likelihood Foundations</strong></h5>
 <ul>
-<li>4.1.1: Autoregressive models</li>
-<li>4.1.2: Normalizing Flows (RealNVP)</li>
-<li>4.1.3: VAEs (ELBO &amp; reparameterization)</li>
+<li>4.1.1: Intro to generative modeling</li>
+<li>4.1.2: Autoregressive models</li>
+<li>4.1.3: Normalizing Flows (RealNVP)</li>
+<li>4.1.4: VAEs (ELBO &amp; reparameterization)</li>
 </ul>
 </section>
-<section id="implicit-energy-based" class="level5">
-<h5 data-anchor-id="implicit-energy-based"><strong>4.2 Implicit &amp; Energy-Based</strong></h5>
+<section id="implicit-energy-based-models" class="level5">
+<h5 data-anchor-id="implicit-energy-based-models"><strong>4.2 Implicit &amp; Energy-Based Models</strong></h5>
 <ul>
-<li>4.2.1: GANs (minimax, WGAN)</li>
-<li>4.2.2: EBMs (Score Matching &amp; Langevin dynamics)</li>
+<li>4.2.1: GANs</li>
+<li>4.2.2: f-GANs</li>
+<li>4.2.3: WGANs</li>
+<li>4.2.4: EBMs (Score Matching &amp; Langevin dynamics)</li>
 </ul>
 </section>
-<section id="continuous-time-diffusion" class="level5">
-<h5 data-anchor-id="continuous-time-diffusion"><strong>4.3 Continuous-Time Diffusion</strong></h5>
+<section id="transformers" class="level5">
+<h5 data-anchor-id="transformers"><strong>4.3 Transformers</strong></h5>
 <ul>
-<li>4.3.1: <a href="./posts/ddpm-to-ddim/index.html">From DDPM to DDIM: Making Diffusion Deterministic and Fast</a></li>
-<li>4.3.2: <a href="./posts/sde-to-probability-flow-ode/index.html">Diffusion SDEs to the Probability Flow ODE</a></li>
-<li>4.3.3: Classifier-Free Guidance (CFG) &amp; Diffusion Transformers (DiT)</li>
+<li>4.3.1: Attention (scaled dot-product &amp; multi-head self-attention)</li>
+<li>4.3.2: Transformer block architecture &amp; positional encodings (Sinusoidal, RoPE)</li>
+<li>4.3.3: Decoder-only autoregressive generation (causal masking, KV caching, top-<span class="math inline">\(k\)</span>/top-<span class="math inline">\(p\)</span> sampling)</li>
+<li>4.3.4: Discrete visual tokenization (VQ-VAE &amp; VQGAN)</li>
+<li>4.3.5: Vision Transformers (ViT) &amp; spatiotemporal patching</li>
+<li>4.3.6: Conditioning &amp; multimodal fusion (cross-attention vs.&nbsp;adaptive normalization)</li>
+<li>4.3.7: Non-raster &amp; multi-scale generation (MaskGIT &amp; Visual Autoregressive / VAR)</li>
+</ul>
+</section>
+<section id="diffusion-models" class="level5">
+<h5 data-anchor-id="diffusion-models"><strong>4.4 Diffusion Models</strong></h5>
+<ul>
+<li>4.4.1: From EBMs to DDPM</li>
+<li>4.4.2: <a href="posts/4/4/ddpm-to-ddim">From DDPM to DDIM: Making Diffusion Deterministic and Fast</a></li>
+<li>4.4.3: <a href="posts/4/4/score-based-diffusion">Score-based diffusion</a></li>
+<li>4.4.4: <a href="posts/4/4/sde-model-of-diffusion">Deriving an SDE model of diffusion</a></li>
+<li>4.4.5: <a href="posts/sde-to-probability-flow-ode">Diffusion SDEs to the Probability Flow ODE</a></li>
+<li>4.4.8: Guided Diffusion Models (Classifier &amp; Classifier-Free Guidance)</li>
+<li>4.4.9: CLIP (Contrastive Language–Image Pre-training) &amp; multimodal conditioning</li>
+<li>4.4.10: Latent Diffusion Models</li>
+<li>4.4.11: Diffusion Transformers (DiT &amp; AdaLN-Zero)</li>
 </ul>
 </section>
 <section id="flows-few-step-sota" class="level5">
-<h5 data-anchor-id="flows-few-step-sota"><strong>4.4 Flows &amp; Few-Step SOTA</strong></h5>
+<h5 data-anchor-id="flows-few-step-sota"><strong>4.5 Flows &amp; Few-Step SOTA</strong></h5>
 <ul>
-<li>4.4.1: <a href="./posts/diffusion-to-flow-matching/index.html">From Diffusion to Flow Matching: Straightening Generative Paths</a></li>
-<li>4.4.2: Rectified Flow</li>
-<li>4.4.3: Stochastic Interpolants</li>
-<li>4.4.4: Consistency Models</li>
+<li>4.5.1: <a href="posts/diffusion-to-flow-matching/index.qmd">From Diffusion to Flow Matching: Straightening Generative Paths</a></li>
+<li>4.5.2: Rectified Flow</li>
+<li>4.5.3: Stochastic Interpolants</li>
+<li>4.5.4: Consistency Models</li>
 </ul>
 </section>
 <section id="cutting-edge" class="level5">
-<h5 data-anchor-id="cutting-edge"><strong>4.5 Cutting Edge</strong></h5>
+<h5 data-anchor-id="cutting-edge"><strong>4.6 Cutting Edge</strong></h5>
 <ul>
-<li>4.5.1: Flow Maps</li>
-<li>4.5.2: MeanFlow</li>
-<li>4.5.3: Normalizing Flow Maps</li>
-<li>4.5.4: Flow Map Trajectory Tilting</li>
-<li>4.5.5: Discrete / Masked Diffusion</li>
+<li>4.6.1: Flow Maps</li>
+<li>4.6.2: MeanFlow</li>
+<li>4.6.3: Normalizing Flow Maps</li>
+<li>4.6.4: Flow Map Trajectory Tilting</li>
+<li>4.6.5: Discrete / Masked Diffusion</li>
+<li>4.6.6: Diamond Maps: Efficient Reward Alignment via Stochastic Flow Maps</li>
+<li>4.6.7: Glass Flows</li>
+<li>4.6.8: Discrete Flow Maps</li>
 </ul>
 </section>
 </section>
@@ -591,52 +617,64 @@ window.Quarto = {
 </section>
 <section id="robotics" class="level2">
 <h2 data-anchor-id="robotics">6. Robotics</h2>
-<section id="kinematics-geometry" class="level5">
-<h5 data-anchor-id="kinematics-geometry"><strong>6.1 Kinematics &amp; Geometry</strong></h5>
+<section id="kinematics-lie-groups-dynamics" class="level5">
+<h5 data-anchor-id="kinematics-lie-groups-dynamics"><strong>6.1 Kinematics, Lie Groups &amp; Dynamics</strong></h5>
 <ul>
-<li>6.1.1: <span class="math inline">\(SE(2)/SE(3)\)</span> transforms</li>
-<li>6.1.2: Rotations &amp; quaternions</li>
-<li>6.1.3: Forward/inverse kinematics</li>
-<li>6.1.4: Jacobians &amp; dynamics</li>
+<li>6.1.1: Rigid-body transformations (<span class="math inline">\(SE(2)/SE(3)\)</span>), rotation matrices, and quaternions</li>
+<li>6.1.2: Lie groups &amp; Lie algebras (<span class="math inline">\(\mathfrak{so}(3)/\mathfrak{se}(3)\)</span>), exponential/logarithmic maps, and screw theory</li>
+<li>6.1.3: Forward and inverse kinematics (analytical &amp; numerical)</li>
+<li>6.1.4: Manipulator Jacobians, velocity kinematics, and singularities</li>
+<li>6.1.5: Rigid-body &amp; manipulator dynamics (Euler–Lagrange and Newton–Euler formulations)</li>
+<li>6.1.6: Underactuated &amp; aerial vehicle dynamics (quadrotor modeling)</li>
 </ul>
 </section>
-<section id="state-estimation-perception" class="level5">
-<h5 data-anchor-id="state-estimation-perception"><strong>6.2 State Estimation &amp; Perception</strong></h5>
+<section id="state-estimation-perception-slam" class="level5">
+<h5 data-anchor-id="state-estimation-perception-slam"><strong>6.2 State Estimation, Perception &amp; SLAM</strong></h5>
 <ul>
-<li>6.2.1: Bayes filters</li>
-<li>6.2.2: Kalman / EKF / UKF</li>
-<li>6.2.3: Particle Filters</li>
-<li>6.2.4: SLAM &amp; visual odometry</li>
+<li>6.2.1: Camera geometry &amp; 3D vision primitives (projection, calibration, epipolar geometry, PnP, optical flow)</li>
+<li>6.2.2: Recursive Bayes filters &amp; discrete histogram (nondeterministic) filters</li>
+<li>6.2.3: Linear Kalman Filter (KF)</li>
+<li>6.2.4: Nonlinear state estimation: Extended (EKF) and Unscented Kalman Filters (UKF)</li>
+<li>6.2.5: Particle Filters &amp; Monte Carlo Localization (MCL)</li>
+<li>6.2.6: Factor graphs &amp; nonlinear least-squares smoothing on manifolds (Gauss–Newton, Levenberg–Marquardt)</li>
+<li>6.2.7: Visual odometry &amp; SLAM paradigms (occupancy-grid SLAM, feature/direct Visual SLAM, and feed-forward 3D foundation models like VGGT-SLAM)</li>
+<li>6.2.8: Multisensor fusion (Visual-Inertial Odometry &amp; LiDAR-inertial state estimation)</li>
 </ul>
 </section>
-<section id="planning-control" class="level5">
-<h5 data-anchor-id="planning-control"><strong>6.3 Planning &amp; Control</strong></h5>
+<section id="motion-trajectory-planning" class="level5">
+<h5 data-anchor-id="motion-trajectory-planning"><strong>6.3 Motion &amp; Trajectory Planning</strong></h5>
 <ul>
-<li>6.3.1: Search &amp; Sampling
-<ul>
-<li>A*</li>
-<li>Weighted A*</li>
-<li>PRM</li>
-<li>RRT / RRT*</li>
-</ul></li>
-<li>6.3.2: Control &amp; Optimization
-<ul>
-<li>PID</li>
-<li>LQR</li>
-<li>Direct Collocation / Trajectory Optimization</li>
-<li>MPC</li>
-<li>Control Barrier Functions (CBFs)</li>
-</ul></li>
+<li>6.3.1: Configuration space (<span class="math inline">\(\mathcal{C}\)</span>-space), collision checking (GJK/EPA, signed distance fields), and differential flatness</li>
+<li>6.3.2: Discrete &amp; search-based planning (A<em>, Weighted A</em>, D* Lite, state lattices)</li>
+<li>6.3.3: Sampling-based planning (PRM, RRT, RRT-Connect, RRT<em>, BIT</em>)</li>
+<li>6.3.4: Hardware-accelerated motion planning (SIMD &amp; GPU parallelization: VAMP, cuRobo)</li>
+<li>6.3.5: Numerical trajectory optimization (direct collocation, multiple shooting, CHOMP / TrajOpt)</li>
+<li>6.3.6: Classical Task and Motion Planning (TAMP) &amp; symbolic-geometric interfaces</li>
 </ul>
 </section>
-<section id="robot-learning" class="level5">
-<h5 data-anchor-id="robot-learning"><strong>6.4 Robot Learning</strong></h5>
+<section id="feedback-optimal-safe-control" class="level5">
+<h5 data-anchor-id="feedback-optimal-safe-control"><strong>6.4 Feedback, Optimal &amp; Safe Control</strong></h5>
 <ul>
-<li>6.4.1: <a href="./posts/flow-matching-imitation-learning/index.html">Flow Matching for Robotic Imitation Learning</a></li>
-<li>6.4.2: Action Chunking</li>
-<li>6.4.3: Diffusion Policy</li>
-<li>6.4.4: Vision-Language-Action (VLA) models (<span class="math inline">\(\pi_0\)</span>)</li>
-<li>6.4.5: Riemannian Flow Matching on <span class="math inline">\(SE(3)\)</span></li>
+<li>6.4.1: Lyapunov stability, PID / PD + gravity compensation, and operational-space / inverse dynamics control</li>
+<li>6.4.2: Nonlinear optimization foundations (KKT conditions, constrained NLP) &amp; Calculus of Variations (Pontryagin’s Maximum Principle, indirect vs.&nbsp;direct methods)</li>
+<li>6.4.3: Dynamic Programming, Hamilton–Jacobi–Bellman (HJB) equations, and HJI reachability analysis</li>
+<li>6.4.4: Linear Quadratic Regulator (LQR) &amp; iterative LQR / Differential Dynamic Programming (iLQR / DDP)</li>
+<li>6.4.5: Model Predictive Control (MPC) &amp; real-time receding-horizon tracking</li>
+<li>6.4.6: Safety-critical control &amp; Control Barrier Functions (CBFs)</li>
+</ul>
+</section>
+<section id="robot-learning-embodied-ai" class="level5">
+<h5 data-anchor-id="robot-learning-embodied-ai"><strong>6.5 Robot Learning &amp; Embodied AI</strong></h5>
+<ul>
+<li>6.5.1: Imitation learning fundamentals: Behavior Cloning, covariate shift, DAgger, and data augmentation</li>
+<li>6.5.2: Action Chunking (ACT) &amp; temporal ensembling</li>
+<li>6.5.3: Diffusion Policy for visuomotor control</li>
+<li>6.5.4: <a href="posts/flow-matching-imitation-learning/index.qmd">Flow Matching for behavior cloning</a></li>
+<li>6.5.5: Geometric &amp; safe generative policies: Riemannian Flow Matching on <span class="math inline">\(SE(3)\)</span> and Safe Flow Matching (CBF-guided flows)</li>
+<li>6.5.6: Vision-Language-Action (VLA) foundation models (<span class="math inline">\(\pi_0\)</span>, GR00T) &amp; VLM-guided TAMP</li>
+<li>6.5.7: World models &amp; joint embedding predictive architectures (JEPA / latent dynamics planning)</li>
+<li>6.5.8: Cross-embodiment &amp; multi-morphology generalization</li>
+<li>6.5.9: Reinforcement learning for locomotion/manipulation &amp; Sim-to-Real transfer <em>(bridges to Track 5 RL &amp; Track 8 Simulation)</em></li>
 </ul>
 </section>
 </section>
@@ -650,16 +688,8 @@ window.Quarto = {
 <li>7.1.3: Accelerated MRI reconstruction</li>
 </ul>
 </section>
-<section id="generative-structural-biology" class="level5">
-<h5 data-anchor-id="generative-structural-biology"><strong>7.2 Generative Structural Biology</strong></h5>
-<ul>
-<li>7.2.1: <span class="math inline">\(E(3)/SE(3)\)</span> equivariant networks</li>
-<li>7.2.2: Protein structure prediction</li>
-<li>7.2.3: Diffusion/flow matching for molecules &amp; proteins</li>
-</ul>
-</section>
 <section id="clinical-ml-deployment" class="level5">
-<h5 data-anchor-id="clinical-ml-deployment"><strong>7.3 Clinical ML &amp; Deployment</strong></h5>
+<h5 data-anchor-id="clinical-ml-deployment"><strong>7.2 Clinical ML &amp; Deployment</strong></h5>
 <ul>
 <li>7.3.1: EHR time-series</li>
 <li>7.3.2: Survival analysis</li>
@@ -671,11 +701,16 @@ window.Quarto = {
 </section>
 <section id="physics-simulation-rl-environments-emulation" class="level2">
 <h2 data-anchor-id="physics-simulation-rl-environments-emulation">8. Physics Simulation, RL Environments &amp; Emulation</h2>
-<section id="emulation-systems-determinism" class="level5">
-<h5 data-anchor-id="emulation-systems-determinism"><strong>8.1 Emulation (Systems &amp; Determinism)</strong></h5>
+<section id="hardware-emulation" class="level5">
+<h5 data-anchor-id="hardware-emulation"><strong>8.1 Hardware Emulation</strong></h5>
 <ul>
-<li>8.1.1: CHIP-8 in WebAssembly</li>
-<li>8.1.2: Game Boy / NES (fetch-decode-execute, memory-mapped I/O, scanline PPU)</li>
+<li>8.1.2: <a href="posts/8/1/how-to-write-an-emulator">How to write an GameBoy Enulator</a></li>
+<li>8.1.3: <a href="./posts/8/1/emulating-the-NES">NES</a></li>
+<li>8.1.1: <a href="posts/8/1/emulating-the-chip-8">CHIP-8 (Rust/Wasm)</a></li>
+<li>8.1.4: SNES</li>
+<li>8.1.5: N64</li>
+<li>8.1.6: GBA</li>
+<li>8.1.7: MOES</li>
 </ul>
 </section>
 <section id="physics-engine-internals" class="level5">

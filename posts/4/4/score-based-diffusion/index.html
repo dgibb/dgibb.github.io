@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-11">
+
+<title>Score Based Diffusion – David Gibb</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../../../">
+<script src="../../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<link href="../../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../../site_libs/bootstrap/bootstrap-0e83d2cc1722855b99394295c2c682ff.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../../site_libs/bootstrap/bootstrap-dark-01ba34bfe875246e41e6c47f9a10286f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../../site_libs/bootstrap/bootstrap-0e83d2cc1722855b99394295c2c682ff.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../../../styles.css">
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../../../index.html">
+    <span class="navbar-title">David Gibb</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../projects.html"> 
+<span class="menu-text">Projects</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../blog.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../resume.html"> 
+<span class="menu-text">Resume</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/dgibb"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://linkedin.com/in/david-gibb-a04816b6"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Score Based Diffusion</h1>
+                                <div class="quarto-categories">
+                <div class="quarto-category">Generative Modeling</div>
+                <div class="quarto-category">Diffusion</div>
+                <div class="quarto-category">Theory</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">December 11, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+
+<section id="intuition" class="level2">
+<h2 data-anchor-id="intuition">1. Intuition</h2>
+<p>Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.</p>
+<p><strong>DDIM</strong> (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution <span class="math inline">\(q(x_t \mid x_0)\)</span>, not on how you walked from <span class="math inline">\(x_0\)</span> to <span class="math inline">\(x_t\)</span>. By swapping in a non-Markovian reverse process with zero injected noise (<span class="math inline">\(\sigma_t = 0\)</span>), you can reuse the <em>exact same trained DDPM weights</em> and jump straight across 20–50 steps deterministically.</p>
+</section>
+<section id="deriving-the-math-behind-the-intuition" class="level2">
+<h2 data-anchor-id="deriving-the-math-behind-the-intuition">2. Deriving the Math Behind The Intuition</h2>
+<section id="score-matching-does-not-need-the-data-score" class="level5">
+<h5 data-anchor-id="score-matching-does-not-need-the-data-score"><strong>5. Score Matching Does Not Need the Data Score</strong></h5>
+<ol type="a">
+<li>Deriving Hyvärinen’s identity via integration by parts</li>
+</ol>
+<p>Write the expectation as an integral, substitute <span class="math inline">\(p_{\text{data}}(x)\,s_d(x) = p'_{\text{data}}(x)\)</span>, and integrate by parts:</p>
+<p><span class="math display">\[
+\begin{aligned}
+\mathbb{E}[s_d(X)\,s_\theta(X)]
+&amp;= \int_{-\infty}^{\infty} p_{\text{data}}(x)\,s_d(x)\,s_\theta(x)\,dx \\
+&amp;= \int_{-\infty}^{\infty} p'_{\text{data}}(x)\,s_\theta(x)\,dx \\
+&amp;= \Big[p_{\text{data}}(x)\,s_\theta(x)\Big]_{-\infty}^{\infty} - \int_{-\infty}^{\infty} p_{\text{data}}(x)\,s'_\theta(x)\,dx.
+\end{aligned}
+\]</span></p>
+<p>The boundary term vanishes by assumption (<span class="math inline">\(p_{\text{data}}(x)\,s_\theta(x) \to 0\)</span> as <span class="math inline">\(x \to \pm\infty\)</span>), leaving <span class="math inline">\(\mathbb{E}[s_d(X)\,s_\theta(X)] = -\mathbb{E}[s'_\theta(X)]\)</span>. Now expand the square in the Fisher divergence <span class="math inline">\(D_F\)</span>:</p>
+<p><span class="math display">\[
+\begin{aligned}
+D_F
+&amp;= \frac{1}{2}\mathbb{E}\!\left[s_d(X)^2\right] - \mathbb{E}\!\left[s_d(X)\,s_\theta(X)\right] + \frac{1}{2}\mathbb{E}\!\left[s_\theta(X)^2\right] \\
+&amp;= \underbrace{\mathbb{E}\!\left[\frac{1}{2}s_\theta(X)^2 + s'_\theta(X)\right]}_{L_{\text{SM}}(\theta)} + \underbrace{\frac{1}{2}\mathbb{E}\!\left[s_d(X)^2\right]}_{C}.
+\end{aligned}
+\]</span></p>
+<p>The constant <span class="math inline">\(C = \frac{1}{2}\mathbb{E}[s_d(X)^2]\)</span> does not depend on <span class="math inline">\(\theta\)</span>. The remaining terms require only samples from <span class="math inline">\(p_{\text{data}}\)</span> and the model <span class="math inline">\(s_\theta\)</span>, not the unknown data score.</p>
+<ol start="2" type="a">
+<li>Explicit check for <span class="math inline">\(p_{\text{data}} = \mathcal{N}(0, 1)\)</span> and <span class="math inline">\(s_\theta(x) = -ax\)</span></li>
+</ol>
+<p>With <span class="math inline">\(X \sim \mathcal{N}(0, 1)\)</span>, we have <span class="math inline">\(\mathbb{E}[X^2] = 1\)</span>.</p>
+<ul>
+<li><p><strong>Directly:</strong> <span class="math inline">\(s_d(X) - s_\theta(X) = -X + aX = (a - 1)X\)</span>, so</p>
+<p><span class="math display">\[
+D_F = \frac{1}{2}(a - 1)^2\,\mathbb{E}[X^2] = \frac{1}{2}(a - 1)^2.
+\]</span></p></li>
+<li><p><strong>Score-matching loss:</strong> <span class="math inline">\(s_\theta(X)^2 = a^2 X^2\)</span> and <span class="math inline">\(s'_\theta(X) = -a\)</span>, so</p>
+<p><span class="math display">\[
+L_{\text{SM}}(a) = \frac{1}{2}a^2 - a.
+\]</span></p></li>
+<li><p><strong>Constant difference:</strong> For every <span class="math inline">\(a\)</span>,</p>
+<p><span class="math display">\[
+D_F - L_{\text{SM}}(a) = \frac{1}{2}(a^2 - 2a + 1) - \frac{1}{2}a^2 + a = \frac{1}{2},
+\]</span></p>
+<p>which matches <span class="math inline">\(C = \frac{1}{2}\mathbb{E}[s_d(X)^2] = \frac{1}{2}\mathbb{E}[X^2] = \frac{1}{2}\)</span>.</p></li>
+</ul>
+<p>Both objectives are minimized where <span class="math inline">\(L'_{\text{SM}}(a) = a - 1 = 0\)</span>, giving <span class="math inline">\(a = 1\)</span> (with second derivative <span class="math inline">\(1 &gt; 0\)</span>). The fitted score is <span class="math inline">\(-x\)</span>, which is exactly the data score. Notice that <span class="math inline">\(L_{\text{SM}}\)</span> can be negative (its minimum here is <span class="math inline">\(-1/2\)</span>); only <span class="math inline">\(D_F\)</span> is a true divergence, and the two differ by the additive constant <span class="math inline">\(C\)</span>.</p>
+<ol start="3" type="a">
+<li>Computational cost of <span class="math inline">\(\operatorname{div} s_\theta(x)\)</span> in high dimensions</li>
+</ol>
+<p>Computing <span class="math inline">\(\operatorname{div} s_\theta(x) = \sum_{i=1}^d \partial s_{\theta, i}(x) / \partial x_i\)</span> requires all <span class="math inline">\(d\)</span> diagonal entries of the Jacobian of <span class="math inline">\(s_\theta\)</span>. Because backpropagation computes the gradient of one scalar output at a time, obtaining all <span class="math inline">\(d\)</span> diagonal entries costs roughly <span class="math inline">\(d\)</span> backward passes through the network per data point—far too slow for images, where <span class="math inline">\(d\)</span> is in the tens of thousands or larger. <em>(Denoising score matching eliminates this term.)</em></p>
+<hr>
+</section>
+<section id="why-denoising-score-matching-learns-the-score-of-the-noisy-data" class="level5">
+<h5 data-anchor-id="why-denoising-score-matching-learns-the-score-of-the-noisy-data"><strong>6. Why Denoising Score Matching Learns the Score of the Noisy Data</strong></h5>
+<ol type="a">
+<li>Conditional score target vs.&nbsp;marginal noisy score</li>
+</ol>
+<p>Since <span class="math inline">\(p_\sigma(x \mid x_0) = \mathcal{N}(x;\, x_0, \sigma^2 I)\)</span>, we have <span class="math inline">\(\log p_\sigma(x \mid x_0) = \text{const} - \frac{\|x - x_0\|^2}{2\sigma^2}\)</span>, and therefore</p>
+<p><span class="math display">\[
+\nabla_x \log p_\sigma(x \mid x_0) = -\frac{x - x_0}{\sigma^2} = -\frac{\sigma z}{\sigma^2} = -\frac{z}{\sigma}.
+\]</span></p>
+<p>During training, we construct <span class="math inline">\(x = x_0 + \sigma z\)</span> ourselves by sampling <span class="math inline">\(x_0\)</span> from the dataset and <span class="math inline">\(z \sim \mathcal{N}(0, I)\)</span>, so <span class="math inline">\(z\)</span> is already known and the target <span class="math inline">\(-z/\sigma\)</span> is free to compute. By contrast, <span class="math inline">\(\nabla_x \log p_\sigma(x)\)</span> depends on <span class="math inline">\(p_\sigma(x) = \int p_\sigma(x \mid x_0)\,p_{\text{data}}(x_0)\,dx_0\)</span>, an intractable integral over the unknown data distribution.</p>
+<ol start="2" type="a">
+<li>Parameter-independent constants and matching first terms</li>
+</ol>
+<p>The term <span class="math inline">\(C_1 = \mathbb{E}_{x \sim p_\sigma}[\|\nabla_x \log p_\sigma(x)\|^2]\)</span> depends only on the noisy-data density, and by part (a), <span class="math inline">\(C_2 = \mathbb{E}[\|z\|^2 / \sigma^2] = d / \sigma^2\)</span>. Neither contains the model <span class="math inline">\(s_\theta\)</span>, so neither depends on <span class="math inline">\(\theta\)</span>.</p>
+<p>Although the first term of <span class="math inline">\(J_{\text{DSM}}\)</span> is an expectation over joint pairs <span class="math inline">\((x_0, x)\)</span>, the integrand <span class="math inline">\(\|s_\theta(x)\|^2\)</span> depends only on <span class="math inline">\(x\)</span>, whose marginal distribution is <span class="math inline">\(p_\sigma\)</span>. Hence <span class="math inline">\(\mathbb{E}_{x_0, x}[\|s_\theta(x)\|^2] = \mathbb{E}_{x \sim p_\sigma}[\|s_\theta(x)\|^2]\)</span>, matching the first term of <span class="math inline">\(J_{\text{ESM}}\)</span>.</p>
+<ol start="3" type="a">
+<li>Equivalence of the cross terms</li>
+</ol>
+<p>Write the left-hand side as a double integral and apply the log-derivative identity <span class="math inline">\(p\,\nabla_x \log p = \nabla_x p\)</span> to <span class="math inline">\(p = p_\sigma(x \mid x_0)\)</span>:</p>
+<p><span class="math display">\[
+\begin{aligned}
+\mathbb{E}_{x_0, x}\!\left[s_\theta(x)^T \nabla_x \log p_\sigma(x \mid x_0)\right]
+&amp;= \iint p_{\text{data}}(x_0)\,p_\sigma(x \mid x_0)\,s_\theta(x)^T \nabla_x \log p_\sigma(x \mid x_0)\,dx_0\,dx \\
+&amp;= \iint p_{\text{data}}(x_0)\,s_\theta(x)^T \nabla_x p_\sigma(x \mid x_0)\,dx_0\,dx.
+\end{aligned}
+\]</span></p>
+<p>Integrate over <span class="math inline">\(x_0\)</span> first. Since <span class="math inline">\(s_\theta(x)\)</span> does not depend on <span class="math inline">\(x_0\)</span> and we can move <span class="math inline">\(\nabla_x\)</span> outside the <span class="math inline">\(x_0\)</span>-integral:</p>
+<p><span class="math display">\[
+\begin{aligned}
+&amp;= \int s_\theta(x)^T \nabla_x\!\left(\int p_{\text{data}}(x_0)\,p_\sigma(x \mid x_0)\,dx_0\right) dx \\
+&amp;= \int s_\theta(x)^T \nabla_x p_\sigma(x)\,dx.
+\end{aligned}
+\]</span></p>
+<p>Finally, apply <span class="math inline">\(\nabla_x p_\sigma = p_\sigma\,\nabla_x \log p_\sigma\)</span>:</p>
+<p><span class="math display">\[
+= \int p_\sigma(x)\,s_\theta(x)^T \nabla_x \log p_\sigma(x)\,dx
+= \mathbb{E}_{x \sim p_\sigma}\!\left[s_\theta(x)^T \nabla_x \log p_\sigma(x)\right].
+\]</span></p>
+<ol start="4" type="a">
+<li>Equivalence of objectives and the noise-level trade-off</li>
+</ol>
+<p>By parts (b) and (c), <span class="math inline">\(J_{\text{DSM}}\)</span> and <span class="math inline">\(J_{\text{ESM}}\)</span> share the exact same <span class="math inline">\(\theta\)</span>-dependent terms, so</p>
+<p><span class="math display">\[
+J_{\text{DSM}}(\theta) = J_{\text{ESM}}(\theta) + (C_2 - C_1).
+\]</span></p>
+<p>Because they have the same minimizer, denoising score matching learns the score of the <em>noisy</em> density <span class="math inline">\(p_\sigma\)</span>, not the clean density <span class="math inline">\(p_{\text{data}}\)</span>.</p>
+<ul>
+<li><strong>Large <span class="math inline">\(\sigma\)</span>:</strong> <span class="math inline">\(p_\sigma\)</span> is spread widely off the data manifold, so the score is well-defined and easy to estimate even in regions with few training samples. However, <span class="math inline">\(p_\sigma\)</span> is far from <span class="math inline">\(p_{\text{data}}\)</span>, leaving samples noisy.</li>
+<li><strong>Small <span class="math inline">\(\sigma\)</span>:</strong> <span class="math inline">\(p_\sigma\)</span> closely approximates <span class="math inline">\(p_{\text{data}}\)</span>, but its score is hard to learn accurately in low-density regions. This trade-off motivates learning the score across many noise levels.</li>
+</ul>
+<hr>
+</section>
+<section id="denoising-score-matching-at-one-noise-level-gaussian-data" class="level5">
+<h5 data-anchor-id="denoising-score-matching-at-one-noise-level-gaussian-data"><strong>7. Denoising Score Matching at One Noise Level (Gaussian Data)</strong></h5>
+<ol type="a">
+<li>Noisy-data distribution and score</li>
+</ol>
+<p>Because <span class="math inline">\(X = X_0 + \sigma Z\)</span> is a sum of independent Gaussians, <span class="math inline">\(X \sim \mathcal{N}(\mu, s^2 + \sigma^2)\)</span>. For any <span class="math inline">\(\mathcal{N}(\mu, v)\)</span>, <span class="math inline">\(\log p(x) = \text{const} - \frac{(x - \mu)^2}{2v}\)</span>, so the score is <span class="math inline">\(-\frac{x - \mu}{v}\)</span>. Setting <span class="math inline">\(v = s^2 + \sigma^2\)</span> yields</p>
+<p><span class="math display">\[
+\nabla_x \log p_\sigma(x) = -\frac{x - \mu}{s^2 + \sigma^2}.
+\]</span></p>
+<ol start="2" type="a">
+<li>Optimal score predictor and Tweedie’s denoiser relation</li>
+</ol>
+<p>Let <span class="math inline">\(Y = -Z/\sigma\)</span>. Then <span class="math inline">\(\mathbb{E}[Y] = 0\)</span>, <span class="math inline">\(\mathbb{E}[X] = \mu\)</span>, <span class="math inline">\(\operatorname{Var}(X) = s^2 + \sigma^2\)</span>, and since <span class="math inline">\(X_0\)</span> and <span class="math inline">\(Z\)</span> are independent,</p>
+<p><span class="math display">\[
+\operatorname{Cov}(X, Y) = \operatorname{Cov}\!\left(X_0 + \sigma Z,\, -\frac{Z}{\sigma}\right) = -\frac{\sigma}{\sigma}\operatorname{Var}(Z) = -1.
+\]</span></p>
+<p>Because <span class="math inline">\((X, Y)\)</span> is jointly Gaussian, the minimizer of <span class="math inline">\(J\)</span> is</p>
+<p><span class="math display">\[
+f^*(x) = \mathbb{E}[Y \mid X = x] = 0 + \frac{-1}{s^2 + \sigma^2}(x - \mu) = -\frac{x - \mu}{s^2 + \sigma^2},
+\]</span></p>
+<p>matching the exact score of <span class="math inline">\(p_\sigma\)</span> from part (a).</p>
+<p>For the optimal denoiser, <span class="math inline">\(\operatorname{Cov}(X_0, X) = s^2\)</span>, so <span class="math inline">\(\mathbb{E}[X_0 \mid X = x] = \mu + \frac{s^2}{s^2 + \sigma^2}(x - \mu)\)</span>. Meanwhile,</p>
+<p><span class="math display">\[
+x + \sigma^2 f^*(x)
+= x - \frac{\sigma^2(x - \mu)}{s^2 + \sigma^2}
+= \mu + (x - \mu)\left(1 - \frac{\sigma^2}{s^2 + \sigma^2}\right)
+= \mu + \frac{s^2}{s^2 + \sigma^2}(x - \mu).
+\]</span></p>
+<p>The two expressions are identical: knowing the score of <span class="math inline">\(p_\sigma\)</span> is equivalent to knowing the optimal MMSE denoiser.</p>
+<ol start="3" type="a">
+<li>Minimum achievable loss (irreducible variance)</li>
+</ol>
+<p>Expand the square in <span class="math inline">\(J(f^*) = \mathbb{E}\!\left[\left(f^*(X) + Z/\sigma\right)^2\right]\)</span>:</p>
+<p><span class="math display">\[
+J(f^*) = \mathbb{E}\!\left[f^*(X)^2\right] + \frac{2}{\sigma}\mathbb{E}\!\left[f^*(X)Z\right] + \frac{\mathbb{E}[Z^2]}{\sigma^2}.
+\]</span></p>
+<p>Evaluate each term separately:</p>
+<ol type="1">
+<li><span class="math inline">\(\mathbb{E}\!\left[f^*(X)^2\right] = \dfrac{\mathbb{E}[(X - \mu)^2]}{(s^2 + \sigma^2)^2} = \dfrac{1}{s^2 + \sigma^2}\)</span>.</li>
+<li><span class="math inline">\(\mathbb{E}[(X - \mu)Z] = \mathbb{E}[(X_0 - \mu)Z] + \sigma\,\mathbb{E}[Z^2] = \sigma\)</span>, so <span class="math inline">\(\mathbb{E}\!\left[f^*(X)Z\right] = -\dfrac{\sigma}{s^2 + \sigma^2}\)</span>.</li>
+<li><span class="math inline">\(\mathbb{E}[Z^2] = 1\)</span>.</li>
+</ol>
+<p>Combining the three terms gives</p>
+<p><span class="math display">\[
+J(f^*) = \frac{1}{s^2 + \sigma^2} - \frac{2}{s^2 + \sigma^2} + \frac{1}{\sigma^2} = \frac{1}{\sigma^2} - \frac{1}{s^2 + \sigma^2} = \frac{s^2}{\sigma^2(s^2 + \sigma^2)} &gt; 0.
+\]</span></p>
+<p>The loss remains strictly positive because the target <span class="math inline">\(-Z/\sigma\)</span> is still random even after observing <span class="math inline">\(X\)</span>; the score is only its conditional average, and the remaining spread cannot be predicted. For <span class="math inline">\(s^2 = 1\)</span>:</p>
+<ul>
+<li><span class="math inline">\(\sigma = 0.1\)</span>: <span class="math inline">\(100 - 1/1.01 \approx 99.01\)</span></li>
+<li><span class="math inline">\(\sigma = 1\)</span>: <span class="math inline">\(1 - 0.5 = 0.5\)</span></li>
+<li><span class="math inline">\(\sigma = 10\)</span>: <span class="math inline">\(0.01 - 1/101 \approx 9.90 \times 10^{-5}\)</span></li>
+</ul>
+<ol start="4" type="a">
+<li>Noise-prediction weighting <span class="math inline">\(\lambda(\sigma) = \sigma^2\)</span></li>
+</ol>
+<p>Substituting <span class="math inline">\(\tilde{\epsilon}(x) = -\sigma f(x)\)</span>:</p>
+<p><span class="math display">\[
+\sigma^2\left(f(X) + \frac{Z}{\sigma}\right)^2 = \left(\sigma f(X) + Z\right)^2 = \left(-\tilde{\epsilon}(X) + Z\right)^2 = \left(\tilde{\epsilon}(X) - Z\right)^2.
+\]</span></p>
+<p>Taking expectations yields <span class="math inline">\(\sigma^2 J(f) = \mathbb{E}\!\left[(\tilde{\epsilon}(X) - Z)^2\right]\)</span>—the weighted loss trains the network to predict the added noise <span class="math inline">\(Z\)</span>, just as in DDPM. Using part (c), <span class="math inline">\(\sigma^2 J(f^*) = \frac{s^2}{s^2 + \sigma^2}\)</span>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Noise Level <span class="math inline">\(\sigma\)</span></th>
+<th style="text-align: center;">Unweighted Min Loss <span class="math inline">\(J(f^*)\)</span></th>
+<th style="text-align: center;">Weighted Min Loss <span class="math inline">\(\sigma^2 J(f^*)\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(0.1\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(99.01\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.9901\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(1\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.5\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.5\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(10\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(9.90 \times 10^{-5}\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.0099\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Without weighting, the minimum loss spans six orders of magnitude (from <span class="math inline">\(\approx 99\)</span> down to <span class="math inline">\(\approx 10^{-4}\)</span>), so small-<span class="math inline">\(\sigma\)</span> levels would completely dominate an unweighted sum across noise levels. Multiplying by <span class="math inline">\(\sigma^2\)</span> keeps the minimum loss <span class="math inline">\(\frac{s^2}{s^2 + \sigma^2}\)</span> inside <span class="math inline">\((0, 1)\)</span> for every <span class="math inline">\(\sigma\)</span>—and even the trivial predictor <span class="math inline">\(\tilde{\epsilon} = 0\)</span> has loss <span class="math inline">\(\mathbb{E}[Z^2] = 1\)</span>—putting all noise levels on a comparable scale.</p>
+<hr>
+</section>
+<section id="the-ancestral-sampler-derivation-and-a-test" class="level5">
+<h5 data-anchor-id="the-ancestral-sampler-derivation-and-a-test"><strong>8. The Ancestral Sampler: Derivation and a Test</strong></h5>
+<ol type="a">
+<li>Marginal distribution of the forward chain</li>
+</ol>
+<p>Unrolling the recursion gives <span class="math inline">\(x_\ell = x_0 + \sqrt{\Delta_1}\,z_1 + \dots + \sqrt{\Delta_\ell}\,z_\ell\)</span>. Conditioned on <span class="math inline">\(x_0\)</span>, this is <span class="math inline">\(x_0\)</span> plus a sum of independent Gaussian vectors, so it is Gaussian with mean <span class="math inline">\(x_0\)</span> and covariance</p>
+<p><span class="math display">\[
+(\Delta_1 + \dots + \Delta_\ell)I
+= \Big[(\sigma_1^2 - \sigma_0^2) + (\sigma_2^2 - \sigma_1^2) + \dots + (\sigma_\ell^2 - \sigma_{\ell-1}^2)\Big]I
+= \sigma_\ell^2 I,
+\]</span></p>
+<p>because the sum telescopes and <span class="math inline">\(\sigma_0 = 0\)</span>. Thus <span class="math inline">\(x_\ell \mid x_0 \sim \mathcal{N}(x_0, \sigma_\ell^2 I)\)</span>, identical in distribution to <span class="math inline">\(x_0 + \sigma_\ell z\)</span>, so <span class="math inline">\(x_\ell\)</span> has marginal density <span class="math inline">\(p_{\sigma_\ell}\)</span>.</p>
+<ol start="2" type="a">
+<li>Deriving the approximate reverse step by completing the square</li>
+</ol>
+<p>Take logarithms of Bayes’ formula and substitute the first-order Taylor expansion. All terms independent of <span class="math inline">\(x_{\ell-1}\)</span> (including <span class="math inline">\(\log p_{\sigma_{\ell-1}}(x_\ell)\)</span>) are absorbed into a constant. Setting <span class="math inline">\(u = x_{\ell-1} - x_\ell\)</span>:</p>
+<p><span class="math display">\[
+\log p(x_{\ell-1} \mid x_\ell) \approx \text{const} + s^T u - \frac{\|u\|^2}{2\Delta_\ell}.
+\]</span></p>
+<p>Complete the square in <span class="math inline">\(u\)</span>:</p>
+<p><span class="math display">\[
+s^T u - \frac{\|u\|^2}{2\Delta_\ell}
+= -\frac{1}{2\Delta_\ell}\left(\|u\|^2 - 2\Delta_\ell\,s^T u\right)
+= -\frac{1}{2\Delta_\ell}\|u - \Delta_\ell s\|^2 + \frac{\Delta_\ell}{2}\|s\|^2.
+\]</span></p>
+<p>Because <span class="math inline">\(\frac{\Delta_\ell}{2}\|s\|^2\)</span> does not depend on <span class="math inline">\(u\)</span>, we obtain <span class="math inline">\(u \approx \mathcal{N}(\Delta_\ell s,\, \Delta_\ell I)\)</span>, and hence <span class="math inline">\(x_{\ell-1} = x_\ell + u \approx \mathcal{N}(x_\ell + \Delta_\ell s,\, \Delta_\ell I)\)</span>. This produces the ancestral sampling update:</p>
+<p><span class="math display">\[
+x_{\ell-1} = x_\ell + (\sigma_\ell^2 - \sigma_{\ell-1}^2)\,s_\theta(x_\ell, \sigma_\ell) + \sqrt{\sigma_\ell^2 - \sigma_{\ell-1}^2}\,z, \qquad z \sim \mathcal{N}(0, I).
+\]</span></p>
+<ol start="3" type="a">
+<li>1D Gaussian variance test and discretization error scaling</li>
+</ol>
+<p>Set <span class="math inline">\(b = \tau^2 + \sigma_\ell^2\)</span> and <span class="math inline">\(a = \tau^2 + \sigma_{\ell-1}^2\)</span>, so that <span class="math inline">\(a = b - \Delta_\ell\)</span>. Plugging the exact score <span class="math inline">\(-x_\ell / b\)</span> into the step gives</p>
+<p><span class="math display">\[
+x_{\ell-1} = x_\ell - \frac{\Delta_\ell}{b}x_\ell + \sqrt{\Delta_\ell}\,z = \frac{a}{b}x_\ell + \sqrt{\Delta_\ell}\,z.
+\]</span></p>
+<p>Because <span class="math inline">\(x_\ell \sim \mathcal{N}(0, b)\)</span> is independent of <span class="math inline">\(z \sim \mathcal{N}(0, 1)\)</span>, <span class="math inline">\(x_{\ell-1}\)</span> is Gaussian with mean <span class="math inline">\(0\)</span> and variance</p>
+<p><span class="math display">\[
+v = \frac{a^2}{b^2}\,b + \Delta_\ell = \frac{a^2}{b} + (b - a).
+\]</span></p>
+<p>Subtracting the exact target variance <span class="math inline">\(a\)</span>:</p>
+<p><span class="math display">\[
+v - a = \frac{a^2 - 2ab + b^2}{b} = \frac{(b - a)^2}{b} = \frac{\Delta_\ell^2}{b},
+\]</span></p>
+<p>which gives <span class="math inline">\(v = (\tau^2 + \sigma_{\ell-1}^2) + \dfrac{\Delta_\ell^2}{\tau^2 + \sigma_\ell^2}\)</span>.</p>
+<p>Evaluating for <span class="math inline">\(\tau^2 = 1\)</span> and <span class="math inline">\(\sigma_\ell^2 = 1\)</span> (so <span class="math inline">\(b = 2\)</span>):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Target <span class="math inline">\(\sigma_{\ell-1}^2\)</span></th>
+<th style="text-align: center;">Step Size <span class="math inline">\(\Delta_\ell\)</span></th>
+<th style="text-align: center;">True Variance <span class="math inline">\(a\)</span></th>
+<th style="text-align: center;">Sampler Variance <span class="math inline">\(v\)</span></th>
+<th style="text-align: center;">Variance Error <span class="math inline">\(v - a\)</span></th>
+<th style="text-align: center;">Relative Error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(0.64\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.36\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.64\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.7048\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.0648\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(\approx 4.0\%\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(0.81\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.19\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.81\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.82805\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.01805\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(\approx 1.0\%\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The error ratio is <span class="math inline">\(0.0648 / 0.01805 \approx 3.59 = (0.36 / 0.19)^2\)</span>: roughly halving <span class="math inline">\(\Delta_\ell\)</span> shrinks the single-step error by roughly a factor of <span class="math inline">\(4\)</span>, because the error scales as <span class="math inline">\(\Delta_\ell^2\)</span>. This is the cost of the local approximations in part (b). Over <span class="math inline">\(K\)</span> equal steps, the per-step error is <span class="math inline">\(O(1/K^2)\)</span> and the cumulative error is <span class="math inline">\(O(1/K)\)</span>, vanishing as the step size shrinks.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Remark: Exact Gaussian Reverse Conditional
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In this 1D Gaussian setting, the exact reverse conditional is <span class="math inline">\(p(x_{\ell-1} \mid x_\ell) = \mathcal{N}\!\left(\frac{a}{b}x_\ell,\, \frac{a}{b}\Delta_\ell\right)\)</span>. The ancestral sampler gets the mean exactly right, but injects variance <span class="math inline">\(\Delta_\ell\)</span> instead of the slightly smaller <span class="math inline">\(\frac{a}{b}\Delta_\ell\)</span> (which would yield the exact variance <span class="math inline">\(\frac{a^2}{b} + \frac{a}{b}\Delta_\ell = a\)</span>).</p>
+</div>
+</div>
+</section>
+</section>
+<section id="a-small-proof-of-concept-example-and-visualization" class="level2">
+<h2 data-anchor-id="a-small-proof-of-concept-example-and-visualization">3. A Small Proof of Concept Example and Visualization</h2>
+</section>
+<section id="scaling-up-and-solving-a-real-world-problem" class="level2">
+<h2 data-anchor-id="scaling-up-and-solving-a-real-world-problem">4. Scaling up and solving a real world problem</h2>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/dgibb\.github\.io");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

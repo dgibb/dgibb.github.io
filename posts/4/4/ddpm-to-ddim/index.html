@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-10">
+<meta name="description" content="Why standard DDPM needs 1,000 noisy steps, how non-Markovian forward processes remove the bottleneck, and a 2D Swiss Roll implementation.">
+
+<title>From DDPM to DDIM: Making Diffusion Deterministic and Fast – David Gibb</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../../../">
+<script src="../../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<link href="../../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../../site_libs/bootstrap/bootstrap-0e83d2cc1722855b99394295c2c682ff.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../../site_libs/bootstrap/bootstrap-dark-01ba34bfe875246e41e6c47f9a10286f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../../site_libs/bootstrap/bootstrap-0e83d2cc1722855b99394295c2c682ff.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../../../styles.css">
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../../../index.html">
+    <span class="navbar-title">David Gibb</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../projects.html"> 
+<span class="menu-text">Projects</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../blog.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../roadmap.html"> 
+<span class="menu-text">Conceptual Roadmap</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../resume.html"> 
+<span class="menu-text">Resume</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/dgibb"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://linkedin.com/in/david-gibb-a04816b6"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">From DDPM to DDIM: Making Diffusion Deterministic and Fast</h1>
+                  <div>
+        <div class="description">
+          Why standard DDPM needs 1,000 noisy steps, how non-Markovian forward processes remove the bottleneck, and a 2D Swiss Roll implementation.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">Generative Modeling</div>
+                <div class="quarto-category">Diffusion</div>
+                <div class="quarto-category">Theory</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">December 10, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+
+<section id="intuition" class="level2">
+<h2 data-anchor-id="intuition">1. Intuition</h2>
+<p>Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.</p>
+<p><strong>DDIM</strong> (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution <span class="math inline">\(q(x_t \mid x_0)\)</span>, not on how you walked from <span class="math inline">\(x_0\)</span> to <span class="math inline">\(x_t\)</span>. By swapping in a non-Markovian reverse process with zero injected noise (<span class="math inline">\(\sigma_t = 0\)</span>), you can reuse the <em>exact same trained DDPM weights</em> and jump straight across 20–50 steps deterministically.</p>
+</section>
+<section id="deriving-the-math-behind-the-intuition" class="level2">
+<h2 data-anchor-id="deriving-the-math-behind-the-intuition">2. Deriving the Math Behind The Intuition</h2>
+<section id="ddim-a-non-markovian-forward-process-with-ddpm-marginals" class="level5">
+<h5 data-anchor-id="ddim-a-non-markovian-forward-process-with-ddpm-marginals"><strong>1. DDIM: A Non-Markovian Forward Process with DDPM Marginals</strong></h5>
+<p><strong>(a) Marginal distribution of <span class="math inline">\(x_{t-1}\)</span> given <span class="math inline">\(x_0\)</span></strong></p>
+<p>Hold <span class="math inline">\(x_0\)</span> fixed and apply the linear-Gaussian marginal identity with <span class="math inline">\(X = x_t\)</span> and <span class="math inline">\(Y = x_{t-1}\)</span>. The inputs are</p>
+<p><span class="math display">\[
+\mu_X = \sqrt{\alpha_t}\,x_0, \qquad \Sigma_X = (1 - \alpha_t)I, \qquad A = A_t I, \qquad b = B_t x_0, \qquad \Sigma_{Y \mid X} = \sigma_t^2 I.
+\]</span></p>
+<p>Applying the identity gives</p>
+<p><span class="math display">\[
+x_{t-1} \mid x_0 \sim \mathcal{N}\!\left((A_t\sqrt{\alpha_t} + B_t)\,x_0,\; \big(A_t^2(1 - \alpha_t) + \sigma_t^2\big)I\right).
+\]</span></p>
+<p><strong>(b) Matching the DDPM marginal at step <span class="math inline">\(t - 1\)</span></strong></p>
+<p>We need the mean and covariance from part (a) to match <span class="math inline">\(\mathcal{N}\!\left(\sqrt{\alpha_{t-1}}\,x_0,\; (1 - \alpha_{t-1})I\right)\)</span>.</p>
+<ul>
+<li><p><strong>Covariance:</strong> Setting <span class="math inline">\(A_t^2(1 - \alpha_t) + \sigma_t^2 = 1 - \alpha_{t-1}\)</span> gives</p>
+<p><span class="math display">\[
+A_t^2 = \frac{1 - \alpha_{t-1} - \sigma_t^2}{1 - \alpha_t}.
+\]</span></p>
+<p>Because the left-hand side is a square and <span class="math inline">\(1 - \alpha_t &gt; 0\)</span>, this requires <span class="math inline">\(\sigma_t^2 \le 1 - \alpha_{t-1}\)</span>. Taking the nonnegative root (<span class="math inline">\(A_t \ge 0\)</span>) yields</p>
+<p><span class="math display">\[
+A_t = \sqrt{\frac{1 - \alpha_{t-1} - \sigma_t^2}{1 - \alpha_t}}.
+\]</span></p></li>
+<li><p><strong>Mean:</strong> Matching <span class="math inline">\((A_t\sqrt{\alpha_t} + B_t)\,x_0 = \sqrt{\alpha_{t-1}}\,x_0\)</span> for all <span class="math inline">\(x_0\)</span> gives</p>
+<p><span class="math display">\[
+B_t = \sqrt{\alpha_{t-1}} - \sqrt{\alpha_t}\,A_t.
+\]</span></p></li>
+<li><p><strong>Standard DDIM form:</strong> Substituting <span class="math inline">\(B_t\)</span> and then <span class="math inline">\(A_t\)</span> into the conditional mean:</p>
+<p><span class="math display">\[
+\begin{aligned}
+A_t x_t + B_t x_0
+&amp;= A_t x_t + \sqrt{\alpha_{t-1}}\,x_0 - \sqrt{\alpha_t}\,A_t x_0 \\
+&amp;= \sqrt{\alpha_{t-1}}\,x_0 + A_t\left(x_t - \sqrt{\alpha_t}\,x_0\right) \\
+&amp;= \sqrt{\alpha_{t-1}}\,x_0 + \sqrt{1 - \alpha_{t-1} - \sigma_t^2}\,\frac{x_t - \sqrt{\alpha_t}\,x_0}{\sqrt{1 - \alpha_t}}.
+\end{aligned}
+\]</span></p></li>
+</ul>
+<p><strong>(c) Why every <span class="math inline">\(x_t\)</span> retains the DDPM marginal</strong></p>
+<p>Proceed by backward induction from <span class="math inline">\(t = T\)</span>. At <span class="math inline">\(t = T\)</span>, the marginal <span class="math inline">\(q_\sigma(x_T \mid x_0)\)</span> is the DDPM marginal by definition. If <span class="math inline">\(x_t \mid x_0 \sim \mathcal{N}\!\left(\sqrt{\alpha_t}\,x_0,\, (1 - \alpha_t)I\right)\)</span>, then generating <span class="math inline">\(x_{t-1}\)</span> via <span class="math inline">\(q_\sigma(x_{t-1} \mid x_t, x_0)\)</span> with the <span class="math inline">\(A_t\)</span> and <span class="math inline">\(B_t\)</span> from part (b) guarantees <span class="math inline">\(x_{t-1} \mid x_0 \sim \mathcal{N}\!\left(\sqrt{\alpha_{t-1}}\,x_0,\, (1 - \alpha_{t-1})I\right)\)</span>. Thus the DDPM marginal holds for all <span class="math inline">\(t = T, T - 1, \dots, 1\)</span>, which is why the DDPM training objective—depending only on <span class="math inline">\(q(x_t \mid x_0)\)</span>—can be reused unchanged for DDIM.</p>
+<p><strong>(d) Numerical extremes (<span class="math inline">\(\alpha_{t-1} = 0.64\)</span>, <span class="math inline">\(\alpha_t = 0.36\)</span>)</strong></p>
+<p>Here <span class="math inline">\(\sqrt{\alpha_{t-1}} = 0.8\)</span>, <span class="math inline">\(\sqrt{1 - \alpha_{t-1}} = 0.6\)</span>, <span class="math inline">\(\sqrt{\alpha_t} = 0.6\)</span>, and <span class="math inline">\(\sqrt{1 - \alpha_t} = 0.8\)</span>.</p>
+<ul>
+<li><p><strong>Deterministic extreme (<span class="math inline">\(\sigma_t = 0\)</span>):</strong></p>
+<p><span class="math display">\[
+A_t = \sqrt{\frac{0.36}{0.64}} = 0.75, \qquad B_t = 0.8 - 0.6 \times 0.75 = 0.35.
+\]</span></p>
+<p>This gives <span class="math inline">\(x_{t-1} = 0.75\,x_t + 0.35\,x_0\)</span> with zero added noise: <span class="math inline">\(x_{t-1}\)</span> is a deterministic function of <span class="math inline">\(x_t\)</span> and <span class="math inline">\(x_0\)</span>. <em>(Variance check: <span class="math inline">\(A_t^2(1 - \alpha_t) = 0.5625 \times 0.64 = 0.36 = 1 - \alpha_{t-1}\)</span>.)</em></p></li>
+<li><p><strong>Maximum-noise extreme (<span class="math inline">\(\sigma_t^2 = 1 - \alpha_{t-1} = 0.36\)</span>):</strong></p>
+<p><span class="math display">\[
+A_t = \sqrt{\frac{0.36 - 0.36}{0.64}} = 0, \qquad B_t = 0.8 - 0 = 0.8.
+\]</span></p>
+<p>This gives <span class="math inline">\(x_{t-1} = 0.8\,x_0 + 0.6\,z'\)</span> with fresh noise <span class="math inline">\(z' \sim \mathcal{N}(0, I)\)</span>. Here <span class="math inline">\(x_{t-1}\)</span> does not depend on <span class="math inline">\(x_t\)</span> at all—it is an independent draw from <span class="math inline">\(q(x_{t-1} \mid x_0)\)</span>.</p></li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Remark: Recovering the DDPM Posterior
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Varying <span class="math inline">\(\sigma_t\)</span> interpolates between these two extremes. Choosing <span class="math inline">\(\sigma_t^2 = \tilde{\beta}_t\)</span>, where <span class="math inline">\(\beta_t = 1 - \alpha_t/\alpha_{t-1} = 0.4375\)</span> and <span class="math inline">\(\tilde{\beta}_t = \frac{0.36}{0.64} \times 0.4375 = 0.24609375\)</span>, produces <span class="math inline">\(A_t = 0.421875\)</span> and <span class="math inline">\(B_t = 0.546875\)</span>. These match the exact DDPM posterior coefficients <span class="math inline">\(\sqrt{1 - \beta_t}\,\frac{1 - \alpha_{t-1}}{1 - \alpha_t}\)</span> and <span class="math inline">\(\frac{\sqrt{\alpha_{t-1}}\,\beta_t}{1 - \alpha_t}\)</span> of <span class="math inline">\(q(x_{t-1} \mid x_t, x_0)\)</span>, confirming that DDPM is one member of the DDIM family.</p>
+</div>
+</div>
+<hr>
+</section>
+<section id="the-ddim-sampler-and-its-link-to-ddpm" class="level5">
+<h5 data-anchor-id="the-ddim-sampler-and-its-link-to-ddpm"><strong>2. The DDIM Sampler and Its Link to DDPM</strong></h5>
+<p><strong>(a) Simplified sampler form and noise variance</strong></p>
+<p>From the definition <span class="math inline">\(\hat{x}_0 = \frac{x_t - \sqrt{1 - \alpha_t}\,\epsilon_\theta}{\sqrt{\alpha_t}}\)</span>, we have <span class="math inline">\(\sqrt{\alpha_t}\,\hat{x}_0 = x_t - \sqrt{1 - \alpha_t}\,\epsilon_\theta\)</span>, so</p>
+<p><span class="math display">\[
+\frac{x_t - \sqrt{\alpha_t}\,\hat{x}_0}{\sqrt{1 - \alpha_t}} = \epsilon_\theta.
+\]</span></p>
+<p>Substituting this into the DDIM update yields</p>
+<p><span class="math display">\[
+x_{t-1} = \sqrt{\alpha_{t-1}}\,\hat{x}_0 + \sqrt{1 - \alpha_{t-1} - \sigma_t^2}\,\epsilon_\theta + \sigma_t z.
+\]</span></p>
+<ul>
+<li><p><strong>Role of each term:</strong> The first term is the predicted clean sample <span class="math inline">\(\hat{x}_0\)</span>, scaled to the signal level <span class="math inline">\(\sqrt{\alpha_{t-1}}\)</span> of step <span class="math inline">\(t - 1\)</span>. The second term points back along the <em>predicted</em> noise direction <span class="math inline">\(\epsilon_\theta\)</span>. The third term injects <em>fresh</em> random noise <span class="math inline">\(z \sim \mathcal{N}(0, I)\)</span>.</p></li>
+<li><p><strong>Sum of squared noise coefficients:</strong></p>
+<p><span class="math display">\[
+\left(1 - \alpha_{t-1} - \sigma_t^2\right) + \sigma_t^2 = 1 - \alpha_{t-1},
+\]</span></p>
+<p>which equals the noise variance of <span class="math inline">\(q(x_{t-1} \mid x_0) = \mathcal{N}\!\left(\sqrt{\alpha_{t-1}}\,x_0,\, (1 - \alpha_{t-1})I\right)\)</span>.</p></li>
+<li><p><strong>Why this gives the exact variance in the forward construction:</strong> With the true <span class="math inline">\(x_0\)</span>, the middle term uses <span class="math inline">\(\epsilon = (x_t - \sqrt{\alpha_t}\,x_0)/\sqrt{1 - \alpha_t} \sim \mathcal{N}(0, I)\)</span>, which is independent of <span class="math inline">\(z\)</span>. Therefore, the combined noise <span class="math inline">\(\sqrt{1 - \alpha_{t-1} - \sigma_t^2}\,\epsilon + \sigma_t z\)</span> is Gaussian with covariance <span class="math inline">\(\big[(1 - \alpha_{t-1} - \sigma_t^2) + \sigma_t^2\big]I = (1 - \alpha_{t-1})I\)</span>. The parameter <span class="math inline">\(\sigma_t\)</span> controls how this total noise budget is split between existing noise from <span class="math inline">\(x_t\)</span> and newly sampled noise. <em>(During reverse sampling, <span class="math inline">\(\epsilon_\theta\)</span> is only an estimate computed from <span class="math inline">\(x_t\)</span>, so this coefficient identity alone does not guarantee the output achieves the same variance—as shown in Section 3.)</em></p></li>
+</ul>
+<p><strong>(b) Rewriting in terms of <span class="math inline">\(x_t\)</span> and <span class="math inline">\(\epsilon_\theta\)</span></strong></p>
+<p>Using <span class="math inline">\(\sqrt{\alpha_{t-1}/\alpha_t} = 1/\sqrt{1 - \beta_t}\)</span>,</p>
+<p><span class="math display">\[
+\sqrt{\alpha_{t-1}}\,\hat{x}_0
+= \sqrt{\frac{\alpha_{t-1}}{\alpha_t}}\left(x_t - \sqrt{1 - \alpha_t}\,\epsilon_\theta\right)
+= \frac{1}{\sqrt{1 - \beta_t}}\,x_t - \frac{\sqrt{1 - \alpha_t}}{\sqrt{1 - \beta_t}}\,\epsilon_\theta.
+\]</span></p>
+<p>Adding the remaining two terms from part (a) gives</p>
+<p><span class="math display">\[
+x_{t-1} = \frac{1}{\sqrt{1 - \beta_t}}\,x_t + c_t\,\epsilon_\theta + \sigma_t z,
+\qquad
+c_t = \sqrt{1 - \alpha_{t-1} - \sigma_t^2} - \frac{\sqrt{1 - \alpha_t}}{\sqrt{1 - \beta_t}}.
+\]</span></p>
+<p><strong>(c) Recovering the DDPM sampler at <span class="math inline">\(\sigma_t^2 = \tilde{\beta}_t\)</span></strong></p>
+<ul>
+<li><p><strong>Algebraic identity:</strong> Since <span class="math inline">\(\alpha_t = (1 - \beta_t)\alpha_{t-1}\)</span>,</p>
+<p><span class="math display">\[
+(1 - \alpha_t) - \beta_t = (1 - \beta_t) - (1 - \beta_t)\alpha_{t-1} = (1 - \beta_t)(1 - \alpha_{t-1}).
+\]</span></p></li>
+<li><p><strong>Simplifying the square root:</strong> Factoring out <span class="math inline">\(1 - \alpha_{t-1}\)</span> and applying the identity:</p>
+<p><span class="math display">\[
+1 - \alpha_{t-1} - \tilde{\beta}_t
+= (1 - \alpha_{t-1})\left(1 - \frac{\beta_t}{1 - \alpha_t}\right)
+= (1 - \alpha_{t-1})\,\frac{(1 - \alpha_t) - \beta_t}{1 - \alpha_t}
+= \frac{(1 - \beta_t)(1 - \alpha_{t-1})^2}{1 - \alpha_t}.
+\]</span></p>
+<p>Since <span class="math inline">\(1 - \alpha_{t-1} &gt; 0\)</span>, taking the square root gives</p>
+<p><span class="math display">\[
+\sqrt{1 - \alpha_{t-1} - \tilde{\beta}_t} = \frac{\sqrt{1 - \beta_t}\,(1 - \alpha_{t-1})}{\sqrt{1 - \alpha_t}}.
+\]</span></p></li>
+<li><p><strong>Simplifying <span class="math inline">\(c_t\)</span>:</strong> Combining both terms over the common denominator <span class="math inline">\(\sqrt{1 - \beta_t}\sqrt{1 - \alpha_t}\)</span> and applying the identity in the numerator:</p>
+<p><span class="math display">\[
+c_t = \frac{(1 - \beta_t)(1 - \alpha_{t-1}) - (1 - \alpha_t)}{\sqrt{1 - \beta_t}\sqrt{1 - \alpha_t}}
+    = \frac{-\beta_t}{\sqrt{1 - \beta_t}\sqrt{1 - \alpha_t}}.
+\]</span></p></li>
+</ul>
+<p>Plugging <span class="math inline">\(c_t\)</span> back into part (b) yields the exact DDPM sampling step:</p>
+<p><span class="math display">\[
+x_{t-1} = \frac{1}{\sqrt{1 - \beta_t}}\left(x_t - \frac{\beta_t}{\sqrt{1 - \alpha_t}}\,\epsilon_\theta\right) + \sigma_t z.
+\]</span></p>
+<p><strong>(d) 1D numerical comparison (<span class="math inline">\(\alpha_{t-1} = 0.64\)</span>, <span class="math inline">\(\alpha_t = 0.36\)</span>, <span class="math inline">\(x_t = 1\)</span>, <span class="math inline">\(\epsilon_\theta = 0.5\)</span>)</strong></p>
+<p>Here <span class="math inline">\(\sqrt{\alpha_t} = 0.6\)</span>, <span class="math inline">\(\sqrt{1 - \alpha_t} = 0.8\)</span>, <span class="math inline">\(\sqrt{\alpha_{t-1}} = 0.8\)</span>, and <span class="math inline">\(\sqrt{1 - \alpha_{t-1}} = 0.6\)</span>.</p>
+<ul>
+<li><p><strong>Deterministic DDIM (<span class="math inline">\(\sigma_t = 0\)</span>):</strong></p>
+<p><span class="math display">\[
+\hat{x}_0 = \frac{1 - 0.8 \times 0.5}{0.6} = \frac{0.6}{0.6} = 1,
+\qquad
+x_{t-1} = 0.8 \times 1 + 0.6 \times 0.5 = 1.1.
+\]</span></p></li>
+<li><p><strong>DDPM (<span class="math inline">\(\sigma_t^2 = \tilde{\beta}_t\)</span>):</strong> We have <span class="math inline">\(\beta_t = 1 - \alpha_t/\alpha_{t-1} = 1 - 0.5625 = 0.4375\)</span>, so <span class="math inline">\(\sqrt{1 - \beta_t} = 0.75\)</span> and</p>
+<p><span class="math display">\[
+\tilde{\beta}_t = \frac{0.36}{0.64} \times 0.4375 = 0.24609375 \approx 0.2461.
+\]</span></p>
+<p>The DDPM step mean is</p>
+<p><span class="math display">\[
+\frac{1}{0.75}\left(1 - \frac{0.4375}{0.8} \times 0.5\right) = \frac{1 - 0.2734375}{0.75} = \frac{0.7265625}{0.75} = 0.96875,
+\]</span></p>
+<p>with standard deviation <span class="math inline">\(\sqrt{0.24609375} \approx 0.4961\)</span>. <em>(Cross-check via parts (b)–(c): <span class="math inline">\(c_t = -0.4375/(0.75 \times 0.8) \approx -0.72917\)</span>, and <span class="math inline">\(1/0.75 + (-0.72917)(0.5) = 0.96875\)</span>.)</em></p></li>
+</ul>
+<p>Given the exact same network prediction, deterministic DDIM always outputs <span class="math inline">\(1.1\)</span>, whereas DDPM samples from a Gaussian with mean <span class="math inline">\(0.96875\)</span> and standard deviation <span class="math inline">\(\approx 0.496\)</span>.</p>
+<hr>
+</section>
+<section id="skipping-steps-with-deterministic-ddim-measuring-variance-loss" class="level5">
+<h5 data-anchor-id="skipping-steps-with-deterministic-ddim-measuring-variance-loss"><strong>3. Skipping Steps with Deterministic DDIM: Measuring Variance Loss</strong></h5>
+<p><strong>(a) Exact marginal, optimal noise predictor, and optimal denoiser</strong></p>
+<p>Since <span class="math inline">\(x_t = \sqrt{\alpha_t}\,X_0 + \sqrt{1 - \alpha_t}\,\epsilon\)</span> is a linear combination of independent standard Gaussians, <span class="math inline">\(x_t\)</span> is Gaussian with mean <span class="math inline">\(0\)</span> and variance <span class="math inline">\(\alpha_t \cdot 1 + (1 - \alpha_t) \cdot 1 = 1\)</span>. Thus <span class="math inline">\(x_t \sim \mathcal{N}(0, 1)\)</span> for every <span class="math inline">\(t\)</span>.</p>
+<ul>
+<li><p><strong>Best noise predictor:</strong> The pair <span class="math inline">\((x_t, \epsilon)\)</span> is jointly Gaussian with zero means, <span class="math inline">\(\operatorname{Var}(x_t) = 1\)</span>, and <span class="math inline">\(\operatorname{Cov}(x_t, \epsilon) = \sqrt{1 - \alpha_t}\,\operatorname{Var}(\epsilon) = \sqrt{1 - \alpha_t}\)</span>. Hence</p>
+<p><span class="math display">\[
+\epsilon^*(x_t, t) = \mathbb{E}[\epsilon \mid x_t] = \frac{\sqrt{1 - \alpha_t}}{1}\,x_t = \sqrt{1 - \alpha_t}\,x_t.
+\]</span></p></li>
+<li><p><strong>Predicted data point:</strong></p>
+<p><span class="math display">\[
+\hat{x}_0 = \frac{x_t - \sqrt{1 - \alpha_t}\cdot\sqrt{1 - \alpha_t}\,x_t}{\sqrt{\alpha_t}} = \frac{\alpha_t x_t}{\sqrt{\alpha_t}} = \sqrt{\alpha_t}\,x_t.
+\]</span></p></li>
+<li><p><strong>Conditional-mean check:</strong> <span class="math inline">\(\operatorname{Cov}(x_t, X_0) = \sqrt{\alpha_t}\,\operatorname{Var}(X_0) = \sqrt{\alpha_t}\)</span>, so <span class="math inline">\(\mathbb{E}[X_0 \mid x_t] = \sqrt{\alpha_t}\,x_t = \hat{x}_0\)</span>. The predicted data point is exactly the posterior mean given <span class="math inline">\(x_t\)</span>.</p></li>
+</ul>
+<p><strong>(b) Per-jump shrinkage factor</strong></p>
+<p>Substituting part (a) into the deterministic DDIM jump from <span class="math inline">\(t\)</span> to <span class="math inline">\(t'\)</span>:</p>
+<p><span class="math display">\[
+x_{t'} = \sqrt{\alpha_{t'}}\sqrt{\alpha_t}\,x_t + \sqrt{1 - \alpha_{t'}}\sqrt{1 - \alpha_t}\,x_t = c\,x_t,
+\qquad
+c = \sqrt{\alpha_{t'}\alpha_t} + \sqrt{(1 - \alpha_{t'})(1 - \alpha_t)}.
+\]</span></p>
+<p>Writing <span class="math inline">\(\alpha = \cos^2\varphi\)</span> with <span class="math inline">\(\varphi \in [0, \pi/2]\)</span> gives <span class="math inline">\(\sqrt{\alpha} = \cos\varphi\)</span> and <span class="math inline">\(\sqrt{1 - \alpha} = \sin\varphi\)</span>, so</p>
+<p><span class="math display">\[
+c = \cos\varphi_{t'}\cos\varphi_t + \sin\varphi_{t'}\sin\varphi_t = \cos(\varphi_t - \varphi_{t'}).
+\]</span></p>
+<p>Because <span class="math inline">\(\alpha_t &lt; \alpha_{t'}\)</span>, we have <span class="math inline">\(\varphi_t &gt; \varphi_{t'}\)</span> and <span class="math inline">\(0 &lt; \varphi_t - \varphi_{t'} \le \pi/2\)</span>, which forces <span class="math inline">\(0 \le c &lt; 1\)</span>. Therefore <span class="math inline">\(\operatorname{Var}(x_{t'}) = c^2\operatorname{Var}(x_t) = c^2 &lt; 1\)</span> (<span class="math inline">\(c = 1\)</span> requires <span class="math inline">\(\alpha_t = \alpha_{t'}\)</span>, i.e., no jump). Every finite jump loses variance relative to the true unit variance.</p>
+<p><strong>(c) Output variance across different numbers of jumps (<span class="math inline">\(\alpha_T = 0.25 \to \alpha_0 = 1\)</span>)</strong></p>
+<p>Each jump scales its input by its own factor <span class="math inline">\(c\)</span>, so a chain of jumps scales <span class="math inline">\(x_T\)</span> by the product of the factors and scales the output variance (starting from <span class="math inline">\(\operatorname{Var}(x_T) = 1\)</span>) by the product of the <span class="math inline">\(c^2\)</span> values. Here <span class="math inline">\(\alpha_T = 0.25 \implies \cos\varphi_T = 0.5 \implies \varphi_T = \pi/3\)</span>, and <span class="math inline">\(\alpha_0 = 1 \implies \varphi_0 = 0\)</span>.</p>
+<ol type="1">
+<li><strong>One jump (<span class="math inline">\(T \to 0\)</span>):</strong> <span class="math inline">\(c = \cos(\pi/3) = 0.5\)</span> (directly, <span class="math inline">\(\sqrt{1 \times 0.25} + \sqrt{0 \times 0.75} = 0.5\)</span>). The output <span class="math inline">\(x_0 = 0.5\,x_T\)</span> has variance <strong><span class="math inline">\(0.2500\)</span></strong>.</li>
+<li><strong>Two jumps (<span class="math inline">\(T \to s \to 0\)</span> with <span class="math inline">\(\alpha_s = 0.75\)</span>):</strong> <span class="math inline">\(\cos\varphi_s = \sqrt{3}/2 \implies \varphi_s = \pi/6\)</span>. Each jump reduces the angle by <span class="math inline">\(\pi/6\)</span>, multiplying by <span class="math inline">\(\cos(\pi/6) = \sqrt{3}/2 \approx 0.8660\)</span> (directly, <span class="math inline">\(\sqrt{0.75 \times 0.25} + \sqrt{0.25 \times 0.75} = 2\sqrt{0.1875} \approx 0.8660\)</span>). The output is <span class="math inline">\(x_0 = \frac{3}{4}x_T\)</span>, with variance <span class="math inline">\((3/4)^2 =\)</span> <strong><span class="math inline">\(0.5625\)</span></strong>.</li>
+<li><strong><span class="math inline">\(N = 10\)</span> equally spaced jumps:</strong> Each jump reduces the angle by <span class="math inline">\(\pi/(3N)\)</span> and scales by <span class="math inline">\(\cos(\pi/(3N))\)</span>, so <span class="math inline">\(x_0 = \cos^N(\pi/(3N))\,x_T\)</span> with variance <span class="math inline">\(\cos^{2N}(\pi/(3N))\)</span>. For <span class="math inline">\(N = 10\)</span>, <span class="math inline">\(\cos^{20}(\pi/30) \approx\)</span> <strong><span class="math inline">\(0.8960\)</span></strong> <em>(for comparison, <span class="math inline">\(N = 100\)</span> gives <span class="math inline">\(\cos^{200}(\pi/300) \approx 0.9891\)</span>)</em>.</li>
+</ol>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Number of Jumps (<span class="math inline">\(N\)</span>)</th>
+<th style="text-align: center;">Scaling Factor on <span class="math inline">\(x_T\)</span></th>
+<th style="text-align: center;">Output Variance <span class="math inline">\(\operatorname{Var}(x_0)\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(1\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.5000\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.2500\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(2\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.7500\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.5625\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(10\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(\cos^{10}(\pi/30) \approx 0.9466\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.8960\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(100\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(\cos^{100}(\pi/300) \approx 0.9945\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.9891\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>As <span class="math inline">\(N \to \infty\)</span>, the variance converges to <span class="math inline">\(1\)</span>. Using <span class="math inline">\(\cos u \approx 1 - u^2/2\)</span> and <span class="math inline">\(\log(1 - u) \approx -u\)</span>,</p>
+<p><span class="math display">\[
+\log\cos^{2N}\!\left(\frac{\pi}{3N}\right)
+= 2N\log\cos\!\left(\frac{\pi}{3N}\right)
+\approx 2N\left(-\frac{1}{2}\cdot\frac{\pi^2}{9N^2}\right)
+= -\frac{\pi^2}{9N} \longrightarrow 0.
+\]</span></p>
+<p>Skipping steps works well, but only up to a point: 10 jumps preserve nearly 90% of the variance, whereas a single jump preserves only 25%.</p>
+<p><strong>(d) Intuitive explanation of variance collapse in one large jump</strong></p>
+<p>By part (a), <span class="math inline">\(\hat{x}_0 = \mathbb{E}[X_0 \mid x_t]\)</span> is the <em>average</em> of all clean data points consistent with <span class="math inline">\(x_t\)</span>. When <span class="math inline">\(x_t\)</span> is heavily corrupted, many different values of <span class="math inline">\(X_0\)</span> could have produced it, pulling their conditional average toward the data mean <span class="math inline">\(0\)</span>. A single jump directly to <span class="math inline">\(t = 0\)</span> outputs <span class="math inline">\(x_0 = \sqrt{\alpha_0}\,\hat{x}_0 = \hat{x}_0\)</span> (since <span class="math inline">\(\sqrt{1 - \alpha_0} = 0\)</span>), so every generated sample is an average bunched near <span class="math inline">\(0\)</span>—analogous to the blurry “average image” produced by one-step denoising from heavy noise. Taking many small jumps uses each prediction only to move a short step, allowing later predictions to condition on much cleaner inputs and preserving the true spread.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Connection to the Probability-Flow ODE
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In the limit of infinitesimally small steps, deterministic DDIM converges to the <strong>probability-flow ODE</strong>. Here <span class="math inline">\(p_t = \mathcal{N}(0, 1)\)</span> for every <span class="math inline">\(t\)</span>, so the score is <span class="math inline">\(-x\)</span> and the ODE drift <span class="math inline">\(-\frac{1}{2}\beta x - \frac{1}{2}\beta(-x) = 0\)</span>: the exact deterministic flow leaves <span class="math inline">\(x\)</span> unchanged, matching <span class="math inline">\(c^N \to 1\)</span>.</p>
+</div>
+</div>
+<hr>
+</section>
+<section id="score-of-a-gaussian-and-score-matching-for-a-gaussian-model" class="level5">
+<h5 data-anchor-id="score-of-a-gaussian-and-score-matching-for-a-gaussian-model"><strong>4. Score of a Gaussian and Score Matching for a Gaussian Model</strong></h5>
+<p><strong>(a) Score of <span class="math inline">\(\mathcal{N}(\mu, \Sigma)\)</span> and 2D anisotropic example</strong></p>
+<p>Let <span class="math inline">\(u = x - \mu\)</span>. Because <span class="math inline">\(\nabla_x = \nabla_u\)</span> and <span class="math inline">\(\Sigma^{-1}\)</span> is symmetric,</p>
+<p><span class="math display">\[
+s_p(x) = \nabla_x\!\left(\text{const} - \frac{1}{2}u^T \Sigma^{-1} u\right) = -\Sigma^{-1} u = -\Sigma^{-1}(x - \mu).
+\]</span></p>
+<p>For <span class="math inline">\(d = 2\)</span>, <span class="math inline">\(\mu = 0\)</span>, <span class="math inline">\(\Sigma = \operatorname{diag}(4, 0.25)\)</span>, and <span class="math inline">\(x = (2, 0.5)\)</span>, we have <span class="math inline">\(\Sigma^{-1} = \operatorname{diag}(0.25, 4)\)</span> and <span class="math inline">\(x - \mu = (2, 0.5)\)</span>, giving</p>
+<p><span class="math display">\[
+s_p(x) = -(0.25 \times 2,\; 4 \times 0.5) = -(0.5,\; 2), \qquad -(x - \mu) = -(2,\; 0.5).
+\]</span></p>
+<p>While <span class="math inline">\(-(x - \mu)\)</span> points mostly along the first coordinate, the score points mostly along the <strong>second</strong> coordinate (its second component is <span class="math inline">\(4\times\)</span> larger than its first). The point <span class="math inline">\(x\)</span> sits exactly one standard deviation from the mean along both axes (<span class="math inline">\(2 = 1 \times 2\)</span> and <span class="math inline">\(0.5 = 1 \times 0.5\)</span>), but the density is much narrower along the second coordinate (variance <span class="math inline">\(0.25\)</span>). Consequently, <span class="math inline">\(\log p\)</span> drops off much more steeply along coordinate 2, so moving back toward the mean along that axis increases <span class="math inline">\(\log p\)</span> fastest. Dividing each coordinate by its variance captures this geometry.</p>
+<p><strong>(b) Minimizing the 1D score-matching loss</strong></p>
+<p>For <span class="math inline">\(s_\theta(x) = -a(x - b)\)</span> with <span class="math inline">\(a &gt; 0\)</span>, we have <span class="math inline">\(s_\theta(x)^2 = a^2(x - b)^2\)</span> and <span class="math inline">\(s_\theta'(x) = -a\)</span>, so</p>
+<p><span class="math display">\[
+L_{\text{SM}}(a, b) = \mathbb{E}\!\left[\frac{1}{2}a^2(X - b)^2 - a\right].
+\]</span></p>
+<p>Let <span class="math inline">\(m = \mathbb{E}[X]\)</span> and <span class="math inline">\(V = \operatorname{Var}(X)\)</span>. Using <span class="math inline">\(\mathbb{E}[(X - b)^2] = V + (m - b)^2\)</span>,</p>
+<p><span class="math display">\[
+L_{\text{SM}}(a, b) = \frac{1}{2}a^2\left(V + (m - b)^2\right) - a.
+\]</span></p>
+<p>For any <span class="math inline">\(a &gt; 0\)</span>, this is minimized over <span class="math inline">\(b\)</span> at <span class="math inline">\(b^* = m = \mathbb{E}[X]\)</span>. Substituting <span class="math inline">\(b = m\)</span> leaves <span class="math inline">\(L_{\text{SM}}(a, m) = \frac{1}{2}a^2 V - a\)</span>. Setting its derivative <span class="math inline">\(aV - 1 = 0\)</span> gives <span class="math inline">\(a^* = 1/V = 1/\operatorname{Var}(X)\)</span>, and since the second derivative is <span class="math inline">\(V &gt; 0\)</span>, this is the global minimum.</p>
+<p><strong>(c) Empirical fit on <span class="math inline">\(\{1, 2, 4, 5\}\)</span></strong></p>
+<p>Replacing expectations with empirical averages over the four points:</p>
+<p><span class="math display">\[
+m = \frac{1 + 2 + 4 + 5}{4} = 3, \qquad V = \frac{(1 - 3)^2 + (2 - 3)^2 + (4 - 3)^2 + (5 - 3)^2}{4} = \frac{4 + 1 + 1 + 4}{4} = 2.5.
+\]</span></p>
+<p>Thus <span class="math inline">\(b^* = 3\)</span> and <span class="math inline">\(a^* = 1/2.5 = 0.4\)</span>, which is the score of <span class="math inline">\(\mathcal{N}(3, 2.5)\)</span>—the Gaussian matching the empirical mean and variance of the data.</p>
+<ul>
+<li><strong>Why the data score wasn’t needed:</strong> By Hyvärinen’s identity, the cross-term involving the unknown data score <span class="math inline">\(s_{p_{\text{data}}}\)</span> is rewritten via integration by parts into <span class="math inline">\(s_\theta'\)</span>, pushing all dependence on <span class="math inline">\(s_{p_{\text{data}}}\)</span> into an additive constant independent of <span class="math inline">\(\theta\)</span>. The loss <span class="math inline">\(L_{\text{SM}}\)</span> depends only on <span class="math inline">\(s_\theta\)</span>, <span class="math inline">\(s_\theta'\)</span>, and data samples.</li>
+<li><strong>Why no normalizing constant was needed:</strong> The model is parameterized directly by its score, and normalizing constants vanish under <span class="math inline">\(\nabla_x \log\)</span>: for any <span class="math inline">\(c &gt; 0\)</span>, <span class="math inline">\(\nabla_x \log(c\,f(x)) = \nabla_x \log f(x)\)</span>.</li>
+</ul>
+</section>
+</section>
+<section id="a-small-proof-of-concept-example-and-visualization" class="level2">
+<h2 data-anchor-id="a-small-proof-of-concept-example-and-visualization">3. A Small Proof of Concept Example and Visualization</h2>
+</section>
+<section id="scaling-up-and-solving-a-real-world-problem" class="level2">
+<h2 data-anchor-id="scaling-up-and-solving-a-real-world-problem">4. Scaling up and solving a real world problem</h2>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/dgibb\.github\.io");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

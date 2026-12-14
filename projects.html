@@ -82,20 +82,42 @@ ul.task-list li input[type="checkbox"] {
 <script>
 
   window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-listing .list');
+    const listingTargetEl = window.document.querySelector('#listing-live-projects .list');
     if (!listingTargetEl) {
       // No listing discovered, do not attach.
       return; 
     }
 
     const options = {
-      valueNames: ['listing-image','listing-title','listing-description','listing-categories','listing-date',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
+      valueNames: ['listing-title','listing-author','listing-date','listing-image','listing-description','listing-categories',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
       
       searchColumns: ["listing-title","listing-author","listing-date","listing-image","listing-description","listing-categories"],
     };
 
     window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-listing'] = new List('listing-listing', options);
+    window['quarto-listings']['listing-live-projects'] = new List('listing-live-projects', options);
+
+    if (window['quarto-listing-loaded']) {
+      window['quarto-listing-loaded']();
+    }
+  });
+  
+
+  window.document.addEventListener("DOMContentLoaded", function (_event) {
+    const listingTargetEl = window.document.querySelector('#listing-coming-soon .list');
+    if (!listingTargetEl) {
+      // No listing discovered, do not attach.
+      return; 
+    }
+
+    const options = {
+      valueNames: ['listing-title','listing-description','listing-categories','listing-image',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
+      
+      searchColumns: ["listing-title","listing-description","listing-categories","listing-image"],
+    };
+
+    window['quarto-listings'] = window['quarto-listings'] || {};
+    window['quarto-listings']['listing-coming-soon'] = new List('listing-coming-soon', options);
 
     if (window['quarto-listing-loaded']) {
       window['quarto-listing-loaded']();
@@ -354,7 +376,7 @@ window.Quarto = {
 <span class="menu-text"></span></a>
   </li>  
   <li class="nav-item compact">
-    <a class="nav-link" href="https://linkedin.com/in/yourusername"> <i class="bi bi-linkedin" role="img">
+    <a class="nav-link" href="https://linkedin.com/in/david-gibb-a04816b6"> <i class="bi bi-linkedin" role="img">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
@@ -390,7 +412,7 @@ window.Quarto = {
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
         
-    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(4)</span></div><div class="category" data-category="QyUyQiUyQg==">C++ <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Q29taW5nJTIwU29vbg==">Coming Soon <span class="quarto-category-count">(1)</span></div><div class="category" data-category="RW11bGF0aW9u">Emulation <span class="quarto-category-count">(2)</span></div><div class="category" data-category="RmxvdyUyME1hdGNoaW5n">Flow Matching <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TW90aW9uJTIwUGxhbm5pbmc=">Motion Planning <span class="quarto-category-count">(1)</span></div><div class="category" data-category="T05OWA==">ONNX <span class="quarto-category-count">(1)</span></div><div class="category" data-category="UHlUb3JjaA==">PyTorch <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Um9ib3RpY3M=">Robotics <span class="quarto-category-count">(2)</span></div><div class="category" data-category="UnVzdA==">Rust <span class="quarto-category-count">(2)</span></div><div class="category" data-category="U2ltdWxhdGlvbg==">Simulation <span class="quarto-category-count">(1)</span></div><div class="category" data-category="U3lzdGVtcw==">Systems <span class="quarto-category-count">(1)</span></div><div class="category" data-category="V2ViQXNzZW1ibHk=">WebAssembly <span class="quarto-category-count">(1)</span></div></div></div>
+    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(4)</span></div><div class="category" data-category="QyUyQiUyQg==">C++ <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Q29taW5nJTIwU29vbg==">Coming Soon <span class="quarto-category-count">(1)</span></div><div class="category" data-category="RW11bGF0aW9u">Emulation <span class="quarto-category-count">(2)</span></div><div class="category" data-category="RmxvdyUyME1hdGNoaW5n">Flow Matching <span class="quarto-category-count">(1)</span></div><div class="category" data-category="SmF2YXNjcmlwdA==">Javascript <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TW90aW9uJTIwUGxhbm5pbmc=">Motion Planning <span class="quarto-category-count">(1)</span></div><div class="category" data-category="T05OWA==">ONNX <span class="quarto-category-count">(1)</span></div><div class="category" data-category="UHlUb3JjaA==">PyTorch <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Um9ib3RpY3M=">Robotics <span class="quarto-category-count">(2)</span></div><div class="category" data-category="UnVzdA==">Rust <span class="quarto-category-count">(1)</span></div><div class="category" data-category="U2ltdWxhdGlvbg==">Simulation <span class="quarto-category-count">(1)</span></div></div></div>
 <!-- main -->
 <main class="content quarto-banner-title-block column-page-left" id="quarto-document-content" tabindex="-1">
 
@@ -399,39 +421,35 @@ window.Quarto = {
 
 
 
-
-
-
-
-<div class="quarto-listing quarto-listing-container-grid" id="listing-listing">
-<div class="listing-actions-group">
-    <div class="input-group input-group-sm quarto-listing-filter">
-      <span class="input-group-text"><i class="bi bi-search"></i></span>
-      <input type="text" class="search form-control" placeholder="Filter">
-    </div>
-</div>
+<div id="listing-live-projects" class="quarto-listing quarto-listing-container-grid">
 <div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="Q29taW5nJTIwU29vbiUyQ0VtdWxhdGlvbiUyQ1J1c3Q=">
-<a href="" class="quarto-grid-link no-external-icon">
+<div class="g-col-1" data-index="0" data-categories="RW11bGF0aW9uJTJDSmF2YXNjcmlwdA==" data-listing-date-sort="1797051600000" data-listing-file-modified-sort="1797262003981" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="1" data-listing-word-count-sort="159">
+<a href="./projects/javascript-gameboy-emulator/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
-<img loading="lazy" src="images/default-thumb.svg" class="thumbnail-image card-img" style="height: 180px;">
+<img loading="lazy" src="./projects/javascript-gameboy-emulator/thumbnail.jpg" class="thumbnail-image card-img" style="height: 150px;">
 </p>
 <div class="card-body post-contents">
 <h5 class="no-anchor card-title listing-title">
-Game Boy (LR35902) Cycle-Accurate Emulator
+Browser compatible GameBoy Emulator
 </h5>
 <div class="listing-categories">
 
-<div class="listing-category" onclick="window.quartoListingCategory('Q29taW5nJTIwU29vbg=='); return false;">Coming Soon</div>
-
 <div class="listing-category" onclick="window.quartoListingCategory('RW11bGF0aW9u'); return false;">Emulation</div>
 
-<div class="listing-category" onclick="window.quartoListingCategory('UnVzdA=='); return false;">Rust</div>
+<div class="listing-category" onclick="window.quartoListingCategory('SmF2YXNjcmlwdA=='); return false;">Javascript</div>
 
 </div>
 <div class="card-text listing-description">
-<p>Coming soon — Rust + WebAssembly Game Boy emulator with scanline PPU rendering and headless RL stepping.</p>
+<p>A GameBoy Emulator written in Javascript and playable inside the browser.</p>
+</div>
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+
+</div>
+<div class="listing-date">
+Dec 12, 2026
+</div>
 </div>
 </div>
 </div></a>
@@ -439,7 +457,7 @@ Game Boy (LR35902) Cycle-Accurate Emulator
 <div class="g-col-1" data-index="1" data-categories="Um9ib3RpY3MlMkNGbG93JTIwTWF0Y2hpbmclMkNQeVRvcmNoJTJDT05OWA==" data-listing-date-sort="1796792400000" data-listing-file-modified-sort="1797013098042" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="1" data-listing-word-count-sort="170">
 <a href="./projects/flow-matching-pusht/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top"><img loading='lazy' src="images/default-thumb.svg" style="height: 180px;"  class="thumbnail-image card-img"/></p>
+<p class="card-img-top"><img loading='lazy' src="images/default-thumb.svg" style="height: 150px;"  class="thumbnail-image card-img"/></p>
 <div class="card-body post-contents">
 <h5 class="no-anchor card-title listing-title">
 Action-Chunk Flow Policy for 2D Manipulation
@@ -458,7 +476,10 @@ Action-Chunk Flow Policy for 2D Manipulation
 <div class="card-text listing-description">
 <p>A real-time Conditional Flow Matching policy trained on multimodal Push-T demonstrations, exported to ONNX for 10 Hz in-browser control.</p>
 </div>
-<div class="card-attribution card-text-small end">
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+
+</div>
 <div class="listing-date">
 Dec 9, 2026
 </div>
@@ -469,7 +490,7 @@ Dec 9, 2026
 <div class="g-col-1" data-index="2" data-categories="Um9ib3RpY3MlMkNNb3Rpb24lMjBQbGFubmluZyUyQ0MlMkIlMkIlMkNTaW11bGF0aW9u" data-listing-date-sort="1795323600000" data-listing-file-modified-sort="1797013098043" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="1" data-listing-word-count-sort="141">
 <a href="./projects/motion-planning-sandbox/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top"><img loading='lazy' src="images/default-thumb.svg" style="height: 180px;"  class="thumbnail-image card-img"/></p>
+<p class="card-img-top"><img loading='lazy' src="images/default-thumb.svg" style="height: 150px;"  class="thumbnail-image card-img"/></p>
 <div class="card-body post-contents">
 <h5 class="no-anchor card-title listing-title">
 Interactive RRT* &amp; Trajectory Optimization Sandbox
@@ -488,7 +509,10 @@ Interactive RRT* &amp; Trajectory Optimization Sandbox
 <div class="card-text listing-description">
 <p>From-scratch C++ implementations of A<em>, RRT-Connect, RRT</em>, and direct-collocation smoothing with real-time 2D collision checking.</p>
 </div>
-<div class="card-attribution card-text-small end">
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+
+</div>
 <div class="listing-date">
 Nov 22, 2026
 </div>
@@ -496,41 +520,47 @@ Nov 22, 2026
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="3" data-categories="RW11bGF0aW9uJTJDUnVzdCUyQ1dlYkFzc2VtYmx5JTJDU3lzdGVtcw==" data-listing-date-sort="1792036800000" data-listing-file-modified-sort="1797013098042" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="1" data-listing-word-count-sort="120">
-<a href="./projects/chip8-wasm-emulator/index.html" class="quarto-grid-link no-external-icon">
+</div>
+<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<section id="coming-soon" class="level2">
+<h2 data-anchor-id="coming-soon">Coming Soon</h2>
+<div id="listing-coming-soon" class="coming-soon-grid quarto-listing quarto-listing-container-grid">
+<div class="list grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="Q29taW5nJTIwU29vbiUyQ0VtdWxhdGlvbiUyQ1J1c3Q=">
+<a href="" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
-<img loading="lazy" src="./projects/chip8-wasm-emulator/thumbnail.jpg" class="thumbnail-image card-img" style="height: 180px;">
+<img loading="lazy" src="images/coming-soon.png" class="thumbnail-image card-img" style="height: 150px;">
 </p>
 <div class="card-body post-contents">
 <h5 class="no-anchor card-title listing-title">
-Cycle-Accurate CHIP-8 Emulator in WebAssembly
+NES Emulator
 </h5>
 <div class="listing-categories">
+
+<div class="listing-category" onclick="window.quartoListingCategory('Q29taW5nJTIwU29vbg=='); return false;">Coming Soon</div>
 
 <div class="listing-category" onclick="window.quartoListingCategory('RW11bGF0aW9u'); return false;">Emulation</div>
 
 <div class="listing-category" onclick="window.quartoListingCategory('UnVzdA=='); return false;">Rust</div>
 
-<div class="listing-category" onclick="window.quartoListingCategory('V2ViQXNzZW1ibHk='); return false;">WebAssembly</div>
-
-<div class="listing-category" onclick="window.quartoListingCategory('U3lzdGVtcw=='); return false;">Systems</div>
-
 </div>
 <div class="card-text listing-description">
-<p>A clean-room CHIP-8 / SUPER-CHIP virtual machine written in Rust, compiled to WebAssembly, and playable inside the browser.</p>
-</div>
-<div class="card-attribution card-text-small end">
-<div class="listing-date">
-Oct 15, 2026
-</div>
+<p>Coming soon — Javascript NES emulator written at Instruction level accuracy</p>
 </div>
 </div>
 </div></a>
 </div>
 </div>
 <div class="listing-no-matching d-none">No matching items</div>
-</div></main> <!-- /main -->
+</div>
+
+
+
+</section>
+
+</main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right

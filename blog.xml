@@ -10,10 +10,774 @@
 <atom:link href="https://dgibb.github.io/blog.xml" rel="self" type="application/rss+xml"/>
 <description></description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Thu, 10 Dec 2026 05:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 14 Dec 2026 05:00:00 GMT</lastBuildDate>
+<item>
+  <title>From Diffusion to Flow Matching: Straightening Generative Paths</title>
+  <link>https://dgibb.github.io/posts/4/5/diffusion-to-flow-matching/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="intuition-why-curve-when-you-can-drive-straight" class="level2">
+<h2 data-anchor-id="intuition-why-curve-when-you-can-drive-straight">1. Intuition: Why Curve When You Can Drive Straight?</h2>
+<p>Even after converting a diffusion model into a Probability Flow ODE, its trajectories are heavily curved because the forward noising schedule mixes signal and noise nonlinearly. Curved paths force numerical ODE solvers to take dozens of tiny steps to avoid drifting off course.</p>
+<p><strong>Flow Matching</strong> (and Rectified Flow) flips the design around: pick the simplest possible path between a noise sample <img src="https://latex.codecogs.com/png.latex?x_0"> and a data point <img src="https://latex.codecogs.com/png.latex?x_1">—a straight line—and train a neural network <img src="https://latex.codecogs.com/png.latex?v_%5Ctheta(x_t,%20t)"> to predict the velocity along that line. Straighter trajectories mean an ODE solver can jump from noise to crisp data in just a handful of Euler steps.</p>
+</section>
+<section id="formula-to-code-conditional-flow-matching-loss" class="level2">
+<h2 data-anchor-id="formula-to-code-conditional-flow-matching-loss">2. Formula to Code: Conditional Flow Matching Loss</h2>
+<p>Define the linear interpolation between noise <img src="https://latex.codecogs.com/png.latex?x_0%20%5Csim%20%5Cmathcal%7BN%7D(0,%20I)"> and data <img src="https://latex.codecogs.com/png.latex?x_1%20%5Csim%20q(x_1)"> for <img src="https://latex.codecogs.com/png.latex?t%20%5Cin%20%5B0,%201%5D">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?x_t%20=%20(1%20-%20t)x_0%20+%20t%20x_1,%20%5Cqquad%20u_t(x_t%20%5Cmid%20x_0,%20x_1)%20=%20%5Cfrac%7Bdx_t%7D%7Bdt%7D%20=%20x_1%20-%20x_0"></p>
+<p>The entire training objective reduces to simple mean-squared error on the constant target velocity <img src="https://latex.codecogs.com/png.latex?x_1%20-%20x_0">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BL%7D_%7B%5Ctext%7BCFM%7D%7D(%5Ctheta)%20=%20%5Cmathbb%7BE%7D_%7Bt%20%5Csim%20%5Cmathcal%7BU%7D%5B0,%201%5D,%5C,%20x_0%20%5Csim%20p_0,%5C,%20x_1%20%5Csim%20p_1%7D%20%5Cleft%5B%20%5Cleft%5CVert%7B%7D%20v_%5Ctheta(x_t,%20t)%20-%20(x_1%20-%20x_0)%20%5Cright%5CVert%7B%7D%5E2%20%5Cright%5D"></p>
+<p>```python import torch import torch.nn.functional as F</p>
+<p>def flow_matching_loss(model, x1): x0 = torch.randn_like(x1) # &lt;1&gt; t = torch.rand(x1.shape[0], 1, device=x1.device) # &lt;2&gt; xt = (1.0 - t) * x0 + t * x1 # &lt;3&gt; target_velocity = x1 - x0 pred_velocity = model(xt, t) return F.mse_loss(pred_velocity, target_velocity)</p>
+<p><span class="citation" data-cites="torch.no_grad">@torch.no_grad</span>() def euler_sample(model, x0, steps=10): x = x0 dt = 1.0 / steps for i in range(steps): t = torch.full((x.shape[0], 1), i * dt, device=x.device) x = x + dt * model(x, t) # &lt;4&gt; return x</p>
+
+
+</section>
+
+ ]]></description>
+  <category>Generative Modeling</category>
+  <category>Flow Matching</category>
+  <category>PyTorch</category>
+  <guid>https://dgibb.github.io/posts/4/5/diffusion-to-flow-matching/</guid>
+  <pubDate>Mon, 14 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="https://dgibb.github.io/posts/4/5/diffusion-to-flow-matching/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
+<item>
+  <title>Diffusion SDEs to the Probability Flow ODE</title>
+  <link>https://dgibb.github.io/posts/4/4/sde-to-probability-flow-ode/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="intuition-random-walks-vs.-smooth-streamlines" class="level2">
+<h2 data-anchor-id="intuition-random-walks-vs.-smooth-streamlines">1. Intuition: Random Walks vs.&nbsp;Smooth Streamlines</h2>
+<p>Instead of adding noise in <img src="https://latex.codecogs.com/png.latex?T%20=%201000"> discrete jumps, imagine letting <img src="https://latex.codecogs.com/png.latex?T%20%5Cto%20%5Cinfty"> so noise flows continuously over time <img src="https://latex.codecogs.com/png.latex?t%20%5Cin%20%5B0,%201%5D">. Forward noising becomes a <strong>Stochastic Differential Equation (SDE)</strong>—like watching a drop of ink diffuse in water.</p>
+<p>Running time backward gives a reverse SDE that turns noise back into data, jittering randomly at every instant. Remarkably, there exists a purely deterministic <strong>Probability Flow ODE</strong> with <em>no random jitter</em> whose particles follow smooth trajectories that produce the exact same probability distribution <img src="https://latex.codecogs.com/png.latex?p_t(x)"> at every single timestamp <img src="https://latex.codecogs.com/png.latex?t">. That unlocks exact log-likelihood computation, latent editing, and fast adaptive ODE solvers.</p>
+</section>
+<section id="formula-to-code-reverse-sde-vs.-probability-flow-ode" class="level2">
+<h2 data-anchor-id="formula-to-code-reverse-sde-vs.-probability-flow-ode">2. Formula to Code: Reverse SDE vs.&nbsp;Probability Flow ODE</h2>
+<p>For a forward SDE <img src="https://latex.codecogs.com/png.latex?dx%20=%20f(x,%20t)%5C,dt%20+%20g(t)%5C,dw">, the reverse-time SDE and its corresponding deterministic Probability Flow ODE both depend only on the score function <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20%5Clog%20p_t(x)">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Ctext%7BReverse%20SDE:%7D%20%5Cquad%20dx%20=%20%5Cleft%5Bf(x,%20t)%20-%20g(t)%5E2%20%5Cnabla_x%20%5Clog%20p_t(x)%5Cright%5D%20dt%20+%20g(t)%5C,d%5Cbar%7Bw%7D"></p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Ctext%7BProbability%20Flow%20ODE:%7D%20%5Cquad%20dx%20=%20%5Cleft%5Bf(x,%20t)%20-%20%5Cfrac%7B1%7D%7B2%7D%20g(t)%5E2%20%5Cnabla_x%20%5Clog%20p_t(x)%5Cright%5D%20dt"></p>
+<p>Notice the only difference in the drift term is the factor of <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7B1%7D%7B2%7D"> replacing the stochastic diffusion term <img src="https://latex.codecogs.com/png.latex?g(t)%5C,d%5Cbar%7Bw%7D">.</p>
+<p>```python import torch</p>
+<p>def reverse_step(x, t, dt, score_fn, f_fn, g_fn, mode=“ode”): score = score_fn(x, t) # &lt;1&gt; g_sq = g_fn(t) ** 2 if mode == “sde”: drift = f_fn(x, t) - g_sq * score # &lt;2&gt; diffusion = g_fn(t) * torch.sqrt(abs(dt)) * torch.randn_like(x) return x + drift * dt + diffusion else: drift = f_fn(x, t) - 0.5 * g_sq * score # &lt;3&gt; return x + drift * dt</p>
+
+
+</section>
+
+ ]]></description>
+  <category>Generative Modeling</category>
+  <category>Diffusion</category>
+  <category>Differential Equations</category>
+  <guid>https://dgibb.github.io/posts/4/4/sde-to-probability-flow-ode/</guid>
+  <pubDate>Sun, 13 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="https://dgibb.github.io/posts/4/4/sde-to-probability-flow-ode/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
+<item>
+  <title>From DDPM to DDIM: Making Diffusion Deterministic and Fast</title>
+  <link>https://dgibb.github.io/posts/4/4/sde-model-of-diffusion/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="intuition" class="level2">
+<h2 data-anchor-id="intuition">1. Intuition</h2>
+<p>Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.</p>
+<p><strong>DDIM</strong> (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution <img src="https://latex.codecogs.com/png.latex?q(x_t%20%5Cmid%20x_0)">, not on how you walked from <img src="https://latex.codecogs.com/png.latex?x_0"> to <img src="https://latex.codecogs.com/png.latex?x_t">. By swapping in a non-Markovian reverse process with zero injected noise (<img src="https://latex.codecogs.com/png.latex?%5Csigma_t%20=%200">), you can reuse the <em>exact same trained DDPM weights</em> and jump straight across 20–50 steps deterministically.</p>
+</section>
+<section id="deriving-the-math-behind-the-intuition" class="level2">
+<h2 data-anchor-id="deriving-the-math-behind-the-intuition">2. Deriving the Math Behind The Intuition</h2>
+<section id="from-the-ddpm-chain-to-the-variance-preserving-vp-sde" class="level5">
+<h5 data-anchor-id="from-the-ddpm-chain-to-the-variance-preserving-vp-sde"><strong>9. From the DDPM Chain to the Variance-Preserving (VP) SDE</strong></h5>
+<ol type="a">
+<li>Continuous-time SDE limit via Euler–Maruyama</li>
+</ol>
+<p>With <img src="https://latex.codecogs.com/png.latex?%5Cbeta_i%20=%20%5Cbeta(t)%5CDelta%20t">, the discrete forward step is <img src="https://latex.codecogs.com/png.latex?x_t%20=%20%5Csqrt%7B1%20-%20%5Cbeta(t)%5CDelta%20t%7D%5C,x_%7Bt-%5CDelta%20t%7D%20+%20%5Csqrt%7B%5Cbeta(t)%5CDelta%20t%7D%5C,z">. Applying the first-order approximation <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Cbeta(t)%5CDelta%20t%7D%20%5Capprox%201%20-%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)%5CDelta%20t"> gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_t%20-%20x_%7Bt-%5CDelta%20t%7D%20%5Capprox%20-%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)x_%7Bt-%5CDelta%20t%7D%5C,%5CDelta%20t%20+%20%5Csqrt%7B%5Cbeta(t)%7D%5Csqrt%7B%5CDelta%20t%7D%5C,z.%0A"></p>
+<p>This has the exact form of an Euler–Maruyama step <img src="https://latex.codecogs.com/png.latex?x_t%20-%20x_%7Bt-%5CDelta%20t%7D%20=%20f%5C,%5CDelta%20t%20+%20g%5Csqrt%7B%5CDelta%20t%7D%5C,z"> for the SDE <img src="https://latex.codecogs.com/png.latex?dx%20=%20f(x,%20t)%5C,dt%20+%20g(t)%5C,dW">, with drift and diffusion coefficients</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Af(x,%20t)%20=%20-%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)x,%20%5Cqquad%20g(t)%20=%20%5Csqrt%7B%5Cbeta(t)%7D.%0A"></p>
+<p><em>(Note: this step evaluates <img src="https://latex.codecogs.com/png.latex?%5Cbeta(t)"> rather than <img src="https://latex.codecogs.com/png.latex?%5Cbeta(t%20-%20%5CDelta%20t)">, a difference that vanishes as <img src="https://latex.codecogs.com/png.latex?%5CDelta%20t%20%5Cto%200"> for smooth <img src="https://latex.codecogs.com/png.latex?%5Cbeta">.)</em> In the limit <img src="https://latex.codecogs.com/png.latex?%5CDelta%20t%20%5Cto%200">, <img src="https://latex.codecogs.com/png.latex?x_t%20-%20x_%7Bt-%5CDelta%20t%7D%20%5Cto%20dx"> and <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5CDelta%20t%7D%5C,z%20%5Cto%20dW">, so the discrete DDPM chain converges to the VP SDE.</p>
+<ol start="2" type="a">
+<li>Differential equations for the conditional mean and variance</li>
+</ol>
+<p>Because <img src="https://latex.codecogs.com/png.latex?z"> is independent of <img src="https://latex.codecogs.com/png.latex?x_%7Bt-%5CDelta%20t%7D"> with mean <img src="https://latex.codecogs.com/png.latex?0"> and variance <img src="https://latex.codecogs.com/png.latex?1">, taking expectations and variances of the exact step yields</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Am(t)%20=%20%5Csqrt%7B1%20-%20%5Cbeta(t)%5CDelta%20t%7D%5C,m(t%20-%20%5CDelta%20t),%20%5Cqquad%20v(t)%20=%20%5Cbig(1%20-%20%5Cbeta(t)%5CDelta%20t%5Cbig)v(t%20-%20%5CDelta%20t)%20+%20%5Cbeta(t)%5CDelta%20t.%0A"></p>
+<ul>
+<li><p><strong>Mean ODE:</strong> Using <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20u%7D%20-%201%20%5Capprox%20-u/2">,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7Bm(t)%20-%20m(t%20-%20%5CDelta%20t)%7D%7B%5CDelta%20t%7D%20=%20%5Cfrac%7B%5Csqrt%7B1%20-%20%5Cbeta(t)%5CDelta%20t%7D%20-%201%7D%7B%5CDelta%20t%7D%5C,m(t%20-%20%5CDelta%20t)%20%5Cxrightarrow%7B%5CDelta%20t%20%5Cto%200%7D%20-%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)m(t).%0A"></p></li>
+<li><p><strong>Variance ODE:</strong></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7Bv(t)%20-%20v(t%20-%20%5CDelta%20t)%7D%7B%5CDelta%20t%7D%20=%20-%5Cbeta(t)v(t%20-%20%5CDelta%20t)%20+%20%5Cbeta(t)%20%5Cxrightarrow%7B%5CDelta%20t%20%5Cto%200%7D%20%5Cbeta(t)%5Cbig(1%20-%20v(t)%5Cbig).%0A"></p></li>
+</ul>
+<ol start="3" type="a">
+<li>Verifying the closed-form solutions</li>
+</ol>
+<ul>
+<li><p><strong>Mean:</strong> Differentiating <img src="https://latex.codecogs.com/png.latex?m(t)%20=%20%5Csqrt%7B%5Calpha(t)%7D%5C,x_0"> with <img src="https://latex.codecogs.com/png.latex?%5Calpha'(t)%20=%20-%5Cbeta(t)%5Calpha(t)"> gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Am'(t)%20=%20%5Cfrac%7B%5Calpha'(t)%7D%7B2%5Csqrt%7B%5Calpha(t)%7D%7D%5C,x_0%20=%20%5Cfrac%7B-%5Cbeta(t)%5Calpha(t)%7D%7B2%5Csqrt%7B%5Calpha(t)%7D%7D%5C,x_0%20=%20-%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)%5Csqrt%7B%5Calpha(t)%7D%5C,x_0%20=%20-%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)m(t),%0A"></p>
+<p>and <img src="https://latex.codecogs.com/png.latex?m(0)%20=%20%5Csqrt%7B1%7D%5C,x_0%20=%20x_0">.</p></li>
+<li><p><strong>Variance:</strong> Differentiating <img src="https://latex.codecogs.com/png.latex?v(t)%20=%201%20-%20%5Calpha(t)"> gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Av'(t)%20=%20-%5Calpha'(t)%20=%20%5Cbeta(t)%5Calpha(t)%20=%20%5Cbeta(t)%5Cbig(1%20-%20v(t)%5Cbig),%0A"></p>
+<p>and <img src="https://latex.codecogs.com/png.latex?v(0)%20=%201%20-%201%20=%200">.</p></li>
+</ul>
+<p>Conditioned on <img src="https://latex.codecogs.com/png.latex?x_0">, <img src="https://latex.codecogs.com/png.latex?x_t"> is a linear combination of Gaussians and therefore Gaussian itself: <img src="https://latex.codecogs.com/png.latex?x_t%20%5Cmid%20x_0%20%5Csim%20%5Cmathcal%7BN%7D%5C!%5Cleft(%5Csqrt%7B%5Calpha(t)%7D%5C,x_0,%5C,%20(1%20-%20%5Calpha(t))I%5Cright)">.</p>
+<ol start="4" type="a">
+<li>Linear noise schedule and convergence to <img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BN%7D(0,%201)"></li>
+</ol>
+<p>Integrating <img src="https://latex.codecogs.com/png.latex?%5Cbeta(s)%20=%200.1%20+%2019.9s"> over <img src="https://latex.codecogs.com/png.latex?%5B0,%201%5D">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cint_0%5E1%20(0.1%20+%2019.9s)%5C,ds%20=%200.1%20+%20%5Cfrac%7B19.9%7D%7B2%7D%20=%2010.05.%0A"></p>
+<p>Hence</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Calpha(1)%20=%20e%5E%7B-10.05%7D%20%5Capprox%204.32%20%5Ctimes%2010%5E%7B-5%7D,%20%5Cqquad%20%5Csqrt%7B%5Calpha(1)%7D%20%5Capprox%200.00657.%0A"></p>
+<p>This gives <img src="https://latex.codecogs.com/png.latex?x_1%20%5Cmid%20x_0%20%5Csim%20%5Cmathcal%7BN%7D(0.00657%5C,x_0,%5C,%200.99996)">. For data of moderate scale (for example, <img src="https://latex.codecogs.com/png.latex?%7Cx_0%7C%20%5Cle%2010">, which shifts the mean by at most <img src="https://latex.codecogs.com/png.latex?0.066">), the terminal state <img src="https://latex.codecogs.com/png.latex?x_1"> is nearly indistinguishable from <img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BN%7D(0,%201)"> regardless of <img src="https://latex.codecogs.com/png.latex?x_0">, justifying starting the reverse generative process from pure standard Gaussian noise.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Remark: Discrete vs.&nbsp;Continuous Cumulative Products
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In discrete time, <img src="https://latex.codecogs.com/png.latex?%5Clog%20%5Calpha_T%20=%20%5Csum_%7Bi=1%7D%5ET%20%5Clog(1%20-%20%5Cbeta_i)%20%5Capprox%20-%5Csum_%7Bi=1%7D%5ET%20%5Cbeta_i"> because each <img src="https://latex.codecogs.com/png.latex?%5Cbeta_i"> is small (with error <img src="https://latex.codecogs.com/png.latex?%5Capprox%20%5Cbeta_i%5E2/2"> per term). Setting <img src="https://latex.codecogs.com/png.latex?%5Cbeta_i%20=%20%5Cbeta(i/T)/T">, the sum <img src="https://latex.codecogs.com/png.latex?%5Csum_%7Bi=1%7D%5ET%20%5Cbeta(i/T)%5Cfrac%7B1%7D%7BT%7D"> is a Riemann sum for <img src="https://latex.codecogs.com/png.latex?%5Cint_0%5E1%20%5Cbeta(s)%5C,ds%20=%2010.05">, so <img src="https://latex.codecogs.com/png.latex?%5Clog%20%5Calpha_T%20%5Capprox%20-10.05%20=%20%5Clog%20%5Calpha(1)">. For <img src="https://latex.codecogs.com/png.latex?T%20=%201000"> with <img src="https://latex.codecogs.com/png.latex?%5Cbeta_i"> linearly spaced from <img src="https://latex.codecogs.com/png.latex?0.0001"> to <img src="https://latex.codecogs.com/png.latex?0.02"> (the standard DDPM schedule), <img src="https://latex.codecogs.com/png.latex?%5Clog%20%5Calpha_T%20%5Capprox%20-10.128">, <img src="https://latex.codecogs.com/png.latex?-%5Csum_i%20%5Cbeta_i%20%5Capprox%20-10.060">, and <img src="https://latex.codecogs.com/png.latex?%5Clog%20%5Calpha(1)%20=%20-10.05">. The exponents agree within <img src="https://latex.codecogs.com/png.latex?1%5C%25"> (the dropped <img src="https://latex.codecogs.com/png.latex?%5Cbeta_i%5E2/2%20%5Capprox%200.067"> terms account for most of the gap), and both <img src="https://latex.codecogs.com/png.latex?%5Calpha_T%20%5Capprox%204.00%20%5Ctimes%2010%5E%7B-5%7D"> and <img src="https://latex.codecogs.com/png.latex?%5Calpha(1)%20%5Capprox%204.32%20%5Ctimes%2010%5E%7B-5%7D"> are tiny.</p>
+</div>
+</div>
+<hr>
+</section>
+<section id="one-step-of-the-reverse-time-sde-and-the-ddpm-sampler" class="level5">
+<h5 data-anchor-id="one-step-of-the-reverse-time-sde-and-the-ddpm-sampler"><strong>10. One Step of the Reverse-Time SDE and the DDPM Sampler</strong></h5>
+<ol type="a">
+<li>Discretizing the reverse-time VP SDE</li>
+</ol>
+<p>Replacing <img src="https://latex.codecogs.com/png.latex?dt"> by <img src="https://latex.codecogs.com/png.latex?-h">, <img src="https://latex.codecogs.com/png.latex?d%5Cbar%7BW%7D"> by <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7Bh%7D%5C,z">, and <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20%5Clog%20p_t(x_t)"> by <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta(x_t,%20t)"> yields</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0Ax_%7Bt-h%7D%0A&amp;=%20x_t%20+%20%5Cleft%5B-%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)x_t%20-%20%5Cbeta(t)s_%5Ctheta(x_t,%20t)%5Cright%5D(-h)%20+%20%5Csqrt%7B%5Cbeta(t)%7D%5Csqrt%7Bh%7D%5C,z%20%5C%5C%0A&amp;=%20x_t%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta_t%20x_t%20+%20%5Cbeta_t%20s_%5Ctheta(x_t,%20t)%20+%20%5Csqrt%7B%5Cbeta_t%7D%5C,z,%0A%5Cend%7Baligned%7D%0A"></p>
+<p>where <img src="https://latex.codecogs.com/png.latex?%5Cbeta_t%20=%20%5Cbeta(t)h"> (so <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Cbeta(t)%7D%5Csqrt%7Bh%7D%20=%20%5Csqrt%7B%5Cbeta_t%7D">).</p>
+<ul>
+<li><strong><img src="https://latex.codecogs.com/png.latex?%5Cfrac%7B1%7D%7B2%7D%5Cbeta_t%20x_t">:</strong> Scales <img src="https://latex.codecogs.com/png.latex?x_t"> outward slightly, undoing the forward contraction <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Cbeta_t%7D"> from the forward noising step.</li>
+<li><strong><img src="https://latex.codecogs.com/png.latex?%5Cbeta_t%20s_%5Ctheta(x_t,%20t)">:</strong> Moves <img src="https://latex.codecogs.com/png.latex?x_t"> uphill toward higher density of <img src="https://latex.codecogs.com/png.latex?p_t">, providing the deterministic denoising drift.</li>
+<li><strong><img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Cbeta_t%7D%5C,z">:</strong> Injects fresh Gaussian noise so the reverse process stays stochastic, matching the forward diffusion’s noise variance.</li>
+</ul>
+<ol start="2" type="a">
+<li>Matching the DDPM sampler to first order in <img src="https://latex.codecogs.com/png.latex?%5Cbeta_t"></li>
+</ol>
+<p>Substituting <img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%5Ctheta%20=%20-%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,s_%5Ctheta"> into the DDPM reverse mean gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B1%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%7D%5Cleft(x_t%20-%20%5Cfrac%7B%5Cbeta_t%7D%7B%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D%5Cleft(-%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,s_%5Ctheta%5Cright)%5Cright)%0A=%20%5Cfrac%7B1%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%7D%5Cleft(x_t%20+%20%5Cbeta_t%20s_%5Ctheta%5Cright).%0A"></p>
+<p>Expanding <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7B1%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%7D%20=%201%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta_t%20+%20O(%5Cbeta_t%5E2)">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cleft(1%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta_t%20+%20O(%5Cbeta_t%5E2)%5Cright)(x_t%20+%20%5Cbeta_t%20s_%5Ctheta)%0A=%20x_t%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta_t%20x_t%20+%20%5Cbeta_t%20s_%5Ctheta%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta_t%5E2%20s_%5Ctheta%20+%20O(%5Cbeta_t%5E2)x_t,%0A"></p>
+<p>which equals <img src="https://latex.codecogs.com/png.latex?x_t%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta_t%20x_t%20+%20%5Cbeta_t%20s_%5Ctheta"> plus <img src="https://latex.codecogs.com/png.latex?O(%5Cbeta_t%5E2)"> terms—matching the noise-free part of part (a).</p>
+<p>For the noise variance, using <img src="https://latex.codecogs.com/png.latex?%5Calpha_%7Bt-1%7D%20-%20%5Calpha_t%20=%20%5Calpha_%7Bt-1%7D%5Cbeta_t">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B1%20-%20%5Calpha_%7Bt-1%7D%7D%7B1%20-%20%5Calpha_t%7D%20=%20%5Cfrac%7B(1%20-%20%5Calpha_t)%20-%20(%5Calpha_%7Bt-1%7D%20-%20%5Calpha_t)%7D%7B1%20-%20%5Calpha_t%7D%20=%201%20-%20%5Cfrac%7B%5Calpha_%7Bt-1%7D%5Cbeta_t%7D%7B1%20-%20%5Calpha_t%7D.%0A"></p>
+<p>Because <img src="https://latex.codecogs.com/png.latex?%5Calpha_%7Bt-1%7D%20%5Cle%201">, the correction is at most <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7B%5Cbeta_t%7D%7B1%20-%20%5Calpha_t%7D">, which is negligible when <img src="https://latex.codecogs.com/png.latex?1%20-%20%5Calpha_t%20%5Cgg%20%5Cbeta_t">. Thus <img src="https://latex.codecogs.com/png.latex?%5Ctilde%7B%5Cbeta%7D_t%20%5Capprox%20%5Cbeta_t">, and the DDPM noise term matches <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Cbeta_t%7D%5C,z">. Up to small <img src="https://latex.codecogs.com/png.latex?O(%5Cbeta_t%5E2)"> terms, the DDPM sampler is the discretized reverse-time VP SDE.</p>
+<ol start="3" type="a">
+<li>1D numerical comparison (<img src="https://latex.codecogs.com/png.latex?%5Cbeta(t)%20=%2010">, <img src="https://latex.codecogs.com/png.latex?h%20=%200.01">, <img src="https://latex.codecogs.com/png.latex?x_t%20=%201.2">, <img src="https://latex.codecogs.com/png.latex?z%20=%200.5">)</li>
+</ol>
+<p>Here <img src="https://latex.codecogs.com/png.latex?%5Cbeta_t%20=%2010%20%5Ctimes%200.01%20=%200.1"> and <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta%20=%20-1.2%20/%202.5%20=%20-0.48">.</p>
+<ul>
+<li><p><strong>Reverse-SDE step from (a):</strong></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-h%7D%20=%201.2%20+%200.05(1.2)%20+%200.1(-0.48)%20+%20%5Csqrt%7B0.1%7D(0.5)%20=%201.2%20+%200.06%20-%200.048%20+%200.15811%20=%201.37011.%0A"></p>
+<p>Its noise-free part is <img src="https://latex.codecogs.com/png.latex?1.2%20+%200.06%20-%200.048%20=%201.212">.</p></li>
+<li><p><strong>DDPM mean:</strong></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B1.2%20+%200.1(-0.48)%7D%7B%5Csqrt%7B0.9%7D%7D%20=%20%5Cfrac%7B1.152%7D%7B0.94868%7D%20=%201.21431.%0A"></p></li>
+</ul>
+<p>The difference (<img src="https://latex.codecogs.com/png.latex?0.00231">) is much smaller than <img src="https://latex.codecogs.com/png.latex?%5Cbeta_t%20=%200.1"> and is of order <img src="https://latex.codecogs.com/png.latex?%5Cbeta_t%5E2%20=%200.01">, matching the expansion in part (b).</p>
+<hr>
+</section>
+<section id="the-probability-flow-ode-for-gaussian-data" class="level5">
+<h5 data-anchor-id="the-probability-flow-ode-for-gaussian-data"><strong>11. The Probability-Flow ODE for Gaussian Data</strong></h5>
+<ol type="a">
+<li>Time-<img src="https://latex.codecogs.com/png.latex?t"> marginal variance and score</li>
+</ol>
+<p>Because <img src="https://latex.codecogs.com/png.latex?x_t%20=%20%5Csqrt%7B%5Calpha(t)%7D%5C,X_0%20+%20%5Csqrt%7B1%20-%20%5Calpha(t)%7D%5C,%5Cepsilon"> with independent <img src="https://latex.codecogs.com/png.latex?X_0%20%5Csim%20%5Cmathcal%7BN%7D(0,%20s%5E2)"> and <img src="https://latex.codecogs.com/png.latex?%5Cepsilon%20%5Csim%20%5Cmathcal%7BN%7D(0,%201)">, <img src="https://latex.codecogs.com/png.latex?x_t"> is Gaussian with mean <img src="https://latex.codecogs.com/png.latex?0"> and variance</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Av(t)%20=%20%5Calpha(t)s%5E2%20+%201%20-%20%5Calpha(t),%0A"></p>
+<p>so <img src="https://latex.codecogs.com/png.latex?p_t%20=%20%5Cmathcal%7BN%7D(0,%20v(t))"> and its score is <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20%5Clog%20p_t(x)%20=%20-x%20/%20v(t)">. Differentiating <img src="https://latex.codecogs.com/png.latex?v(t)"> with <img src="https://latex.codecogs.com/png.latex?%5Calpha'(t)%20=%20-%5Cbeta(t)%5Calpha(t)">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Av'(t)%20=%20%5Calpha'(t)(s%5E2%20-%201)%20=%20-%5Cbeta(t)%5Calpha(t)(s%5E2%20-%201).%0A"></p>
+<p>Since <img src="https://latex.codecogs.com/png.latex?v(t)%20-%201%20=%20%5Calpha(t)(s%5E2%20-%201)">, this simplifies to <img src="https://latex.codecogs.com/png.latex?v'(t)%20=%20-%5Cbeta(t)%5Cbig(v(t)%20-%201%5Cbig)">.</p>
+<ol start="2" type="a">
+<li>Exact closed-form ODE trajectory</li>
+</ol>
+<p>Inserting the score <img src="https://latex.codecogs.com/png.latex?-x%20/%20v(t)"> into the probability-flow ODE gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7Bdx%7D%7Bdt%7D%20=%20-%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)x%20-%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)%5Cleft(-%5Cfrac%7Bx%7D%7Bv(t)%7D%5Cright)%20=%20-%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)%5Cleft(1%20-%20%5Cfrac%7B1%7D%7Bv(t)%7D%5Cright)x.%0A"></p>
+<p>For <img src="https://latex.codecogs.com/png.latex?x(t)%20=%20x(0)%5Csqrt%7Bv(t)/s%5E2%7D"> with <img src="https://latex.codecogs.com/png.latex?x(0)%20%3E%200">, taking logarithms gives <img src="https://latex.codecogs.com/png.latex?%5Clog%20x(t)%20=%20%5Clog%20x(0)%20+%20%5Cfrac%7B1%7D%7B2%7D%5Clog%20v(t)%20-%20%5Cfrac%7B1%7D%7B2%7D%5Clog%20s%5E2">. Differentiating and substituting part (a):</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7Bd%7D%7Bdt%7D%5Clog%20x(t)%20=%20%5Cfrac%7Bv'(t)%7D%7B2v(t)%7D%20=%20%5Cfrac%7B-%5Cbeta(t)%5Cbig(v(t)%20-%201%5Cbig)%7D%7B2v(t)%7D%20=%20-%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)%5Cleft(1%20-%20%5Cfrac%7B1%7D%7Bv(t)%7D%5Cright).%0A"></p>
+<p>Multiplying by <img src="https://latex.codecogs.com/png.latex?x(t)"> recovers the ODE, and <img src="https://latex.codecogs.com/png.latex?v(0)%20=%20s%5E2"> confirms the initial value <img src="https://latex.codecogs.com/png.latex?x(0)">. <em>(For <img src="https://latex.codecogs.com/png.latex?x(0)%20%3C%200">, apply the same argument to <img src="https://latex.codecogs.com/png.latex?-x(t)">; for <img src="https://latex.codecogs.com/png.latex?x(0)%20=%200">, <img src="https://latex.codecogs.com/png.latex?x(t)%20%5Cequiv%200"> solves the ODE.)</em></p>
+<ol start="3" type="a">
+<li>Marginal preservation and backward sampling (<img src="https://latex.codecogs.com/png.latex?s%5E2%20=%204">, <img src="https://latex.codecogs.com/png.latex?%5Calpha(T)%20=%2010%5E%7B-4%7D">)</li>
+</ol>
+<p>Since <img src="https://latex.codecogs.com/png.latex?x(t)"> is simply <img src="https://latex.codecogs.com/png.latex?x(0)"> scaled by the deterministic constant <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7Bv(t)/s%5E2%7D">, drawing <img src="https://latex.codecogs.com/png.latex?x(0)%20%5Csim%20%5Cmathcal%7BN%7D(0,%20s%5E2)"> yields</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax(t)%20%5Csim%20%5Cmathcal%7BN%7D%5C!%5Cleft(0,%5C;%20s%5E2%20%5Ccdot%20%5Cfrac%7Bv(t)%7D%7Bs%5E2%7D%5Cright)%20=%20%5Cmathcal%7BN%7D%5Cbig(0,%20v(t)%5Cbig)%20=%20p_t,%0A"></p>
+<p>the exact same marginal as the SDE. For <img src="https://latex.codecogs.com/png.latex?s%5E2%20=%204"> and <img src="https://latex.codecogs.com/png.latex?%5Calpha(T)%20=%2010%5E%7B-4%7D">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Av(T)%20=%2010%5E%7B-4%7D(4)%20+%201%20-%2010%5E%7B-4%7D%20=%201.0003,%20%5Cqquad%20%5Csqrt%7B%5Cfrac%7Bs%5E2%7D%7Bv(T)%7D%7D%20=%20%5Csqrt%7B%5Cfrac%7B4%7D%7B1.0003%7D%7D%20%5Capprox%201.99970.%0A"></p>
+<ul>
+<li><img src="https://latex.codecogs.com/png.latex?x(T)%20=%200.5%20%5Cimplies%20x(0)%20%5Capprox%200.5%20%5Ctimes%201.99970%20=%200.99985">.</li>
+<li><img src="https://latex.codecogs.com/png.latex?x(T)%20=%20-1.5%20%5Cimplies%20x(0)%20%5Capprox%20-1.5%20%5Ctimes%201.99970%20=%20-2.99955">.</li>
+</ul>
+<p>Each terminal noise value maps deterministically to a unique data value.</p>
+<ol start="4" type="a">
+<li>SDE vs.&nbsp;ODE paths and invertibility (<img src="https://latex.codecogs.com/png.latex?s%5E2%20=%204">, <img src="https://latex.codecogs.com/png.latex?%5Calpha(t)%20=%200.5">)</li>
+</ol>
+<ul>
+<li><strong>(i) Forward SDE:</strong> <img src="https://latex.codecogs.com/png.latex?x_t%20%5Cmid%20x_0%20=%201%20%5Csim%20%5Cmathcal%7BN%7D%5C!%5Cleft(%5Csqrt%7B0.5%7D,%5C,%200.5%5Cright)%20=%20%5Cmathcal%7BN%7D(0.7071,%5C,%200.5)">—a random distribution.</li>
+<li><strong>(ii) Probability-flow ODE:</strong> <img src="https://latex.codecogs.com/png.latex?v(t)%20=%200.5(4)%20+%200.5%20=%202.5">, so <img src="https://latex.codecogs.com/png.latex?x(t)%20=%201%20%5Ccdot%20%5Csqrt%7B2.5%20/%204%7D%20%5Capprox%200.7906">—a single deterministic value.</li>
+</ul>
+<p>Both processes produce the exact same marginal <img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BN%7D(0,%202.5)"> when <img src="https://latex.codecogs.com/png.latex?x_0%20%5Csim%20%5Cmathcal%7BN%7D(0,%204)">, but along completely different paths. Because the ODE defines a deterministic, one-to-one bijection between <img src="https://latex.codecogs.com/png.latex?x_0"> and <img src="https://latex.codecogs.com/png.latex?x_T">, it can be run in both directions—mapping a data point to its unique noise encoding (inversion), modifying it, and mapping back (editing)—while the change-of-variables formula (as in normalizing flows: here <img src="https://latex.codecogs.com/png.latex?x_T%20=%20c%5C,x_0"> with <img src="https://latex.codecogs.com/png.latex?c%20=%20%5Csqrt%7Bv(T)/s%5E2%7D">, and indeed <img src="https://latex.codecogs.com/png.latex?p_T(c%5C,x_0)%5Ccdot%20c%20=%20%5Cmathcal%7BN%7D(x_0;%200,%20s%5E2)">) gives exact densities. Under the SDE, a single <img src="https://latex.codecogs.com/png.latex?x_0"> fans out into many possible <img src="https://latex.codecogs.com/png.latex?x_T"> outcomes, so no one-to-one map exists.</p>
+<hr>
+</section>
+<section id="deterministic-ddim-is-a-discretized-probability-flow-ode" class="level5">
+<h5 data-anchor-id="deterministic-ddim-is-a-discretized-probability-flow-ode"><strong>12. Deterministic DDIM Is a Discretized Probability-Flow ODE</strong></h5>
+<ol type="a">
+<li>Backward Euler step of the probability-flow ODE</li>
+</ol>
+<p>One Euler step backward in time from <img src="https://latex.codecogs.com/png.latex?t"> to <img src="https://latex.codecogs.com/png.latex?t%20-%20h"> is <img src="https://latex.codecogs.com/png.latex?x_%7Bt-h%7D%20=%20x_t%20-%20h%5C,%5Cfrac%7Bdx%7D%7Bdt%7D">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-h%7D%20=%20x_t%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)h%5C,x_t%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)h%5C,s_%5Ctheta(x_t,%20t).%0A"></p>
+<p>Substituting <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta(x_t,%20t)%20=%20-%5Cepsilon_%5Ctheta%20/%20%5Csqrt%7B1%20-%20%5Calpha(t)%7D"> gives equation (I):</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-h%7D%20=%20x_t%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)h%5C,x_t%20-%20%5Cfrac%7B%5Cbeta(t)h%7D%7B2%5Csqrt%7B1%20-%20%5Calpha(t)%7D%7D%5C,%5Cepsilon_%5Ctheta.%20%5Cqquad%20%5Ctext%7B(I)%7D%0A"></p>
+<ol start="2" type="a">
+<li>First-order equivalence of deterministic DDIM and the PF-ODE Euler step</li>
+</ol>
+<ul>
+<li><p><strong>First approximation:</strong> Using <img src="https://latex.codecogs.com/png.latex?%5Calpha(t%20-%20h)/%5Calpha(t)%20=%20%5Cexp%5C!%5Cleft(-%5Cint_0%5E%7Bt-h%7D%5Cbeta(s)%5C,ds%20+%20%5Cint_0%5Et%20%5Cbeta(s)%5C,ds%5Cright)%20=%20%5Cexp%5C!%5Cleft(%5Cint_%7Bt-h%7D%5Et%20%5Cbeta(s)%5C,ds%5Cright)%20%5Capprox%20e%5E%7B%5Cbeta(t)h%7D">, taking the square root gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Csqrt%7B%5Cfrac%7B%5Calpha(t%20-%20h)%7D%7B%5Calpha(t)%7D%7D%20%5Capprox%20e%5E%7B%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)h%7D%20%5Capprox%201%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta(t)h.%0A"></p></li>
+<li><p><strong>Second approximation:</strong> By the chain rule and <img src="https://latex.codecogs.com/png.latex?%5Calpha'(t)%20=%20-%5Cbeta(t)%5Calpha(t)">,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7Bd%7D%7Bdt%7D%5Csqrt%7B1%20-%20%5Calpha(t)%7D%20=%20%5Cfrac%7B-%5Calpha'(t)%7D%7B2%5Csqrt%7B1%20-%20%5Calpha(t)%7D%7D%20=%20%5Cfrac%7B%5Cbeta(t)%5Calpha(t)%7D%7B2%5Csqrt%7B1%20-%20%5Calpha(t)%7D%7D.%0A"></p>
+<p>A first-order Taylor step backward by <img src="https://latex.codecogs.com/png.latex?h"> gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Csqrt%7B1%20-%20%5Calpha(t%20-%20h)%7D%20%5Capprox%20%5Csqrt%7B1%20-%20%5Calpha(t)%7D%20-%20%5Cfrac%7B%5Cbeta(t)%5Calpha(t)h%7D%7B2%5Csqrt%7B1%20-%20%5Calpha(t)%7D%7D.%0A"></p></li>
+<li><p><strong>Substituting into (II):</strong> Writing <img src="https://latex.codecogs.com/png.latex?%5Cbeta%20=%20%5Cbeta(t)"> and <img src="https://latex.codecogs.com/png.latex?%5Calpha%20=%20%5Calpha(t)">,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-h%7D%20%5Capprox%20%5Cleft(1%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta%20h%5Cright)%5Cleft(x_t%20-%20%5Csqrt%7B1%20-%20%5Calpha%7D%5C,%5Cepsilon_%5Ctheta%5Cright)%20+%20%5Cleft(%5Csqrt%7B1%20-%20%5Calpha%7D%20-%20%5Cfrac%7B%5Cbeta%5Calpha%20h%7D%7B2%5Csqrt%7B1%20-%20%5Calpha%7D%7D%5Cright)%5Cepsilon_%5Ctheta.%0A"></p>
+<p>The coefficient of <img src="https://latex.codecogs.com/png.latex?x_t"> is <img src="https://latex.codecogs.com/png.latex?1%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta%20h">, matching (I). Collecting the coefficient of <img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%5Ctheta">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A-%5Csqrt%7B1%20-%20%5Calpha%7D%20-%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta%20h%5Csqrt%7B1%20-%20%5Calpha%7D%20+%20%5Csqrt%7B1%20-%20%5Calpha%7D%20-%20%5Cfrac%7B%5Cbeta%5Calpha%20h%7D%7B2%5Csqrt%7B1%20-%20%5Calpha%7D%7D%0A=%20-%5Cfrac%7B%5Cbeta%20h%7D%7B2%7D%5Cleft(%5Csqrt%7B1%20-%20%5Calpha%7D%20+%20%5Cfrac%7B%5Calpha%7D%7B%5Csqrt%7B1%20-%20%5Calpha%7D%7D%5Cright)%0A=%20-%5Cfrac%7B%5Cbeta%20h%7D%7B2%7D%5Ccdot%5Cfrac%7B(1%20-%20%5Calpha)%20+%20%5Calpha%7D%7B%5Csqrt%7B1%20-%20%5Calpha%7D%7D%0A=%20-%5Cfrac%7B%5Cbeta%20h%7D%7B2%5Csqrt%7B1%20-%20%5Calpha%7D%7D,%0A"></p>
+<p>also matching (I) up to dropped terms of order <img src="https://latex.codecogs.com/png.latex?h%5E2">. Deterministic DDIM and the Euler step of the VP probability-flow ODE agree to first order in <img src="https://latex.codecogs.com/png.latex?h">: deterministic DDIM <em>is</em> a discretization of the PF-ODE, which is why it acts as an invertible flow model in the small-step limit.</p></li>
+</ul>
+<ol start="3" type="a">
+<li>1D numerical comparison (<img src="https://latex.codecogs.com/png.latex?%5Cbeta(s)%20=%2010">, <img src="https://latex.codecogs.com/png.latex?%5Calpha(t)%20=%200.5">, <img src="https://latex.codecogs.com/png.latex?h%20=%200.01">, <img src="https://latex.codecogs.com/png.latex?x_t%20=%201.2">, <img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%5Ctheta%20=%200.3">)</li>
+</ol>
+<p>Here <img src="https://latex.codecogs.com/png.latex?%5Cbeta%20h%20=%2010%20%5Ctimes%200.01%20=%200.1"> and <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Calpha(t)%7D%20=%20%5Csqrt%7B0.5%7D%20%5Capprox%200.707107">.</p>
+<ul>
+<li><p><strong>PF-ODE Euler step (I):</strong></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-h%7D%20=%201.2%20+%200.05(1.2)%20-%20%5Cfrac%7B0.1%7D%7B2%20%5Ctimes%200.707107%7D(0.3)%20=%201.2%20+%200.06%20-%200.021213%20=%201.23879.%0A"></p></li>
+<li><p><strong>Deterministic DDIM step (II):</strong> Here <img src="https://latex.codecogs.com/png.latex?%5Calpha(t%20-%20h)%20=%200.5%5C,e%5E%7B0.1%7D%20=%200.552585">, <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Calpha(t%20-%20h)/%5Calpha(t)%7D%20=%20e%5E%7B0.05%7D%20=%201.051271">, and <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Calpha(t%20-%20h)%7D%20=%20%5Csqrt%7B1%20-%200.552585%7D%20=%200.668891">, giving</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-h%7D%20=%201.051271%5Cbig(1.2%20-%200.707107%20%5Ctimes%200.3%5Cbig)%20+%200.668891(0.3)%20=%201.038517%20+%200.200667%20=%201.23918.%0A"></p></li>
+</ul>
+<p>The difference is about <img src="https://latex.codecogs.com/png.latex?0.0004"> (<img src="https://latex.codecogs.com/png.latex?0.00039">), which is much smaller than <img src="https://latex.codecogs.com/png.latex?h%20=%200.01"> and roughly <img src="https://latex.codecogs.com/png.latex?1%5C%25"> of the step’s total change (<img src="https://latex.codecogs.com/png.latex?%5Capprox%200.039">). It scales as <img src="https://latex.codecogs.com/png.latex?O(h%5E2)">: here <img src="https://latex.codecogs.com/png.latex?(%5Cbeta%20h)%5E2%20=%200.01"> with a prefactor of about <img src="https://latex.codecogs.com/png.latex?0.04">.</p>
+</section>
+</section>
+<section id="a-small-proof-of-concept-example-and-visualization" class="level2">
+<h2 data-anchor-id="a-small-proof-of-concept-example-and-visualization">3. A Small Proof of Concept Example and Visualization</h2>
+</section>
+<section id="scaling-up-and-solving-a-real-world-problem" class="level2">
+<h2 data-anchor-id="scaling-up-and-solving-a-real-world-problem">4. Scaling up and solving a real world problem</h2>
+
+
+</section>
+
+ ]]></description>
+  <category>Generative Modeling</category>
+  <category>Diffusion</category>
+  <category>Theory</category>
+  <guid>https://dgibb.github.io/posts/4/4/sde-model-of-diffusion/</guid>
+  <pubDate>Sat, 12 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="https://dgibb.github.io/posts/4/4/sde-model-of-diffusion/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
+<item>
+  <title>Score Based Diffusion</title>
+  <link>https://dgibb.github.io/posts/4/4/score-based-diffusion/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="intuition" class="level2">
+<h2 data-anchor-id="intuition">1. Intuition</h2>
+<p>Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.</p>
+<p><strong>DDIM</strong> (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution <img src="https://latex.codecogs.com/png.latex?q(x_t%20%5Cmid%20x_0)">, not on how you walked from <img src="https://latex.codecogs.com/png.latex?x_0"> to <img src="https://latex.codecogs.com/png.latex?x_t">. By swapping in a non-Markovian reverse process with zero injected noise (<img src="https://latex.codecogs.com/png.latex?%5Csigma_t%20=%200">), you can reuse the <em>exact same trained DDPM weights</em> and jump straight across 20–50 steps deterministically.</p>
+</section>
+<section id="deriving-the-math-behind-the-intuition" class="level2">
+<h2 data-anchor-id="deriving-the-math-behind-the-intuition">2. Deriving the Math Behind The Intuition</h2>
+<section id="score-matching-does-not-need-the-data-score" class="level5">
+<h5 data-anchor-id="score-matching-does-not-need-the-data-score"><strong>5. Score Matching Does Not Need the Data Score</strong></h5>
+<ol type="a">
+<li>Deriving Hyvärinen’s identity via integration by parts</li>
+</ol>
+<p>Write the expectation as an integral, substitute <img src="https://latex.codecogs.com/png.latex?p_%7B%5Ctext%7Bdata%7D%7D(x)%5C,s_d(x)%20=%20p'_%7B%5Ctext%7Bdata%7D%7D(x)">, and integrate by parts:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0A%5Cmathbb%7BE%7D%5Bs_d(X)%5C,s_%5Ctheta(X)%5D%0A&amp;=%20%5Cint_%7B-%5Cinfty%7D%5E%7B%5Cinfty%7D%20p_%7B%5Ctext%7Bdata%7D%7D(x)%5C,s_d(x)%5C,s_%5Ctheta(x)%5C,dx%20%5C%5C%0A&amp;=%20%5Cint_%7B-%5Cinfty%7D%5E%7B%5Cinfty%7D%20p'_%7B%5Ctext%7Bdata%7D%7D(x)%5C,s_%5Ctheta(x)%5C,dx%20%5C%5C%0A&amp;=%20%5CBig%5Bp_%7B%5Ctext%7Bdata%7D%7D(x)%5C,s_%5Ctheta(x)%5CBig%5D_%7B-%5Cinfty%7D%5E%7B%5Cinfty%7D%20-%20%5Cint_%7B-%5Cinfty%7D%5E%7B%5Cinfty%7D%20p_%7B%5Ctext%7Bdata%7D%7D(x)%5C,s'_%5Ctheta(x)%5C,dx.%0A%5Cend%7Baligned%7D%0A"></p>
+<p>The boundary term vanishes by assumption (<img src="https://latex.codecogs.com/png.latex?p_%7B%5Ctext%7Bdata%7D%7D(x)%5C,s_%5Ctheta(x)%20%5Cto%200"> as <img src="https://latex.codecogs.com/png.latex?x%20%5Cto%20%5Cpm%5Cinfty">), leaving <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5Bs_d(X)%5C,s_%5Ctheta(X)%5D%20=%20-%5Cmathbb%7BE%7D%5Bs'_%5Ctheta(X)%5D">. Now expand the square in the Fisher divergence <img src="https://latex.codecogs.com/png.latex?D_F">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0AD_F%0A&amp;=%20%5Cfrac%7B1%7D%7B2%7D%5Cmathbb%7BE%7D%5C!%5Cleft%5Bs_d(X)%5E2%5Cright%5D%20-%20%5Cmathbb%7BE%7D%5C!%5Cleft%5Bs_d(X)%5C,s_%5Ctheta(X)%5Cright%5D%20+%20%5Cfrac%7B1%7D%7B2%7D%5Cmathbb%7BE%7D%5C!%5Cleft%5Bs_%5Ctheta(X)%5E2%5Cright%5D%20%5C%5C%0A&amp;=%20%5Cunderbrace%7B%5Cmathbb%7BE%7D%5C!%5Cleft%5B%5Cfrac%7B1%7D%7B2%7Ds_%5Ctheta(X)%5E2%20+%20s'_%5Ctheta(X)%5Cright%5D%7D_%7BL_%7B%5Ctext%7BSM%7D%7D(%5Ctheta)%7D%20+%20%5Cunderbrace%7B%5Cfrac%7B1%7D%7B2%7D%5Cmathbb%7BE%7D%5C!%5Cleft%5Bs_d(X)%5E2%5Cright%5D%7D_%7BC%7D.%0A%5Cend%7Baligned%7D%0A"></p>
+<p>The constant <img src="https://latex.codecogs.com/png.latex?C%20=%20%5Cfrac%7B1%7D%7B2%7D%5Cmathbb%7BE%7D%5Bs_d(X)%5E2%5D"> does not depend on <img src="https://latex.codecogs.com/png.latex?%5Ctheta">. The remaining terms require only samples from <img src="https://latex.codecogs.com/png.latex?p_%7B%5Ctext%7Bdata%7D%7D"> and the model <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta">, not the unknown data score.</p>
+<ol start="2" type="a">
+<li>Explicit check for <img src="https://latex.codecogs.com/png.latex?p_%7B%5Ctext%7Bdata%7D%7D%20=%20%5Cmathcal%7BN%7D(0,%201)"> and <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta(x)%20=%20-ax"></li>
+</ol>
+<p>With <img src="https://latex.codecogs.com/png.latex?X%20%5Csim%20%5Cmathcal%7BN%7D(0,%201)">, we have <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5BX%5E2%5D%20=%201">.</p>
+<ul>
+<li><p><strong>Directly:</strong> <img src="https://latex.codecogs.com/png.latex?s_d(X)%20-%20s_%5Ctheta(X)%20=%20-X%20+%20aX%20=%20(a%20-%201)X">, so</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AD_F%20=%20%5Cfrac%7B1%7D%7B2%7D(a%20-%201)%5E2%5C,%5Cmathbb%7BE%7D%5BX%5E2%5D%20=%20%5Cfrac%7B1%7D%7B2%7D(a%20-%201)%5E2.%0A"></p></li>
+<li><p><strong>Score-matching loss:</strong> <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta(X)%5E2%20=%20a%5E2%20X%5E2"> and <img src="https://latex.codecogs.com/png.latex?s'_%5Ctheta(X)%20=%20-a">, so</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AL_%7B%5Ctext%7BSM%7D%7D(a)%20=%20%5Cfrac%7B1%7D%7B2%7Da%5E2%20-%20a.%0A"></p></li>
+<li><p><strong>Constant difference:</strong> For every <img src="https://latex.codecogs.com/png.latex?a">,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AD_F%20-%20L_%7B%5Ctext%7BSM%7D%7D(a)%20=%20%5Cfrac%7B1%7D%7B2%7D(a%5E2%20-%202a%20+%201)%20-%20%5Cfrac%7B1%7D%7B2%7Da%5E2%20+%20a%20=%20%5Cfrac%7B1%7D%7B2%7D,%0A"></p>
+<p>which matches <img src="https://latex.codecogs.com/png.latex?C%20=%20%5Cfrac%7B1%7D%7B2%7D%5Cmathbb%7BE%7D%5Bs_d(X)%5E2%5D%20=%20%5Cfrac%7B1%7D%7B2%7D%5Cmathbb%7BE%7D%5BX%5E2%5D%20=%20%5Cfrac%7B1%7D%7B2%7D">.</p></li>
+</ul>
+<p>Both objectives are minimized where <img src="https://latex.codecogs.com/png.latex?L'_%7B%5Ctext%7BSM%7D%7D(a)%20=%20a%20-%201%20=%200">, giving <img src="https://latex.codecogs.com/png.latex?a%20=%201"> (with second derivative <img src="https://latex.codecogs.com/png.latex?1%20%3E%200">). The fitted score is <img src="https://latex.codecogs.com/png.latex?-x">, which is exactly the data score. Notice that <img src="https://latex.codecogs.com/png.latex?L_%7B%5Ctext%7BSM%7D%7D"> can be negative (its minimum here is <img src="https://latex.codecogs.com/png.latex?-1/2">); only <img src="https://latex.codecogs.com/png.latex?D_F"> is a true divergence, and the two differ by the additive constant <img src="https://latex.codecogs.com/png.latex?C">.</p>
+<ol start="3" type="a">
+<li>Computational cost of <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7Bdiv%7D%20s_%5Ctheta(x)"> in high dimensions</li>
+</ol>
+<p>Computing <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7Bdiv%7D%20s_%5Ctheta(x)%20=%20%5Csum_%7Bi=1%7D%5Ed%20%5Cpartial%20s_%7B%5Ctheta,%20i%7D(x)%20/%20%5Cpartial%20x_i"> requires all <img src="https://latex.codecogs.com/png.latex?d"> diagonal entries of the Jacobian of <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta">. Because backpropagation computes the gradient of one scalar output at a time, obtaining all <img src="https://latex.codecogs.com/png.latex?d"> diagonal entries costs roughly <img src="https://latex.codecogs.com/png.latex?d"> backward passes through the network per data point—far too slow for images, where <img src="https://latex.codecogs.com/png.latex?d"> is in the tens of thousands or larger. <em>(Denoising score matching eliminates this term.)</em></p>
+<hr>
+</section>
+<section id="why-denoising-score-matching-learns-the-score-of-the-noisy-data" class="level5">
+<h5 data-anchor-id="why-denoising-score-matching-learns-the-score-of-the-noisy-data"><strong>6. Why Denoising Score Matching Learns the Score of the Noisy Data</strong></h5>
+<ol type="a">
+<li>Conditional score target vs.&nbsp;marginal noisy score</li>
+</ol>
+<p>Since <img src="https://latex.codecogs.com/png.latex?p_%5Csigma(x%20%5Cmid%20x_0)%20=%20%5Cmathcal%7BN%7D(x;%5C,%20x_0,%20%5Csigma%5E2%20I)">, we have <img src="https://latex.codecogs.com/png.latex?%5Clog%20p_%5Csigma(x%20%5Cmid%20x_0)%20=%20%5Ctext%7Bconst%7D%20-%20%5Cfrac%7B%5C%7Cx%20-%20x_0%5C%7C%5E2%7D%7B2%5Csigma%5E2%7D">, and therefore</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cnabla_x%20%5Clog%20p_%5Csigma(x%20%5Cmid%20x_0)%20=%20-%5Cfrac%7Bx%20-%20x_0%7D%7B%5Csigma%5E2%7D%20=%20-%5Cfrac%7B%5Csigma%20z%7D%7B%5Csigma%5E2%7D%20=%20-%5Cfrac%7Bz%7D%7B%5Csigma%7D.%0A"></p>
+<p>During training, we construct <img src="https://latex.codecogs.com/png.latex?x%20=%20x_0%20+%20%5Csigma%20z"> ourselves by sampling <img src="https://latex.codecogs.com/png.latex?x_0"> from the dataset and <img src="https://latex.codecogs.com/png.latex?z%20%5Csim%20%5Cmathcal%7BN%7D(0,%20I)">, so <img src="https://latex.codecogs.com/png.latex?z"> is already known and the target <img src="https://latex.codecogs.com/png.latex?-z/%5Csigma"> is free to compute. By contrast, <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20%5Clog%20p_%5Csigma(x)"> depends on <img src="https://latex.codecogs.com/png.latex?p_%5Csigma(x)%20=%20%5Cint%20p_%5Csigma(x%20%5Cmid%20x_0)%5C,p_%7B%5Ctext%7Bdata%7D%7D(x_0)%5C,dx_0">, an intractable integral over the unknown data distribution.</p>
+<ol start="2" type="a">
+<li>Parameter-independent constants and matching first terms</li>
+</ol>
+<p>The term <img src="https://latex.codecogs.com/png.latex?C_1%20=%20%5Cmathbb%7BE%7D_%7Bx%20%5Csim%20p_%5Csigma%7D%5B%5C%7C%5Cnabla_x%20%5Clog%20p_%5Csigma(x)%5C%7C%5E2%5D"> depends only on the noisy-data density, and by part (a), <img src="https://latex.codecogs.com/png.latex?C_2%20=%20%5Cmathbb%7BE%7D%5B%5C%7Cz%5C%7C%5E2%20/%20%5Csigma%5E2%5D%20=%20d%20/%20%5Csigma%5E2">. Neither contains the model <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta">, so neither depends on <img src="https://latex.codecogs.com/png.latex?%5Ctheta">.</p>
+<p>Although the first term of <img src="https://latex.codecogs.com/png.latex?J_%7B%5Ctext%7BDSM%7D%7D"> is an expectation over joint pairs <img src="https://latex.codecogs.com/png.latex?(x_0,%20x)">, the integrand <img src="https://latex.codecogs.com/png.latex?%5C%7Cs_%5Ctheta(x)%5C%7C%5E2"> depends only on <img src="https://latex.codecogs.com/png.latex?x">, whose marginal distribution is <img src="https://latex.codecogs.com/png.latex?p_%5Csigma">. Hence <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D_%7Bx_0,%20x%7D%5B%5C%7Cs_%5Ctheta(x)%5C%7C%5E2%5D%20=%20%5Cmathbb%7BE%7D_%7Bx%20%5Csim%20p_%5Csigma%7D%5B%5C%7Cs_%5Ctheta(x)%5C%7C%5E2%5D">, matching the first term of <img src="https://latex.codecogs.com/png.latex?J_%7B%5Ctext%7BESM%7D%7D">.</p>
+<ol start="3" type="a">
+<li>Equivalence of the cross terms</li>
+</ol>
+<p>Write the left-hand side as a double integral and apply the log-derivative identity <img src="https://latex.codecogs.com/png.latex?p%5C,%5Cnabla_x%20%5Clog%20p%20=%20%5Cnabla_x%20p"> to <img src="https://latex.codecogs.com/png.latex?p%20=%20p_%5Csigma(x%20%5Cmid%20x_0)">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0A%5Cmathbb%7BE%7D_%7Bx_0,%20x%7D%5C!%5Cleft%5Bs_%5Ctheta(x)%5ET%20%5Cnabla_x%20%5Clog%20p_%5Csigma(x%20%5Cmid%20x_0)%5Cright%5D%0A&amp;=%20%5Ciint%20p_%7B%5Ctext%7Bdata%7D%7D(x_0)%5C,p_%5Csigma(x%20%5Cmid%20x_0)%5C,s_%5Ctheta(x)%5ET%20%5Cnabla_x%20%5Clog%20p_%5Csigma(x%20%5Cmid%20x_0)%5C,dx_0%5C,dx%20%5C%5C%0A&amp;=%20%5Ciint%20p_%7B%5Ctext%7Bdata%7D%7D(x_0)%5C,s_%5Ctheta(x)%5ET%20%5Cnabla_x%20p_%5Csigma(x%20%5Cmid%20x_0)%5C,dx_0%5C,dx.%0A%5Cend%7Baligned%7D%0A"></p>
+<p>Integrate over <img src="https://latex.codecogs.com/png.latex?x_0"> first. Since <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta(x)"> does not depend on <img src="https://latex.codecogs.com/png.latex?x_0"> and we can move <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x"> outside the <img src="https://latex.codecogs.com/png.latex?x_0">-integral:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0A&amp;=%20%5Cint%20s_%5Ctheta(x)%5ET%20%5Cnabla_x%5C!%5Cleft(%5Cint%20p_%7B%5Ctext%7Bdata%7D%7D(x_0)%5C,p_%5Csigma(x%20%5Cmid%20x_0)%5C,dx_0%5Cright)%20dx%20%5C%5C%0A&amp;=%20%5Cint%20s_%5Ctheta(x)%5ET%20%5Cnabla_x%20p_%5Csigma(x)%5C,dx.%0A%5Cend%7Baligned%7D%0A"></p>
+<p>Finally, apply <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20p_%5Csigma%20=%20p_%5Csigma%5C,%5Cnabla_x%20%5Clog%20p_%5Csigma">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A=%20%5Cint%20p_%5Csigma(x)%5C,s_%5Ctheta(x)%5ET%20%5Cnabla_x%20%5Clog%20p_%5Csigma(x)%5C,dx%0A=%20%5Cmathbb%7BE%7D_%7Bx%20%5Csim%20p_%5Csigma%7D%5C!%5Cleft%5Bs_%5Ctheta(x)%5ET%20%5Cnabla_x%20%5Clog%20p_%5Csigma(x)%5Cright%5D.%0A"></p>
+<ol start="4" type="a">
+<li>Equivalence of objectives and the noise-level trade-off</li>
+</ol>
+<p>By parts (b) and (c), <img src="https://latex.codecogs.com/png.latex?J_%7B%5Ctext%7BDSM%7D%7D"> and <img src="https://latex.codecogs.com/png.latex?J_%7B%5Ctext%7BESM%7D%7D"> share the exact same <img src="https://latex.codecogs.com/png.latex?%5Ctheta">-dependent terms, so</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AJ_%7B%5Ctext%7BDSM%7D%7D(%5Ctheta)%20=%20J_%7B%5Ctext%7BESM%7D%7D(%5Ctheta)%20+%20(C_2%20-%20C_1).%0A"></p>
+<p>Because they have the same minimizer, denoising score matching learns the score of the <em>noisy</em> density <img src="https://latex.codecogs.com/png.latex?p_%5Csigma">, not the clean density <img src="https://latex.codecogs.com/png.latex?p_%7B%5Ctext%7Bdata%7D%7D">.</p>
+<ul>
+<li><strong>Large <img src="https://latex.codecogs.com/png.latex?%5Csigma">:</strong> <img src="https://latex.codecogs.com/png.latex?p_%5Csigma"> is spread widely off the data manifold, so the score is well-defined and easy to estimate even in regions with few training samples. However, <img src="https://latex.codecogs.com/png.latex?p_%5Csigma"> is far from <img src="https://latex.codecogs.com/png.latex?p_%7B%5Ctext%7Bdata%7D%7D">, leaving samples noisy.</li>
+<li><strong>Small <img src="https://latex.codecogs.com/png.latex?%5Csigma">:</strong> <img src="https://latex.codecogs.com/png.latex?p_%5Csigma"> closely approximates <img src="https://latex.codecogs.com/png.latex?p_%7B%5Ctext%7Bdata%7D%7D">, but its score is hard to learn accurately in low-density regions. This trade-off motivates learning the score across many noise levels.</li>
+</ul>
+<hr>
+</section>
+<section id="denoising-score-matching-at-one-noise-level-gaussian-data" class="level5">
+<h5 data-anchor-id="denoising-score-matching-at-one-noise-level-gaussian-data"><strong>7. Denoising Score Matching at One Noise Level (Gaussian Data)</strong></h5>
+<ol type="a">
+<li>Noisy-data distribution and score</li>
+</ol>
+<p>Because <img src="https://latex.codecogs.com/png.latex?X%20=%20X_0%20+%20%5Csigma%20Z"> is a sum of independent Gaussians, <img src="https://latex.codecogs.com/png.latex?X%20%5Csim%20%5Cmathcal%7BN%7D(%5Cmu,%20s%5E2%20+%20%5Csigma%5E2)">. For any <img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BN%7D(%5Cmu,%20v)">, <img src="https://latex.codecogs.com/png.latex?%5Clog%20p(x)%20=%20%5Ctext%7Bconst%7D%20-%20%5Cfrac%7B(x%20-%20%5Cmu)%5E2%7D%7B2v%7D">, so the score is <img src="https://latex.codecogs.com/png.latex?-%5Cfrac%7Bx%20-%20%5Cmu%7D%7Bv%7D">. Setting <img src="https://latex.codecogs.com/png.latex?v%20=%20s%5E2%20+%20%5Csigma%5E2"> yields</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cnabla_x%20%5Clog%20p_%5Csigma(x)%20=%20-%5Cfrac%7Bx%20-%20%5Cmu%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D.%0A"></p>
+<ol start="2" type="a">
+<li>Optimal score predictor and Tweedie’s denoiser relation</li>
+</ol>
+<p>Let <img src="https://latex.codecogs.com/png.latex?Y%20=%20-Z/%5Csigma">. Then <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5BY%5D%20=%200">, <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5BX%5D%20=%20%5Cmu">, <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7BVar%7D(X)%20=%20s%5E2%20+%20%5Csigma%5E2">, and since <img src="https://latex.codecogs.com/png.latex?X_0"> and <img src="https://latex.codecogs.com/png.latex?Z"> are independent,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Coperatorname%7BCov%7D(X,%20Y)%20=%20%5Coperatorname%7BCov%7D%5C!%5Cleft(X_0%20+%20%5Csigma%20Z,%5C,%20-%5Cfrac%7BZ%7D%7B%5Csigma%7D%5Cright)%20=%20-%5Cfrac%7B%5Csigma%7D%7B%5Csigma%7D%5Coperatorname%7BVar%7D(Z)%20=%20-1.%0A"></p>
+<p>Because <img src="https://latex.codecogs.com/png.latex?(X,%20Y)"> is jointly Gaussian, the minimizer of <img src="https://latex.codecogs.com/png.latex?J"> is</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Af%5E*(x)%20=%20%5Cmathbb%7BE%7D%5BY%20%5Cmid%20X%20=%20x%5D%20=%200%20+%20%5Cfrac%7B-1%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D(x%20-%20%5Cmu)%20=%20-%5Cfrac%7Bx%20-%20%5Cmu%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D,%0A"></p>
+<p>matching the exact score of <img src="https://latex.codecogs.com/png.latex?p_%5Csigma"> from part (a).</p>
+<p>For the optimal denoiser, <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7BCov%7D(X_0,%20X)%20=%20s%5E2">, so <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5BX_0%20%5Cmid%20X%20=%20x%5D%20=%20%5Cmu%20+%20%5Cfrac%7Bs%5E2%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D(x%20-%20%5Cmu)">. Meanwhile,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax%20+%20%5Csigma%5E2%20f%5E*(x)%0A=%20x%20-%20%5Cfrac%7B%5Csigma%5E2(x%20-%20%5Cmu)%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D%0A=%20%5Cmu%20+%20(x%20-%20%5Cmu)%5Cleft(1%20-%20%5Cfrac%7B%5Csigma%5E2%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D%5Cright)%0A=%20%5Cmu%20+%20%5Cfrac%7Bs%5E2%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D(x%20-%20%5Cmu).%0A"></p>
+<p>The two expressions are identical: knowing the score of <img src="https://latex.codecogs.com/png.latex?p_%5Csigma"> is equivalent to knowing the optimal MMSE denoiser.</p>
+<ol start="3" type="a">
+<li>Minimum achievable loss (irreducible variance)</li>
+</ol>
+<p>Expand the square in <img src="https://latex.codecogs.com/png.latex?J(f%5E*)%20=%20%5Cmathbb%7BE%7D%5C!%5Cleft%5B%5Cleft(f%5E*(X)%20+%20Z/%5Csigma%5Cright)%5E2%5Cright%5D">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AJ(f%5E*)%20=%20%5Cmathbb%7BE%7D%5C!%5Cleft%5Bf%5E*(X)%5E2%5Cright%5D%20+%20%5Cfrac%7B2%7D%7B%5Csigma%7D%5Cmathbb%7BE%7D%5C!%5Cleft%5Bf%5E*(X)Z%5Cright%5D%20+%20%5Cfrac%7B%5Cmathbb%7BE%7D%5BZ%5E2%5D%7D%7B%5Csigma%5E2%7D.%0A"></p>
+<p>Evaluate each term separately:</p>
+<ol type="1">
+<li><img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5C!%5Cleft%5Bf%5E*(X)%5E2%5Cright%5D%20=%20%5Cdfrac%7B%5Cmathbb%7BE%7D%5B(X%20-%20%5Cmu)%5E2%5D%7D%7B(s%5E2%20+%20%5Csigma%5E2)%5E2%7D%20=%20%5Cdfrac%7B1%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D">.</li>
+<li><img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5B(X%20-%20%5Cmu)Z%5D%20=%20%5Cmathbb%7BE%7D%5B(X_0%20-%20%5Cmu)Z%5D%20+%20%5Csigma%5C,%5Cmathbb%7BE%7D%5BZ%5E2%5D%20=%20%5Csigma">, so <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5C!%5Cleft%5Bf%5E*(X)Z%5Cright%5D%20=%20-%5Cdfrac%7B%5Csigma%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D">.</li>
+<li><img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5BZ%5E2%5D%20=%201">.</li>
+</ol>
+<p>Combining the three terms gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AJ(f%5E*)%20=%20%5Cfrac%7B1%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D%20-%20%5Cfrac%7B2%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D%20+%20%5Cfrac%7B1%7D%7B%5Csigma%5E2%7D%20=%20%5Cfrac%7B1%7D%7B%5Csigma%5E2%7D%20-%20%5Cfrac%7B1%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D%20=%20%5Cfrac%7Bs%5E2%7D%7B%5Csigma%5E2(s%5E2%20+%20%5Csigma%5E2)%7D%20%3E%200.%0A"></p>
+<p>The loss remains strictly positive because the target <img src="https://latex.codecogs.com/png.latex?-Z/%5Csigma"> is still random even after observing <img src="https://latex.codecogs.com/png.latex?X">; the score is only its conditional average, and the remaining spread cannot be predicted. For <img src="https://latex.codecogs.com/png.latex?s%5E2%20=%201">:</p>
+<ul>
+<li><img src="https://latex.codecogs.com/png.latex?%5Csigma%20=%200.1">: <img src="https://latex.codecogs.com/png.latex?100%20-%201/1.01%20%5Capprox%2099.01"></li>
+<li><img src="https://latex.codecogs.com/png.latex?%5Csigma%20=%201">: <img src="https://latex.codecogs.com/png.latex?1%20-%200.5%20=%200.5"></li>
+<li><img src="https://latex.codecogs.com/png.latex?%5Csigma%20=%2010">: <img src="https://latex.codecogs.com/png.latex?0.01%20-%201/101%20%5Capprox%209.90%20%5Ctimes%2010%5E%7B-5%7D"></li>
+</ul>
+<ol start="4" type="a">
+<li>Noise-prediction weighting <img src="https://latex.codecogs.com/png.latex?%5Clambda(%5Csigma)%20=%20%5Csigma%5E2"></li>
+</ol>
+<p>Substituting <img src="https://latex.codecogs.com/png.latex?%5Ctilde%7B%5Cepsilon%7D(x)%20=%20-%5Csigma%20f(x)">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Csigma%5E2%5Cleft(f(X)%20+%20%5Cfrac%7BZ%7D%7B%5Csigma%7D%5Cright)%5E2%20=%20%5Cleft(%5Csigma%20f(X)%20+%20Z%5Cright)%5E2%20=%20%5Cleft(-%5Ctilde%7B%5Cepsilon%7D(X)%20+%20Z%5Cright)%5E2%20=%20%5Cleft(%5Ctilde%7B%5Cepsilon%7D(X)%20-%20Z%5Cright)%5E2.%0A"></p>
+<p>Taking expectations yields <img src="https://latex.codecogs.com/png.latex?%5Csigma%5E2%20J(f)%20=%20%5Cmathbb%7BE%7D%5C!%5Cleft%5B(%5Ctilde%7B%5Cepsilon%7D(X)%20-%20Z)%5E2%5Cright%5D">—the weighted loss trains the network to predict the added noise <img src="https://latex.codecogs.com/png.latex?Z">, just as in DDPM. Using part (c), <img src="https://latex.codecogs.com/png.latex?%5Csigma%5E2%20J(f%5E*)%20=%20%5Cfrac%7Bs%5E2%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D">:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Noise Level <img src="https://latex.codecogs.com/png.latex?%5Csigma"></th>
+<th style="text-align: center;">Unweighted Min Loss <img src="https://latex.codecogs.com/png.latex?J(f%5E*)"></th>
+<th style="text-align: center;">Weighted Min Loss <img src="https://latex.codecogs.com/png.latex?%5Csigma%5E2%20J(f%5E*)"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.1"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?99.01"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.9901"></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?1"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.5"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.5"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?10"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?9.90%20%5Ctimes%2010%5E%7B-5%7D"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.0099"></td>
+</tr>
+</tbody>
+</table>
+<p>Without weighting, the minimum loss spans six orders of magnitude (from <img src="https://latex.codecogs.com/png.latex?%5Capprox%2099"> down to <img src="https://latex.codecogs.com/png.latex?%5Capprox%2010%5E%7B-4%7D">), so small-<img src="https://latex.codecogs.com/png.latex?%5Csigma"> levels would completely dominate an unweighted sum across noise levels. Multiplying by <img src="https://latex.codecogs.com/png.latex?%5Csigma%5E2"> keeps the minimum loss <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7Bs%5E2%7D%7Bs%5E2%20+%20%5Csigma%5E2%7D"> inside <img src="https://latex.codecogs.com/png.latex?(0,%201)"> for every <img src="https://latex.codecogs.com/png.latex?%5Csigma">—and even the trivial predictor <img src="https://latex.codecogs.com/png.latex?%5Ctilde%7B%5Cepsilon%7D%20=%200"> has loss <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5BZ%5E2%5D%20=%201">—putting all noise levels on a comparable scale.</p>
+<hr>
+</section>
+<section id="the-ancestral-sampler-derivation-and-a-test" class="level5">
+<h5 data-anchor-id="the-ancestral-sampler-derivation-and-a-test"><strong>8. The Ancestral Sampler: Derivation and a Test</strong></h5>
+<ol type="a">
+<li>Marginal distribution of the forward chain</li>
+</ol>
+<p>Unrolling the recursion gives <img src="https://latex.codecogs.com/png.latex?x_%5Cell%20=%20x_0%20+%20%5Csqrt%7B%5CDelta_1%7D%5C,z_1%20+%20%5Cdots%20+%20%5Csqrt%7B%5CDelta_%5Cell%7D%5C,z_%5Cell">. Conditioned on <img src="https://latex.codecogs.com/png.latex?x_0">, this is <img src="https://latex.codecogs.com/png.latex?x_0"> plus a sum of independent Gaussian vectors, so it is Gaussian with mean <img src="https://latex.codecogs.com/png.latex?x_0"> and covariance</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A(%5CDelta_1%20+%20%5Cdots%20+%20%5CDelta_%5Cell)I%0A=%20%5CBig%5B(%5Csigma_1%5E2%20-%20%5Csigma_0%5E2)%20+%20(%5Csigma_2%5E2%20-%20%5Csigma_1%5E2)%20+%20%5Cdots%20+%20(%5Csigma_%5Cell%5E2%20-%20%5Csigma_%7B%5Cell-1%7D%5E2)%5CBig%5DI%0A=%20%5Csigma_%5Cell%5E2%20I,%0A"></p>
+<p>because the sum telescopes and <img src="https://latex.codecogs.com/png.latex?%5Csigma_0%20=%200">. Thus <img src="https://latex.codecogs.com/png.latex?x_%5Cell%20%5Cmid%20x_0%20%5Csim%20%5Cmathcal%7BN%7D(x_0,%20%5Csigma_%5Cell%5E2%20I)">, identical in distribution to <img src="https://latex.codecogs.com/png.latex?x_0%20+%20%5Csigma_%5Cell%20z">, so <img src="https://latex.codecogs.com/png.latex?x_%5Cell"> has marginal density <img src="https://latex.codecogs.com/png.latex?p_%7B%5Csigma_%5Cell%7D">.</p>
+<ol start="2" type="a">
+<li>Deriving the approximate reverse step by completing the square</li>
+</ol>
+<p>Take logarithms of Bayes’ formula and substitute the first-order Taylor expansion. All terms independent of <img src="https://latex.codecogs.com/png.latex?x_%7B%5Cell-1%7D"> (including <img src="https://latex.codecogs.com/png.latex?%5Clog%20p_%7B%5Csigma_%7B%5Cell-1%7D%7D(x_%5Cell)">) are absorbed into a constant. Setting <img src="https://latex.codecogs.com/png.latex?u%20=%20x_%7B%5Cell-1%7D%20-%20x_%5Cell">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Clog%20p(x_%7B%5Cell-1%7D%20%5Cmid%20x_%5Cell)%20%5Capprox%20%5Ctext%7Bconst%7D%20+%20s%5ET%20u%20-%20%5Cfrac%7B%5C%7Cu%5C%7C%5E2%7D%7B2%5CDelta_%5Cell%7D.%0A"></p>
+<p>Complete the square in <img src="https://latex.codecogs.com/png.latex?u">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0As%5ET%20u%20-%20%5Cfrac%7B%5C%7Cu%5C%7C%5E2%7D%7B2%5CDelta_%5Cell%7D%0A=%20-%5Cfrac%7B1%7D%7B2%5CDelta_%5Cell%7D%5Cleft(%5C%7Cu%5C%7C%5E2%20-%202%5CDelta_%5Cell%5C,s%5ET%20u%5Cright)%0A=%20-%5Cfrac%7B1%7D%7B2%5CDelta_%5Cell%7D%5C%7Cu%20-%20%5CDelta_%5Cell%20s%5C%7C%5E2%20+%20%5Cfrac%7B%5CDelta_%5Cell%7D%7B2%7D%5C%7Cs%5C%7C%5E2.%0A"></p>
+<p>Because <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7B%5CDelta_%5Cell%7D%7B2%7D%5C%7Cs%5C%7C%5E2"> does not depend on <img src="https://latex.codecogs.com/png.latex?u">, we obtain <img src="https://latex.codecogs.com/png.latex?u%20%5Capprox%20%5Cmathcal%7BN%7D(%5CDelta_%5Cell%20s,%5C,%20%5CDelta_%5Cell%20I)">, and hence <img src="https://latex.codecogs.com/png.latex?x_%7B%5Cell-1%7D%20=%20x_%5Cell%20+%20u%20%5Capprox%20%5Cmathcal%7BN%7D(x_%5Cell%20+%20%5CDelta_%5Cell%20s,%5C,%20%5CDelta_%5Cell%20I)">. This produces the ancestral sampling update:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7B%5Cell-1%7D%20=%20x_%5Cell%20+%20(%5Csigma_%5Cell%5E2%20-%20%5Csigma_%7B%5Cell-1%7D%5E2)%5C,s_%5Ctheta(x_%5Cell,%20%5Csigma_%5Cell)%20+%20%5Csqrt%7B%5Csigma_%5Cell%5E2%20-%20%5Csigma_%7B%5Cell-1%7D%5E2%7D%5C,z,%20%5Cqquad%20z%20%5Csim%20%5Cmathcal%7BN%7D(0,%20I).%0A"></p>
+<ol start="3" type="a">
+<li>1D Gaussian variance test and discretization error scaling</li>
+</ol>
+<p>Set <img src="https://latex.codecogs.com/png.latex?b%20=%20%5Ctau%5E2%20+%20%5Csigma_%5Cell%5E2"> and <img src="https://latex.codecogs.com/png.latex?a%20=%20%5Ctau%5E2%20+%20%5Csigma_%7B%5Cell-1%7D%5E2">, so that <img src="https://latex.codecogs.com/png.latex?a%20=%20b%20-%20%5CDelta_%5Cell">. Plugging the exact score <img src="https://latex.codecogs.com/png.latex?-x_%5Cell%20/%20b"> into the step gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7B%5Cell-1%7D%20=%20x_%5Cell%20-%20%5Cfrac%7B%5CDelta_%5Cell%7D%7Bb%7Dx_%5Cell%20+%20%5Csqrt%7B%5CDelta_%5Cell%7D%5C,z%20=%20%5Cfrac%7Ba%7D%7Bb%7Dx_%5Cell%20+%20%5Csqrt%7B%5CDelta_%5Cell%7D%5C,z.%0A"></p>
+<p>Because <img src="https://latex.codecogs.com/png.latex?x_%5Cell%20%5Csim%20%5Cmathcal%7BN%7D(0,%20b)"> is independent of <img src="https://latex.codecogs.com/png.latex?z%20%5Csim%20%5Cmathcal%7BN%7D(0,%201)">, <img src="https://latex.codecogs.com/png.latex?x_%7B%5Cell-1%7D"> is Gaussian with mean <img src="https://latex.codecogs.com/png.latex?0"> and variance</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Av%20=%20%5Cfrac%7Ba%5E2%7D%7Bb%5E2%7D%5C,b%20+%20%5CDelta_%5Cell%20=%20%5Cfrac%7Ba%5E2%7D%7Bb%7D%20+%20(b%20-%20a).%0A"></p>
+<p>Subtracting the exact target variance <img src="https://latex.codecogs.com/png.latex?a">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Av%20-%20a%20=%20%5Cfrac%7Ba%5E2%20-%202ab%20+%20b%5E2%7D%7Bb%7D%20=%20%5Cfrac%7B(b%20-%20a)%5E2%7D%7Bb%7D%20=%20%5Cfrac%7B%5CDelta_%5Cell%5E2%7D%7Bb%7D,%0A"></p>
+<p>which gives <img src="https://latex.codecogs.com/png.latex?v%20=%20(%5Ctau%5E2%20+%20%5Csigma_%7B%5Cell-1%7D%5E2)%20+%20%5Cdfrac%7B%5CDelta_%5Cell%5E2%7D%7B%5Ctau%5E2%20+%20%5Csigma_%5Cell%5E2%7D">.</p>
+<p>Evaluating for <img src="https://latex.codecogs.com/png.latex?%5Ctau%5E2%20=%201"> and <img src="https://latex.codecogs.com/png.latex?%5Csigma_%5Cell%5E2%20=%201"> (so <img src="https://latex.codecogs.com/png.latex?b%20=%202">):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Target <img src="https://latex.codecogs.com/png.latex?%5Csigma_%7B%5Cell-1%7D%5E2"></th>
+<th style="text-align: center;">Step Size <img src="https://latex.codecogs.com/png.latex?%5CDelta_%5Cell"></th>
+<th style="text-align: center;">True Variance <img src="https://latex.codecogs.com/png.latex?a"></th>
+<th style="text-align: center;">Sampler Variance <img src="https://latex.codecogs.com/png.latex?v"></th>
+<th style="text-align: center;">Variance Error <img src="https://latex.codecogs.com/png.latex?v%20-%20a"></th>
+<th style="text-align: center;">Relative Error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.64"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.36"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?1.64"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?1.7048"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.0648"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?%5Capprox%204.0%5C%25"></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.81"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.19"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?1.81"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?1.82805"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.01805"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?%5Capprox%201.0%5C%25"></td>
+</tr>
+</tbody>
+</table>
+<p>The error ratio is <img src="https://latex.codecogs.com/png.latex?0.0648%20/%200.01805%20%5Capprox%203.59%20=%20(0.36%20/%200.19)%5E2">: roughly halving <img src="https://latex.codecogs.com/png.latex?%5CDelta_%5Cell"> shrinks the single-step error by roughly a factor of <img src="https://latex.codecogs.com/png.latex?4">, because the error scales as <img src="https://latex.codecogs.com/png.latex?%5CDelta_%5Cell%5E2">. This is the cost of the local approximations in part (b). Over <img src="https://latex.codecogs.com/png.latex?K"> equal steps, the per-step error is <img src="https://latex.codecogs.com/png.latex?O(1/K%5E2)"> and the cumulative error is <img src="https://latex.codecogs.com/png.latex?O(1/K)">, vanishing as the step size shrinks.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Remark: Exact Gaussian Reverse Conditional
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In this 1D Gaussian setting, the exact reverse conditional is <img src="https://latex.codecogs.com/png.latex?p(x_%7B%5Cell-1%7D%20%5Cmid%20x_%5Cell)%20=%20%5Cmathcal%7BN%7D%5C!%5Cleft(%5Cfrac%7Ba%7D%7Bb%7Dx_%5Cell,%5C,%20%5Cfrac%7Ba%7D%7Bb%7D%5CDelta_%5Cell%5Cright)">. The ancestral sampler gets the mean exactly right, but injects variance <img src="https://latex.codecogs.com/png.latex?%5CDelta_%5Cell"> instead of the slightly smaller <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7Ba%7D%7Bb%7D%5CDelta_%5Cell"> (which would yield the exact variance <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7Ba%5E2%7D%7Bb%7D%20+%20%5Cfrac%7Ba%7D%7Bb%7D%5CDelta_%5Cell%20=%20a">).</p>
+</div>
+</div>
+</section>
+</section>
+<section id="a-small-proof-of-concept-example-and-visualization" class="level2">
+<h2 data-anchor-id="a-small-proof-of-concept-example-and-visualization">3. A Small Proof of Concept Example and Visualization</h2>
+</section>
+<section id="scaling-up-and-solving-a-real-world-problem" class="level2">
+<h2 data-anchor-id="scaling-up-and-solving-a-real-world-problem">4. Scaling up and solving a real world problem</h2>
+
+
+</section>
+
+ ]]></description>
+  <category>Generative Modeling</category>
+  <category>Diffusion</category>
+  <category>Theory</category>
+  <guid>https://dgibb.github.io/posts/4/4/score-based-diffusion/</guid>
+  <pubDate>Fri, 11 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="https://dgibb.github.io/posts/4/4/score-based-diffusion/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
+<item>
+  <title>From DDPM to DDIM: Making Diffusion Deterministic and Fast</title>
+  <link>https://dgibb.github.io/posts/4/4/ddpm-to-ddim/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="intuition" class="level2">
+<h2 data-anchor-id="intuition">1. Intuition</h2>
+<p>Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.</p>
+<p><strong>DDIM</strong> (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution <img src="https://latex.codecogs.com/png.latex?q(x_t%20%5Cmid%20x_0)">, not on how you walked from <img src="https://latex.codecogs.com/png.latex?x_0"> to <img src="https://latex.codecogs.com/png.latex?x_t">. By swapping in a non-Markovian reverse process with zero injected noise (<img src="https://latex.codecogs.com/png.latex?%5Csigma_t%20=%200">), you can reuse the <em>exact same trained DDPM weights</em> and jump straight across 20–50 steps deterministically.</p>
+</section>
+<section id="deriving-the-math-behind-the-intuition" class="level2">
+<h2 data-anchor-id="deriving-the-math-behind-the-intuition">2. Deriving the Math Behind The Intuition</h2>
+<section id="ddim-a-non-markovian-forward-process-with-ddpm-marginals" class="level5">
+<h5 data-anchor-id="ddim-a-non-markovian-forward-process-with-ddpm-marginals"><strong>1. DDIM: A Non-Markovian Forward Process with DDPM Marginals</strong></h5>
+<p><strong>(a) Marginal distribution of <img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D"> given <img src="https://latex.codecogs.com/png.latex?x_0"></strong></p>
+<p>Hold <img src="https://latex.codecogs.com/png.latex?x_0"> fixed and apply the linear-Gaussian marginal identity with <img src="https://latex.codecogs.com/png.latex?X%20=%20x_t"> and <img src="https://latex.codecogs.com/png.latex?Y%20=%20x_%7Bt-1%7D">. The inputs are</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cmu_X%20=%20%5Csqrt%7B%5Calpha_t%7D%5C,x_0,%20%5Cqquad%20%5CSigma_X%20=%20(1%20-%20%5Calpha_t)I,%20%5Cqquad%20A%20=%20A_t%20I,%20%5Cqquad%20b%20=%20B_t%20x_0,%20%5Cqquad%20%5CSigma_%7BY%20%5Cmid%20X%7D%20=%20%5Csigma_t%5E2%20I.%0A"></p>
+<p>Applying the identity gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-1%7D%20%5Cmid%20x_0%20%5Csim%20%5Cmathcal%7BN%7D%5C!%5Cleft((A_t%5Csqrt%7B%5Calpha_t%7D%20+%20B_t)%5C,x_0,%5C;%20%5Cbig(A_t%5E2(1%20-%20%5Calpha_t)%20+%20%5Csigma_t%5E2%5Cbig)I%5Cright).%0A"></p>
+<p><strong>(b) Matching the DDPM marginal at step <img src="https://latex.codecogs.com/png.latex?t%20-%201"></strong></p>
+<p>We need the mean and covariance from part (a) to match <img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BN%7D%5C!%5Cleft(%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,x_0,%5C;%20(1%20-%20%5Calpha_%7Bt-1%7D)I%5Cright)">.</p>
+<ul>
+<li><p><strong>Covariance:</strong> Setting <img src="https://latex.codecogs.com/png.latex?A_t%5E2(1%20-%20%5Calpha_t)%20+%20%5Csigma_t%5E2%20=%201%20-%20%5Calpha_%7Bt-1%7D"> gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AA_t%5E2%20=%20%5Cfrac%7B1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Csigma_t%5E2%7D%7B1%20-%20%5Calpha_t%7D.%0A"></p>
+<p>Because the left-hand side is a square and <img src="https://latex.codecogs.com/png.latex?1%20-%20%5Calpha_t%20%3E%200">, this requires <img src="https://latex.codecogs.com/png.latex?%5Csigma_t%5E2%20%5Cle%201%20-%20%5Calpha_%7Bt-1%7D">. Taking the nonnegative root (<img src="https://latex.codecogs.com/png.latex?A_t%20%5Cge%200">) yields</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AA_t%20=%20%5Csqrt%7B%5Cfrac%7B1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Csigma_t%5E2%7D%7B1%20-%20%5Calpha_t%7D%7D.%0A"></p></li>
+<li><p><strong>Mean:</strong> Matching <img src="https://latex.codecogs.com/png.latex?(A_t%5Csqrt%7B%5Calpha_t%7D%20+%20B_t)%5C,x_0%20=%20%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,x_0"> for all <img src="https://latex.codecogs.com/png.latex?x_0"> gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AB_t%20=%20%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%20-%20%5Csqrt%7B%5Calpha_t%7D%5C,A_t.%0A"></p></li>
+<li><p><strong>Standard DDIM form:</strong> Substituting <img src="https://latex.codecogs.com/png.latex?B_t"> and then <img src="https://latex.codecogs.com/png.latex?A_t"> into the conditional mean:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0AA_t%20x_t%20+%20B_t%20x_0%0A&amp;=%20A_t%20x_t%20+%20%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,x_0%20-%20%5Csqrt%7B%5Calpha_t%7D%5C,A_t%20x_0%20%5C%5C%0A&amp;=%20%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,x_0%20+%20A_t%5Cleft(x_t%20-%20%5Csqrt%7B%5Calpha_t%7D%5C,x_0%5Cright)%20%5C%5C%0A&amp;=%20%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,x_0%20+%20%5Csqrt%7B1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Csigma_t%5E2%7D%5C,%5Cfrac%7Bx_t%20-%20%5Csqrt%7B%5Calpha_t%7D%5C,x_0%7D%7B%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D.%0A%5Cend%7Baligned%7D%0A"></p></li>
+</ul>
+<p><strong>(c) Why every <img src="https://latex.codecogs.com/png.latex?x_t"> retains the DDPM marginal</strong></p>
+<p>Proceed by backward induction from <img src="https://latex.codecogs.com/png.latex?t%20=%20T">. At <img src="https://latex.codecogs.com/png.latex?t%20=%20T">, the marginal <img src="https://latex.codecogs.com/png.latex?q_%5Csigma(x_T%20%5Cmid%20x_0)"> is the DDPM marginal by definition. If <img src="https://latex.codecogs.com/png.latex?x_t%20%5Cmid%20x_0%20%5Csim%20%5Cmathcal%7BN%7D%5C!%5Cleft(%5Csqrt%7B%5Calpha_t%7D%5C,x_0,%5C,%20(1%20-%20%5Calpha_t)I%5Cright)">, then generating <img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D"> via <img src="https://latex.codecogs.com/png.latex?q_%5Csigma(x_%7Bt-1%7D%20%5Cmid%20x_t,%20x_0)"> with the <img src="https://latex.codecogs.com/png.latex?A_t"> and <img src="https://latex.codecogs.com/png.latex?B_t"> from part (b) guarantees <img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D%20%5Cmid%20x_0%20%5Csim%20%5Cmathcal%7BN%7D%5C!%5Cleft(%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,x_0,%5C,%20(1%20-%20%5Calpha_%7Bt-1%7D)I%5Cright)">. Thus the DDPM marginal holds for all <img src="https://latex.codecogs.com/png.latex?t%20=%20T,%20T%20-%201,%20%5Cdots,%201">, which is why the DDPM training objective—depending only on <img src="https://latex.codecogs.com/png.latex?q(x_t%20%5Cmid%20x_0)">—can be reused unchanged for DDIM.</p>
+<p><strong>(d) Numerical extremes (<img src="https://latex.codecogs.com/png.latex?%5Calpha_%7Bt-1%7D%20=%200.64">, <img src="https://latex.codecogs.com/png.latex?%5Calpha_t%20=%200.36">)</strong></p>
+<p>Here <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%20=%200.8">, <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Calpha_%7Bt-1%7D%7D%20=%200.6">, <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Calpha_t%7D%20=%200.6">, and <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Calpha_t%7D%20=%200.8">.</p>
+<ul>
+<li><p><strong>Deterministic extreme (<img src="https://latex.codecogs.com/png.latex?%5Csigma_t%20=%200">):</strong></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AA_t%20=%20%5Csqrt%7B%5Cfrac%7B0.36%7D%7B0.64%7D%7D%20=%200.75,%20%5Cqquad%20B_t%20=%200.8%20-%200.6%20%5Ctimes%200.75%20=%200.35.%0A"></p>
+<p>This gives <img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D%20=%200.75%5C,x_t%20+%200.35%5C,x_0"> with zero added noise: <img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D"> is a deterministic function of <img src="https://latex.codecogs.com/png.latex?x_t"> and <img src="https://latex.codecogs.com/png.latex?x_0">. <em>(Variance check: <img src="https://latex.codecogs.com/png.latex?A_t%5E2(1%20-%20%5Calpha_t)%20=%200.5625%20%5Ctimes%200.64%20=%200.36%20=%201%20-%20%5Calpha_%7Bt-1%7D">.)</em></p></li>
+<li><p><strong>Maximum-noise extreme (<img src="https://latex.codecogs.com/png.latex?%5Csigma_t%5E2%20=%201%20-%20%5Calpha_%7Bt-1%7D%20=%200.36">):</strong></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AA_t%20=%20%5Csqrt%7B%5Cfrac%7B0.36%20-%200.36%7D%7B0.64%7D%7D%20=%200,%20%5Cqquad%20B_t%20=%200.8%20-%200%20=%200.8.%0A"></p>
+<p>This gives <img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D%20=%200.8%5C,x_0%20+%200.6%5C,z'"> with fresh noise <img src="https://latex.codecogs.com/png.latex?z'%20%5Csim%20%5Cmathcal%7BN%7D(0,%20I)">. Here <img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D"> does not depend on <img src="https://latex.codecogs.com/png.latex?x_t"> at all—it is an independent draw from <img src="https://latex.codecogs.com/png.latex?q(x_%7Bt-1%7D%20%5Cmid%20x_0)">.</p></li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Remark: Recovering the DDPM Posterior
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Varying <img src="https://latex.codecogs.com/png.latex?%5Csigma_t"> interpolates between these two extremes. Choosing <img src="https://latex.codecogs.com/png.latex?%5Csigma_t%5E2%20=%20%5Ctilde%7B%5Cbeta%7D_t">, where <img src="https://latex.codecogs.com/png.latex?%5Cbeta_t%20=%201%20-%20%5Calpha_t/%5Calpha_%7Bt-1%7D%20=%200.4375"> and <img src="https://latex.codecogs.com/png.latex?%5Ctilde%7B%5Cbeta%7D_t%20=%20%5Cfrac%7B0.36%7D%7B0.64%7D%20%5Ctimes%200.4375%20=%200.24609375">, produces <img src="https://latex.codecogs.com/png.latex?A_t%20=%200.421875"> and <img src="https://latex.codecogs.com/png.latex?B_t%20=%200.546875">. These match the exact DDPM posterior coefficients <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Cbeta_t%7D%5C,%5Cfrac%7B1%20-%20%5Calpha_%7Bt-1%7D%7D%7B1%20-%20%5Calpha_t%7D"> and <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7B%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,%5Cbeta_t%7D%7B1%20-%20%5Calpha_t%7D"> of <img src="https://latex.codecogs.com/png.latex?q(x_%7Bt-1%7D%20%5Cmid%20x_t,%20x_0)">, confirming that DDPM is one member of the DDIM family.</p>
+</div>
+</div>
+<hr>
+</section>
+<section id="the-ddim-sampler-and-its-link-to-ddpm" class="level5">
+<h5 data-anchor-id="the-ddim-sampler-and-its-link-to-ddpm"><strong>2. The DDIM Sampler and Its Link to DDPM</strong></h5>
+<p><strong>(a) Simplified sampler form and noise variance</strong></p>
+<p>From the definition <img src="https://latex.codecogs.com/png.latex?%5Chat%7Bx%7D_0%20=%20%5Cfrac%7Bx_t%20-%20%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,%5Cepsilon_%5Ctheta%7D%7B%5Csqrt%7B%5Calpha_t%7D%7D">, we have <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Calpha_t%7D%5C,%5Chat%7Bx%7D_0%20=%20x_t%20-%20%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,%5Cepsilon_%5Ctheta">, so</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7Bx_t%20-%20%5Csqrt%7B%5Calpha_t%7D%5C,%5Chat%7Bx%7D_0%7D%7B%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D%20=%20%5Cepsilon_%5Ctheta.%0A"></p>
+<p>Substituting this into the DDIM update yields</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-1%7D%20=%20%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,%5Chat%7Bx%7D_0%20+%20%5Csqrt%7B1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Csigma_t%5E2%7D%5C,%5Cepsilon_%5Ctheta%20+%20%5Csigma_t%20z.%0A"></p>
+<ul>
+<li><p><strong>Role of each term:</strong> The first term is the predicted clean sample <img src="https://latex.codecogs.com/png.latex?%5Chat%7Bx%7D_0">, scaled to the signal level <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D"> of step <img src="https://latex.codecogs.com/png.latex?t%20-%201">. The second term points back along the <em>predicted</em> noise direction <img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%5Ctheta">. The third term injects <em>fresh</em> random noise <img src="https://latex.codecogs.com/png.latex?z%20%5Csim%20%5Cmathcal%7BN%7D(0,%20I)">.</p></li>
+<li><p><strong>Sum of squared noise coefficients:</strong></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cleft(1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Csigma_t%5E2%5Cright)%20+%20%5Csigma_t%5E2%20=%201%20-%20%5Calpha_%7Bt-1%7D,%0A"></p>
+<p>which equals the noise variance of <img src="https://latex.codecogs.com/png.latex?q(x_%7Bt-1%7D%20%5Cmid%20x_0)%20=%20%5Cmathcal%7BN%7D%5C!%5Cleft(%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,x_0,%5C,%20(1%20-%20%5Calpha_%7Bt-1%7D)I%5Cright)">.</p></li>
+<li><p><strong>Why this gives the exact variance in the forward construction:</strong> With the true <img src="https://latex.codecogs.com/png.latex?x_0">, the middle term uses <img src="https://latex.codecogs.com/png.latex?%5Cepsilon%20=%20(x_t%20-%20%5Csqrt%7B%5Calpha_t%7D%5C,x_0)/%5Csqrt%7B1%20-%20%5Calpha_t%7D%20%5Csim%20%5Cmathcal%7BN%7D(0,%20I)">, which is independent of <img src="https://latex.codecogs.com/png.latex?z">. Therefore, the combined noise <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Csigma_t%5E2%7D%5C,%5Cepsilon%20+%20%5Csigma_t%20z"> is Gaussian with covariance <img src="https://latex.codecogs.com/png.latex?%5Cbig%5B(1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Csigma_t%5E2)%20+%20%5Csigma_t%5E2%5Cbig%5DI%20=%20(1%20-%20%5Calpha_%7Bt-1%7D)I">. The parameter <img src="https://latex.codecogs.com/png.latex?%5Csigma_t"> controls how this total noise budget is split between existing noise from <img src="https://latex.codecogs.com/png.latex?x_t"> and newly sampled noise. <em>(During reverse sampling, <img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%5Ctheta"> is only an estimate computed from <img src="https://latex.codecogs.com/png.latex?x_t">, so this coefficient identity alone does not guarantee the output achieves the same variance—as shown in Section 3.)</em></p></li>
+</ul>
+<p><strong>(b) Rewriting in terms of <img src="https://latex.codecogs.com/png.latex?x_t"> and <img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%5Ctheta"></strong></p>
+<p>Using <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Calpha_%7Bt-1%7D/%5Calpha_t%7D%20=%201/%5Csqrt%7B1%20-%20%5Cbeta_t%7D">,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%5C,%5Chat%7Bx%7D_0%0A=%20%5Csqrt%7B%5Cfrac%7B%5Calpha_%7Bt-1%7D%7D%7B%5Calpha_t%7D%7D%5Cleft(x_t%20-%20%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,%5Cepsilon_%5Ctheta%5Cright)%0A=%20%5Cfrac%7B1%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%7D%5C,x_t%20-%20%5Cfrac%7B%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%7D%5C,%5Cepsilon_%5Ctheta.%0A"></p>
+<p>Adding the remaining two terms from part (a) gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-1%7D%20=%20%5Cfrac%7B1%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%7D%5C,x_t%20+%20c_t%5C,%5Cepsilon_%5Ctheta%20+%20%5Csigma_t%20z,%0A%5Cqquad%0Ac_t%20=%20%5Csqrt%7B1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Csigma_t%5E2%7D%20-%20%5Cfrac%7B%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%7D.%0A"></p>
+<p><strong>(c) Recovering the DDPM sampler at <img src="https://latex.codecogs.com/png.latex?%5Csigma_t%5E2%20=%20%5Ctilde%7B%5Cbeta%7D_t"></strong></p>
+<ul>
+<li><p><strong>Algebraic identity:</strong> Since <img src="https://latex.codecogs.com/png.latex?%5Calpha_t%20=%20(1%20-%20%5Cbeta_t)%5Calpha_%7Bt-1%7D">,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A(1%20-%20%5Calpha_t)%20-%20%5Cbeta_t%20=%20(1%20-%20%5Cbeta_t)%20-%20(1%20-%20%5Cbeta_t)%5Calpha_%7Bt-1%7D%20=%20(1%20-%20%5Cbeta_t)(1%20-%20%5Calpha_%7Bt-1%7D).%0A"></p></li>
+<li><p><strong>Simplifying the square root:</strong> Factoring out <img src="https://latex.codecogs.com/png.latex?1%20-%20%5Calpha_%7Bt-1%7D"> and applying the identity:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Ctilde%7B%5Cbeta%7D_t%0A=%20(1%20-%20%5Calpha_%7Bt-1%7D)%5Cleft(1%20-%20%5Cfrac%7B%5Cbeta_t%7D%7B1%20-%20%5Calpha_t%7D%5Cright)%0A=%20(1%20-%20%5Calpha_%7Bt-1%7D)%5C,%5Cfrac%7B(1%20-%20%5Calpha_t)%20-%20%5Cbeta_t%7D%7B1%20-%20%5Calpha_t%7D%0A=%20%5Cfrac%7B(1%20-%20%5Cbeta_t)(1%20-%20%5Calpha_%7Bt-1%7D)%5E2%7D%7B1%20-%20%5Calpha_t%7D.%0A"></p>
+<p>Since <img src="https://latex.codecogs.com/png.latex?1%20-%20%5Calpha_%7Bt-1%7D%20%3E%200">, taking the square root gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Csqrt%7B1%20-%20%5Calpha_%7Bt-1%7D%20-%20%5Ctilde%7B%5Cbeta%7D_t%7D%20=%20%5Cfrac%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%5C,(1%20-%20%5Calpha_%7Bt-1%7D)%7D%7B%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D.%0A"></p></li>
+<li><p><strong>Simplifying <img src="https://latex.codecogs.com/png.latex?c_t">:</strong> Combining both terms over the common denominator <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Cbeta_t%7D%5Csqrt%7B1%20-%20%5Calpha_t%7D"> and applying the identity in the numerator:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ac_t%20=%20%5Cfrac%7B(1%20-%20%5Cbeta_t)(1%20-%20%5Calpha_%7Bt-1%7D)%20-%20(1%20-%20%5Calpha_t)%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D%0A%20%20%20%20=%20%5Cfrac%7B-%5Cbeta_t%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D.%0A"></p></li>
+</ul>
+<p>Plugging <img src="https://latex.codecogs.com/png.latex?c_t"> back into part (b) yields the exact DDPM sampling step:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt-1%7D%20=%20%5Cfrac%7B1%7D%7B%5Csqrt%7B1%20-%20%5Cbeta_t%7D%7D%5Cleft(x_t%20-%20%5Cfrac%7B%5Cbeta_t%7D%7B%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D%5C,%5Cepsilon_%5Ctheta%5Cright)%20+%20%5Csigma_t%20z.%0A"></p>
+<p><strong>(d) 1D numerical comparison (<img src="https://latex.codecogs.com/png.latex?%5Calpha_%7Bt-1%7D%20=%200.64">, <img src="https://latex.codecogs.com/png.latex?%5Calpha_t%20=%200.36">, <img src="https://latex.codecogs.com/png.latex?x_t%20=%201">, <img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%5Ctheta%20=%200.5">)</strong></p>
+<p>Here <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Calpha_t%7D%20=%200.6">, <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Calpha_t%7D%20=%200.8">, <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Calpha_%7Bt-1%7D%7D%20=%200.8">, and <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Calpha_%7Bt-1%7D%7D%20=%200.6">.</p>
+<ul>
+<li><p><strong>Deterministic DDIM (<img src="https://latex.codecogs.com/png.latex?%5Csigma_t%20=%200">):</strong></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Chat%7Bx%7D_0%20=%20%5Cfrac%7B1%20-%200.8%20%5Ctimes%200.5%7D%7B0.6%7D%20=%20%5Cfrac%7B0.6%7D%7B0.6%7D%20=%201,%0A%5Cqquad%0Ax_%7Bt-1%7D%20=%200.8%20%5Ctimes%201%20+%200.6%20%5Ctimes%200.5%20=%201.1.%0A"></p></li>
+<li><p><strong>DDPM (<img src="https://latex.codecogs.com/png.latex?%5Csigma_t%5E2%20=%20%5Ctilde%7B%5Cbeta%7D_t">):</strong> We have <img src="https://latex.codecogs.com/png.latex?%5Cbeta_t%20=%201%20-%20%5Calpha_t/%5Calpha_%7Bt-1%7D%20=%201%20-%200.5625%20=%200.4375">, so <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Cbeta_t%7D%20=%200.75"> and</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Ctilde%7B%5Cbeta%7D_t%20=%20%5Cfrac%7B0.36%7D%7B0.64%7D%20%5Ctimes%200.4375%20=%200.24609375%20%5Capprox%200.2461.%0A"></p>
+<p>The DDPM step mean is</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B1%7D%7B0.75%7D%5Cleft(1%20-%20%5Cfrac%7B0.4375%7D%7B0.8%7D%20%5Ctimes%200.5%5Cright)%20=%20%5Cfrac%7B1%20-%200.2734375%7D%7B0.75%7D%20=%20%5Cfrac%7B0.7265625%7D%7B0.75%7D%20=%200.96875,%0A"></p>
+<p>with standard deviation <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B0.24609375%7D%20%5Capprox%200.4961">. <em>(Cross-check via parts (b)–(c): <img src="https://latex.codecogs.com/png.latex?c_t%20=%20-0.4375/(0.75%20%5Ctimes%200.8)%20%5Capprox%20-0.72917">, and <img src="https://latex.codecogs.com/png.latex?1/0.75%20+%20(-0.72917)(0.5)%20=%200.96875">.)</em></p></li>
+</ul>
+<p>Given the exact same network prediction, deterministic DDIM always outputs <img src="https://latex.codecogs.com/png.latex?1.1">, whereas DDPM samples from a Gaussian with mean <img src="https://latex.codecogs.com/png.latex?0.96875"> and standard deviation <img src="https://latex.codecogs.com/png.latex?%5Capprox%200.496">.</p>
+<hr>
+</section>
+<section id="skipping-steps-with-deterministic-ddim-measuring-variance-loss" class="level5">
+<h5 data-anchor-id="skipping-steps-with-deterministic-ddim-measuring-variance-loss"><strong>3. Skipping Steps with Deterministic DDIM: Measuring Variance Loss</strong></h5>
+<p><strong>(a) Exact marginal, optimal noise predictor, and optimal denoiser</strong></p>
+<p>Since <img src="https://latex.codecogs.com/png.latex?x_t%20=%20%5Csqrt%7B%5Calpha_t%7D%5C,X_0%20+%20%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,%5Cepsilon"> is a linear combination of independent standard Gaussians, <img src="https://latex.codecogs.com/png.latex?x_t"> is Gaussian with mean <img src="https://latex.codecogs.com/png.latex?0"> and variance <img src="https://latex.codecogs.com/png.latex?%5Calpha_t%20%5Ccdot%201%20+%20(1%20-%20%5Calpha_t)%20%5Ccdot%201%20=%201">. Thus <img src="https://latex.codecogs.com/png.latex?x_t%20%5Csim%20%5Cmathcal%7BN%7D(0,%201)"> for every <img src="https://latex.codecogs.com/png.latex?t">.</p>
+<ul>
+<li><p><strong>Best noise predictor:</strong> The pair <img src="https://latex.codecogs.com/png.latex?(x_t,%20%5Cepsilon)"> is jointly Gaussian with zero means, <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7BVar%7D(x_t)%20=%201">, and <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7BCov%7D(x_t,%20%5Cepsilon)%20=%20%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,%5Coperatorname%7BVar%7D(%5Cepsilon)%20=%20%5Csqrt%7B1%20-%20%5Calpha_t%7D">. Hence</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cepsilon%5E*(x_t,%20t)%20=%20%5Cmathbb%7BE%7D%5B%5Cepsilon%20%5Cmid%20x_t%5D%20=%20%5Cfrac%7B%5Csqrt%7B1%20-%20%5Calpha_t%7D%7D%7B1%7D%5C,x_t%20=%20%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,x_t.%0A"></p></li>
+<li><p><strong>Predicted data point:</strong></p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Chat%7Bx%7D_0%20=%20%5Cfrac%7Bx_t%20-%20%5Csqrt%7B1%20-%20%5Calpha_t%7D%5Ccdot%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,x_t%7D%7B%5Csqrt%7B%5Calpha_t%7D%7D%20=%20%5Cfrac%7B%5Calpha_t%20x_t%7D%7B%5Csqrt%7B%5Calpha_t%7D%7D%20=%20%5Csqrt%7B%5Calpha_t%7D%5C,x_t.%0A"></p></li>
+<li><p><strong>Conditional-mean check:</strong> <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7BCov%7D(x_t,%20X_0)%20=%20%5Csqrt%7B%5Calpha_t%7D%5C,%5Coperatorname%7BVar%7D(X_0)%20=%20%5Csqrt%7B%5Calpha_t%7D">, so <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5BX_0%20%5Cmid%20x_t%5D%20=%20%5Csqrt%7B%5Calpha_t%7D%5C,x_t%20=%20%5Chat%7Bx%7D_0">. The predicted data point is exactly the posterior mean given <img src="https://latex.codecogs.com/png.latex?x_t">.</p></li>
+</ul>
+<p><strong>(b) Per-jump shrinkage factor</strong></p>
+<p>Substituting part (a) into the deterministic DDIM jump from <img src="https://latex.codecogs.com/png.latex?t"> to <img src="https://latex.codecogs.com/png.latex?t'">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ax_%7Bt'%7D%20=%20%5Csqrt%7B%5Calpha_%7Bt'%7D%7D%5Csqrt%7B%5Calpha_t%7D%5C,x_t%20+%20%5Csqrt%7B1%20-%20%5Calpha_%7Bt'%7D%7D%5Csqrt%7B1%20-%20%5Calpha_t%7D%5C,x_t%20=%20c%5C,x_t,%0A%5Cqquad%0Ac%20=%20%5Csqrt%7B%5Calpha_%7Bt'%7D%5Calpha_t%7D%20+%20%5Csqrt%7B(1%20-%20%5Calpha_%7Bt'%7D)(1%20-%20%5Calpha_t)%7D.%0A"></p>
+<p>Writing <img src="https://latex.codecogs.com/png.latex?%5Calpha%20=%20%5Ccos%5E2%5Cvarphi"> with <img src="https://latex.codecogs.com/png.latex?%5Cvarphi%20%5Cin%20%5B0,%20%5Cpi/2%5D"> gives <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B%5Calpha%7D%20=%20%5Ccos%5Cvarphi"> and <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Calpha%7D%20=%20%5Csin%5Cvarphi">, so</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Ac%20=%20%5Ccos%5Cvarphi_%7Bt'%7D%5Ccos%5Cvarphi_t%20+%20%5Csin%5Cvarphi_%7Bt'%7D%5Csin%5Cvarphi_t%20=%20%5Ccos(%5Cvarphi_t%20-%20%5Cvarphi_%7Bt'%7D).%0A"></p>
+<p>Because <img src="https://latex.codecogs.com/png.latex?%5Calpha_t%20%3C%20%5Calpha_%7Bt'%7D">, we have <img src="https://latex.codecogs.com/png.latex?%5Cvarphi_t%20%3E%20%5Cvarphi_%7Bt'%7D"> and <img src="https://latex.codecogs.com/png.latex?0%20%3C%20%5Cvarphi_t%20-%20%5Cvarphi_%7Bt'%7D%20%5Cle%20%5Cpi/2">, which forces <img src="https://latex.codecogs.com/png.latex?0%20%5Cle%20c%20%3C%201">. Therefore <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7BVar%7D(x_%7Bt'%7D)%20=%20c%5E2%5Coperatorname%7BVar%7D(x_t)%20=%20c%5E2%20%3C%201"> (<img src="https://latex.codecogs.com/png.latex?c%20=%201"> requires <img src="https://latex.codecogs.com/png.latex?%5Calpha_t%20=%20%5Calpha_%7Bt'%7D">, i.e., no jump). Every finite jump loses variance relative to the true unit variance.</p>
+<p><strong>(c) Output variance across different numbers of jumps (<img src="https://latex.codecogs.com/png.latex?%5Calpha_T%20=%200.25%20%5Cto%20%5Calpha_0%20=%201">)</strong></p>
+<p>Each jump scales its input by its own factor <img src="https://latex.codecogs.com/png.latex?c">, so a chain of jumps scales <img src="https://latex.codecogs.com/png.latex?x_T"> by the product of the factors and scales the output variance (starting from <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7BVar%7D(x_T)%20=%201">) by the product of the <img src="https://latex.codecogs.com/png.latex?c%5E2"> values. Here <img src="https://latex.codecogs.com/png.latex?%5Calpha_T%20=%200.25%20%5Cimplies%20%5Ccos%5Cvarphi_T%20=%200.5%20%5Cimplies%20%5Cvarphi_T%20=%20%5Cpi/3">, and <img src="https://latex.codecogs.com/png.latex?%5Calpha_0%20=%201%20%5Cimplies%20%5Cvarphi_0%20=%200">.</p>
+<ol type="1">
+<li><strong>One jump (<img src="https://latex.codecogs.com/png.latex?T%20%5Cto%200">):</strong> <img src="https://latex.codecogs.com/png.latex?c%20=%20%5Ccos(%5Cpi/3)%20=%200.5"> (directly, <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20%5Ctimes%200.25%7D%20+%20%5Csqrt%7B0%20%5Ctimes%200.75%7D%20=%200.5">). The output <img src="https://latex.codecogs.com/png.latex?x_0%20=%200.5%5C,x_T"> has variance <strong><img src="https://latex.codecogs.com/png.latex?0.2500"></strong>.</li>
+<li><strong>Two jumps (<img src="https://latex.codecogs.com/png.latex?T%20%5Cto%20s%20%5Cto%200"> with <img src="https://latex.codecogs.com/png.latex?%5Calpha_s%20=%200.75">):</strong> <img src="https://latex.codecogs.com/png.latex?%5Ccos%5Cvarphi_s%20=%20%5Csqrt%7B3%7D/2%20%5Cimplies%20%5Cvarphi_s%20=%20%5Cpi/6">. Each jump reduces the angle by <img src="https://latex.codecogs.com/png.latex?%5Cpi/6">, multiplying by <img src="https://latex.codecogs.com/png.latex?%5Ccos(%5Cpi/6)%20=%20%5Csqrt%7B3%7D/2%20%5Capprox%200.8660"> (directly, <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B0.75%20%5Ctimes%200.25%7D%20+%20%5Csqrt%7B0.25%20%5Ctimes%200.75%7D%20=%202%5Csqrt%7B0.1875%7D%20%5Capprox%200.8660">). The output is <img src="https://latex.codecogs.com/png.latex?x_0%20=%20%5Cfrac%7B3%7D%7B4%7Dx_T">, with variance <img src="https://latex.codecogs.com/png.latex?(3/4)%5E2%20="> <strong><img src="https://latex.codecogs.com/png.latex?0.5625"></strong>.</li>
+<li><strong><img src="https://latex.codecogs.com/png.latex?N%20=%2010"> equally spaced jumps:</strong> Each jump reduces the angle by <img src="https://latex.codecogs.com/png.latex?%5Cpi/(3N)"> and scales by <img src="https://latex.codecogs.com/png.latex?%5Ccos(%5Cpi/(3N))">, so <img src="https://latex.codecogs.com/png.latex?x_0%20=%20%5Ccos%5EN(%5Cpi/(3N))%5C,x_T"> with variance <img src="https://latex.codecogs.com/png.latex?%5Ccos%5E%7B2N%7D(%5Cpi/(3N))">. For <img src="https://latex.codecogs.com/png.latex?N%20=%2010">, <img src="https://latex.codecogs.com/png.latex?%5Ccos%5E%7B20%7D(%5Cpi/30)%20%5Capprox"> <strong><img src="https://latex.codecogs.com/png.latex?0.8960"></strong> <em>(for comparison, <img src="https://latex.codecogs.com/png.latex?N%20=%20100"> gives <img src="https://latex.codecogs.com/png.latex?%5Ccos%5E%7B200%7D(%5Cpi/300)%20%5Capprox%200.9891">)</em>.</li>
+</ol>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Number of Jumps (<img src="https://latex.codecogs.com/png.latex?N">)</th>
+<th style="text-align: center;">Scaling Factor on <img src="https://latex.codecogs.com/png.latex?x_T"></th>
+<th style="text-align: center;">Output Variance <img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7BVar%7D(x_0)"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?1"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.5000"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.2500"></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?2"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.7500"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.5625"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?10"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?%5Ccos%5E%7B10%7D(%5Cpi/30)%20%5Capprox%200.9466"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.8960"></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?100"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?%5Ccos%5E%7B100%7D(%5Cpi/300)%20%5Capprox%200.9945"></td>
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?0.9891"></td>
+</tr>
+</tbody>
+</table>
+<p>As <img src="https://latex.codecogs.com/png.latex?N%20%5Cto%20%5Cinfty">, the variance converges to <img src="https://latex.codecogs.com/png.latex?1">. Using <img src="https://latex.codecogs.com/png.latex?%5Ccos%20u%20%5Capprox%201%20-%20u%5E2/2"> and <img src="https://latex.codecogs.com/png.latex?%5Clog(1%20-%20u)%20%5Capprox%20-u">,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Clog%5Ccos%5E%7B2N%7D%5C!%5Cleft(%5Cfrac%7B%5Cpi%7D%7B3N%7D%5Cright)%0A=%202N%5Clog%5Ccos%5C!%5Cleft(%5Cfrac%7B%5Cpi%7D%7B3N%7D%5Cright)%0A%5Capprox%202N%5Cleft(-%5Cfrac%7B1%7D%7B2%7D%5Ccdot%5Cfrac%7B%5Cpi%5E2%7D%7B9N%5E2%7D%5Cright)%0A=%20-%5Cfrac%7B%5Cpi%5E2%7D%7B9N%7D%20%5Clongrightarrow%200.%0A"></p>
+<p>Skipping steps works well, but only up to a point: 10 jumps preserve nearly 90% of the variance, whereas a single jump preserves only 25%.</p>
+<p><strong>(d) Intuitive explanation of variance collapse in one large jump</strong></p>
+<p>By part (a), <img src="https://latex.codecogs.com/png.latex?%5Chat%7Bx%7D_0%20=%20%5Cmathbb%7BE%7D%5BX_0%20%5Cmid%20x_t%5D"> is the <em>average</em> of all clean data points consistent with <img src="https://latex.codecogs.com/png.latex?x_t">. When <img src="https://latex.codecogs.com/png.latex?x_t"> is heavily corrupted, many different values of <img src="https://latex.codecogs.com/png.latex?X_0"> could have produced it, pulling their conditional average toward the data mean <img src="https://latex.codecogs.com/png.latex?0">. A single jump directly to <img src="https://latex.codecogs.com/png.latex?t%20=%200"> outputs <img src="https://latex.codecogs.com/png.latex?x_0%20=%20%5Csqrt%7B%5Calpha_0%7D%5C,%5Chat%7Bx%7D_0%20=%20%5Chat%7Bx%7D_0"> (since <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B1%20-%20%5Calpha_0%7D%20=%200">), so every generated sample is an average bunched near <img src="https://latex.codecogs.com/png.latex?0">—analogous to the blurry “average image” produced by one-step denoising from heavy noise. Taking many small jumps uses each prediction only to move a short step, allowing later predictions to condition on much cleaner inputs and preserving the true spread.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Connection to the Probability-Flow ODE
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In the limit of infinitesimally small steps, deterministic DDIM converges to the <strong>probability-flow ODE</strong>. Here <img src="https://latex.codecogs.com/png.latex?p_t%20=%20%5Cmathcal%7BN%7D(0,%201)"> for every <img src="https://latex.codecogs.com/png.latex?t">, so the score is <img src="https://latex.codecogs.com/png.latex?-x"> and the ODE drift <img src="https://latex.codecogs.com/png.latex?-%5Cfrac%7B1%7D%7B2%7D%5Cbeta%20x%20-%20%5Cfrac%7B1%7D%7B2%7D%5Cbeta(-x)%20=%200">: the exact deterministic flow leaves <img src="https://latex.codecogs.com/png.latex?x"> unchanged, matching <img src="https://latex.codecogs.com/png.latex?c%5EN%20%5Cto%201">.</p>
+</div>
+</div>
+<hr>
+</section>
+<section id="score-of-a-gaussian-and-score-matching-for-a-gaussian-model" class="level5">
+<h5 data-anchor-id="score-of-a-gaussian-and-score-matching-for-a-gaussian-model"><strong>4. Score of a Gaussian and Score Matching for a Gaussian Model</strong></h5>
+<p><strong>(a) Score of <img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BN%7D(%5Cmu,%20%5CSigma)"> and 2D anisotropic example</strong></p>
+<p>Let <img src="https://latex.codecogs.com/png.latex?u%20=%20x%20-%20%5Cmu">. Because <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20=%20%5Cnabla_u"> and <img src="https://latex.codecogs.com/png.latex?%5CSigma%5E%7B-1%7D"> is symmetric,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0As_p(x)%20=%20%5Cnabla_x%5C!%5Cleft(%5Ctext%7Bconst%7D%20-%20%5Cfrac%7B1%7D%7B2%7Du%5ET%20%5CSigma%5E%7B-1%7D%20u%5Cright)%20=%20-%5CSigma%5E%7B-1%7D%20u%20=%20-%5CSigma%5E%7B-1%7D(x%20-%20%5Cmu).%0A"></p>
+<p>For <img src="https://latex.codecogs.com/png.latex?d%20=%202">, <img src="https://latex.codecogs.com/png.latex?%5Cmu%20=%200">, <img src="https://latex.codecogs.com/png.latex?%5CSigma%20=%20%5Coperatorname%7Bdiag%7D(4,%200.25)">, and <img src="https://latex.codecogs.com/png.latex?x%20=%20(2,%200.5)">, we have <img src="https://latex.codecogs.com/png.latex?%5CSigma%5E%7B-1%7D%20=%20%5Coperatorname%7Bdiag%7D(0.25,%204)"> and <img src="https://latex.codecogs.com/png.latex?x%20-%20%5Cmu%20=%20(2,%200.5)">, giving</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0As_p(x)%20=%20-(0.25%20%5Ctimes%202,%5C;%204%20%5Ctimes%200.5)%20=%20-(0.5,%5C;%202),%20%5Cqquad%20-(x%20-%20%5Cmu)%20=%20-(2,%5C;%200.5).%0A"></p>
+<p>While <img src="https://latex.codecogs.com/png.latex?-(x%20-%20%5Cmu)"> points mostly along the first coordinate, the score points mostly along the <strong>second</strong> coordinate (its second component is <img src="https://latex.codecogs.com/png.latex?4%5Ctimes"> larger than its first). The point <img src="https://latex.codecogs.com/png.latex?x"> sits exactly one standard deviation from the mean along both axes (<img src="https://latex.codecogs.com/png.latex?2%20=%201%20%5Ctimes%202"> and <img src="https://latex.codecogs.com/png.latex?0.5%20=%201%20%5Ctimes%200.5">), but the density is much narrower along the second coordinate (variance <img src="https://latex.codecogs.com/png.latex?0.25">). Consequently, <img src="https://latex.codecogs.com/png.latex?%5Clog%20p"> drops off much more steeply along coordinate 2, so moving back toward the mean along that axis increases <img src="https://latex.codecogs.com/png.latex?%5Clog%20p"> fastest. Dividing each coordinate by its variance captures this geometry.</p>
+<p><strong>(b) Minimizing the 1D score-matching loss</strong></p>
+<p>For <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta(x)%20=%20-a(x%20-%20b)"> with <img src="https://latex.codecogs.com/png.latex?a%20%3E%200">, we have <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta(x)%5E2%20=%20a%5E2(x%20-%20b)%5E2"> and <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta'(x)%20=%20-a">, so</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AL_%7B%5Ctext%7BSM%7D%7D(a,%20b)%20=%20%5Cmathbb%7BE%7D%5C!%5Cleft%5B%5Cfrac%7B1%7D%7B2%7Da%5E2(X%20-%20b)%5E2%20-%20a%5Cright%5D.%0A"></p>
+<p>Let <img src="https://latex.codecogs.com/png.latex?m%20=%20%5Cmathbb%7BE%7D%5BX%5D"> and <img src="https://latex.codecogs.com/png.latex?V%20=%20%5Coperatorname%7BVar%7D(X)">. Using <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5B(X%20-%20b)%5E2%5D%20=%20V%20+%20(m%20-%20b)%5E2">,</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AL_%7B%5Ctext%7BSM%7D%7D(a,%20b)%20=%20%5Cfrac%7B1%7D%7B2%7Da%5E2%5Cleft(V%20+%20(m%20-%20b)%5E2%5Cright)%20-%20a.%0A"></p>
+<p>For any <img src="https://latex.codecogs.com/png.latex?a%20%3E%200">, this is minimized over <img src="https://latex.codecogs.com/png.latex?b"> at <img src="https://latex.codecogs.com/png.latex?b%5E*%20=%20m%20=%20%5Cmathbb%7BE%7D%5BX%5D">. Substituting <img src="https://latex.codecogs.com/png.latex?b%20=%20m"> leaves <img src="https://latex.codecogs.com/png.latex?L_%7B%5Ctext%7BSM%7D%7D(a,%20m)%20=%20%5Cfrac%7B1%7D%7B2%7Da%5E2%20V%20-%20a">. Setting its derivative <img src="https://latex.codecogs.com/png.latex?aV%20-%201%20=%200"> gives <img src="https://latex.codecogs.com/png.latex?a%5E*%20=%201/V%20=%201/%5Coperatorname%7BVar%7D(X)">, and since the second derivative is <img src="https://latex.codecogs.com/png.latex?V%20%3E%200">, this is the global minimum.</p>
+<p><strong>(c) Empirical fit on <img src="https://latex.codecogs.com/png.latex?%5C%7B1,%202,%204,%205%5C%7D"></strong></p>
+<p>Replacing expectations with empirical averages over the four points:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Am%20=%20%5Cfrac%7B1%20+%202%20+%204%20+%205%7D%7B4%7D%20=%203,%20%5Cqquad%20V%20=%20%5Cfrac%7B(1%20-%203)%5E2%20+%20(2%20-%203)%5E2%20+%20(4%20-%203)%5E2%20+%20(5%20-%203)%5E2%7D%7B4%7D%20=%20%5Cfrac%7B4%20+%201%20+%201%20+%204%7D%7B4%7D%20=%202.5.%0A"></p>
+<p>Thus <img src="https://latex.codecogs.com/png.latex?b%5E*%20=%203"> and <img src="https://latex.codecogs.com/png.latex?a%5E*%20=%201/2.5%20=%200.4">, which is the score of <img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BN%7D(3,%202.5)">—the Gaussian matching the empirical mean and variance of the data.</p>
+<ul>
+<li><strong>Why the data score wasn’t needed:</strong> By Hyvärinen’s identity, the cross-term involving the unknown data score <img src="https://latex.codecogs.com/png.latex?s_%7Bp_%7B%5Ctext%7Bdata%7D%7D%7D"> is rewritten via integration by parts into <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta'">, pushing all dependence on <img src="https://latex.codecogs.com/png.latex?s_%7Bp_%7B%5Ctext%7Bdata%7D%7D%7D"> into an additive constant independent of <img src="https://latex.codecogs.com/png.latex?%5Ctheta">. The loss <img src="https://latex.codecogs.com/png.latex?L_%7B%5Ctext%7BSM%7D%7D"> depends only on <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta">, <img src="https://latex.codecogs.com/png.latex?s_%5Ctheta'">, and data samples.</li>
+<li><strong>Why no normalizing constant was needed:</strong> The model is parameterized directly by its score, and normalizing constants vanish under <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20%5Clog">: for any <img src="https://latex.codecogs.com/png.latex?c%20%3E%200">, <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20%5Clog(c%5C,f(x))%20=%20%5Cnabla_x%20%5Clog%20f(x)">.</li>
+</ul>
+</section>
+</section>
+<section id="a-small-proof-of-concept-example-and-visualization" class="level2">
+<h2 data-anchor-id="a-small-proof-of-concept-example-and-visualization">3. A Small Proof of Concept Example and Visualization</h2>
+</section>
+<section id="scaling-up-and-solving-a-real-world-problem" class="level2">
+<h2 data-anchor-id="scaling-up-and-solving-a-real-world-problem">4. Scaling up and solving a real world problem</h2>
+
+
+</section>
+
+ ]]></description>
+  <category>Generative Modeling</category>
+  <category>Diffusion</category>
+  <category>Theory</category>
+  <guid>https://dgibb.github.io/posts/4/4/ddpm-to-ddim/</guid>
+  <pubDate>Thu, 10 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="https://dgibb.github.io/posts/4/4/ddpm-to-ddim/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
 <item>
   <title>Flow Matching for Robotic Imitation Learning</title>
-  <link>https://dgibb.github.io/posts/flow-matching-imitation-learning/</link>
+  <link>https://dgibb.github.io/posts/6 Robotics/flow-matching-imitation-learning/</link>
   <description><![CDATA[ 
 
 
@@ -46,13 +810,13 @@
   <category>Robotics</category>
   <category>Flow Matching</category>
   <category>Imitation Learning</category>
-  <guid>https://dgibb.github.io/posts/flow-matching-imitation-learning/</guid>
+  <guid>https://dgibb.github.io/posts/6 Robotics/flow-matching-imitation-learning/</guid>
   <pubDate>Thu, 10 Dec 2026 05:00:00 GMT</pubDate>
-  <media:content url="https://dgibb.github.io/posts/flow-matching-imitation-learning/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+  <media:content url="https://dgibb.github.io/posts/6 Robotics/flow-matching-imitation-learning/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
 </item>
 <item>
-  <title>From Diffusion to Flow Matching: Straightening Generative Paths</title>
-  <link>https://dgibb.github.io/posts/diffusion-to-flow-matching/</link>
+  <title>Emulating the chip-8 Using Rust and Wasm</title>
+  <link>https://dgibb.github.io/posts/8/1/emulating-the-chip-8/</link>
   <description><![CDATA[ 
 
 
@@ -60,99 +824,687 @@
 
 
 
-<section id="intuition-why-curve-when-you-can-drive-straight" class="level2">
-<h2 data-anchor-id="intuition-why-curve-when-you-can-drive-straight">1. Intuition: Why Curve When You Can Drive Straight?</h2>
-<p>Even after converting a diffusion model into a Probability Flow ODE, its trajectories are heavily curved because the forward noising schedule mixes signal and noise nonlinearly. Curved paths force numerical ODE solvers to take dozens of tiny steps to avoid drifting off course.</p>
-<p><strong>Flow Matching</strong> (and Rectified Flow) flips the design around: pick the simplest possible path between a noise sample <img src="https://latex.codecogs.com/png.latex?x_0"> and a data point <img src="https://latex.codecogs.com/png.latex?x_1">—a straight line—and train a neural network <img src="https://latex.codecogs.com/png.latex?v_%5Ctheta(x_t,%20t)"> to predict the velocity along that line. Straighter trajectories mean an ODE solver can jump from noise to crisp data in just a handful of Euler steps.</p>
+<section id="getting-started" class="level2">
+<h2 data-anchor-id="getting-started">1. Getting Started</h2>
+<section id="what-does-an-emulator-actually-do" class="level5">
+<h5 data-anchor-id="what-does-an-emulator-actually-do"><strong>What does an emulator actually do?</strong></h5>
+<p>An <strong>emulator</strong> is a piece of software that mimics the behavior of a physical computer system, taking the same inputs and producing the same outputs, so you can run software meant for that system without owning the original hardware.</p>
+<p>Rather than simulating the physics of individual transistors and wires, an emulator models the system at a higher level of abstraction. Its primary goal is <em>behavioral accuracy</em>: as long as the virtual hardware responds to software the way the real hardware does, and the experience looks, sounds, and feels right to a human player, the emulator is doing its job. <em>(In practice, many classic games rely on quirky hardware edge cases, so getting that behavior right still requires faithfully tracking certain internal states, we will see plenty of examples as we build.)</em></p>
 </section>
-<section id="formula-to-code-conditional-flow-matching-loss" class="level2">
-<h2 data-anchor-id="formula-to-code-conditional-flow-matching-loss">2. Formula to Code: Conditional Flow Matching Loss</h2>
-<p>Define the linear interpolation between noise <img src="https://latex.codecogs.com/png.latex?x_0%20%5Csim%20%5Cmathcal%7BN%7D(0,%20I)"> and data <img src="https://latex.codecogs.com/png.latex?x_1%20%5Csim%20q(x_1)"> for <img src="https://latex.codecogs.com/png.latex?t%20%5Cin%20%5B0,%201%5D">:</p>
-<p><img src="https://latex.codecogs.com/png.latex?x_t%20=%20(1%20-%20t)x_0%20+%20t%20x_1,%20%5Cqquad%20u_t(x_t%20%5Cmid%20x_0,%20x_1)%20=%20%5Cfrac%7Bdx_t%7D%7Bdt%7D%20=%20x_1%20-%20x_0"></p>
-<p>The entire training objective reduces to simple mean-squared error on the constant target velocity <img src="https://latex.codecogs.com/png.latex?x_1%20-%20x_0">:</p>
-<p><img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BL%7D_%7B%5Ctext%7BCFM%7D%7D(%5Ctheta)%20=%20%5Cmathbb%7BE%7D_%7Bt%20%5Csim%20%5Cmathcal%7BU%7D%5B0,%201%5D,%5C,%20x_0%20%5Csim%20p_0,%5C,%20x_1%20%5Csim%20p_1%7D%20%5Cleft%5B%20%5Cleft%5CVert%7B%7D%20v_%5Ctheta(x_t,%20t)%20-%20(x_1%20-%20x_0)%20%5Cright%5CVert%7B%7D%5E2%20%5Cright%5D"></p>
-<p>```python import torch import torch.nn.functional as F</p>
-<p>def flow_matching_loss(model, x1): x0 = torch.randn_like(x1) # &lt;1&gt; t = torch.rand(x1.shape[0], 1, device=x1.device) # &lt;2&gt; xt = (1.0 - t) * x0 + t * x1 # &lt;3&gt; target_velocity = x1 - x0 pred_velocity = model(xt, t) return F.mse_loss(pred_velocity, target_velocity)</p>
-<p><span class="citation" data-cites="torch.no_grad">@torch.no_grad</span>() def euler_sample(model, x0, steps=10): x = x0 dt = 1.0 / steps for i in range(steps): t = torch.full((x.shape[0], 1), i * dt, device=x.device) x = x + dt * model(x, t) # &lt;4&gt; return x</p>
+<section id="how-does-a-game-console-work" class="level5">
+<h5 data-anchor-id="how-does-a-game-console-work"><strong>How does a game console work?</strong></h5>
+<p>Inside a console like the Game Boy are several specialized hardware components, a processor, memory, a graphics chip, an audio chip, and button inputs, all operating at the same time. When you insert a game cartridge (or disc) and switch on the power, two things happen: the power supply energizes every component, and a tiny oscillator called the <strong>clock</strong> begins pulsing an electrical signal millions of times per second.</p>
+<p>Each pulse is called a <strong>clock cycle</strong> (or <em>tick</em>), and it is the smallest unit of time we care about in our emulator. Think of the clock like a conductor’s metronome: on every beat, electrical signals take one step forward through a component’s internal circuitry, keeping all the separate chips synchronized so they don’t fall out of step with one another.</p>
+<p>Once powered on, the console runs a brief startup routine to initialize its hardware, then begins reading the game stored on the cartridge. Unlike human-readable code in Python or JavaScript, a cartridge stores raw binary numbers called <strong>machine code</strong>. The console’s <strong>CPU</strong> (<em>Central Processing Unit</em>) reads and executes this code one tiny primitive operation at a time, things like <em>“add two numbers,”</em> <em>“read a byte from memory,”</em> or <em>“jump to a different line of code.”</em> Each primitive operation is called an <strong>instruction</strong>, the smallest unit of executable code.</p>
+<p>In <strong>non-pipelined</strong> processors, such as the Game Boy’s custom <strong>Sharp SM83</strong> (a close cousin of the Intel 8080 and Zilog Z80), the CPU finishes one instruction completely before starting the next, so a single instruction typically takes several clock cycles to work its way through the chip and produce a result. By contrast, <strong>pipelined</strong> processors work like an assembly line, overlapping steps of multiple instructions at once so they can finish roughly one instruction per clock cycle (we will dig into pipelining in the <a href="../../../../posts/n64-emulator/index.html">N64 emulator blog post</a>). As soon as the CPU finishes one instruction, it fetches the next one, executes it, and repeats that loop indefinitely until you turn the power off.</p>
+</section>
+<section id="how-do-you-write-software-to-mimic-a-console" class="level5">
+<h5 data-anchor-id="how-do-you-write-software-to-mimic-a-console"><strong>How do you write software to mimic a console?</strong></h5>
+<p>There are two primary approaches to building an emulator:</p>
+<ul>
+<li><strong>Interpretation:</strong> Your program reads one console instruction at a time, looks up what that instruction is supposed to do, and runs a small chunk of code that simulates its effect. This is simpler to build, debug, and reason about.</li>
+<li><strong>Dynamic recompilation</strong> (often called a <em>JIT</em> or <em>dynarec</em>): Your program translates chunks of the console’s machine code directly into your host computer’s native machine code on the fly. This is dramatically faster, essential for complex 3D consoles, but significantly harder to implement.</li>
+</ul>
+<p>In this series, we will build an interpretive emulator. We will model each hardware component (CPU, memory, display, timers, input) as its own software module, then tie them together with a top-level coordinator that manages timing and communication between them.</p>
+<p>At the heart of that coordinator is the <strong>execution loop</strong>, a function which mirrors the console’s endless fetch-and-execute cycle:</p>
+<ol type="1">
+<li>The <strong>CPU</strong> fetches and executes a single instruction, tracking how many clock cycles that instruction took.</li>
+<li>The other hardware components, such as the <strong>PPU</strong> (<em>Picture Processing Unit</em>, the Game Boy’s graphics chip) and <strong>timers</strong>, advance by that exact same number of clock cycles so every part of the virtual console stays synchronized.</li>
+<li>Along the way, the CPU reads from and writes to <strong>memory</strong>, the <strong>input module</strong> checks which buttons the user is pressing, and the PPU gradually draws pixels onto the screen.</li>
+</ol>
+<p>Finally, we need to synchronize our virtual console to <em>real-world time</em>. A modern computer is orders of magnitude faster than the Game Boy’s 4.19 MHz processor, left unchecked, your emulator would run a game hundreds or thousands of times too fast to play.</p>
+<p>Modern operating systems and web browsers cannot accurately pause code for a single microsecond (one clock cycle), so instead of throttling every tick, we synchronize at the <strong>frame</strong> level. A <em>frame</em> is one complete image drawn to the screen, and the Game Boy refreshes its display at <strong>59.73 Hz</strong> (59.73 frames per second). That means 59.73 times per second, our emulator runs just enough clock cycles to render one full frame, pushes that image to the screen, and pauses until it is time to draw the next frame.</p>
+</section>
+</section>
+<section id="high-level-emulator-architecture" class="level2">
+<h2 data-anchor-id="high-level-emulator-architecture">2. High-Level Emulator Architecture</h2>
+<p>Before diving into individual chips, it helps to see how the whole emulator fits together. We start by building a top-level <strong>emulator wrapper</strong> that holds every hardware subcomponent, (the CPU, memory, display, input, timers, and interrupts), and coordinates how they talk to one another.</p>
+<p>At this top level, the wrapper only needs to handle three core responsibilities:</p>
+<ol type="1">
+<li><strong>Initialization (Reset):</strong> Put every component into its known power-on state-clearing registers, zeroing out memory, and setting the starting instruction address.</li>
+<li><strong>Loading a Cartridge (ROM):</strong> Read the raw binary game file from disk (or the browser) and hand it to the memory module so the CPU can start fetching instructions from it.</li>
+<li><strong>Running a Frame:</strong> Drive the execution loop we described in Section 1, stepping the CPU one instruction at a time and advancing the display and timers by the matching number of clock cycles until one full frame (<code>59.73 Hz</code>) is ready to draw to the screen.</li>
+</ol>
+<pre class="text"><code>                 ┌──────────────────────────────┐
+                 │       Emulator Wrapper       │
+                 │  (Init, Load ROM, Run Frame) │
+                 └──────────────┬───────────────┘
+                                │
+        ┌───────────┬───────────┼───────────┬───────────┐
+        ▼           ▼           ▼           ▼           ▼
+   ┌─────────┐  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
+   │   CPU   │◄►│ Memory  │ │ Display │ │  Input  │ │ Timers/ │
+   │ (SM83)  │  │  (MMU)  │ │  (PPU)  │ │(Joypad) │ │Interrupt│
+   └─────────┘  └────┬────┘ └─────────┘ └─────────┘ └─────────┘
+                    │
+             ┌──────┴──────┐
+             │  Cartridge  │
+             │    (ROM)    │
+             └─────────────┘</code></pre>
+</section>
+<section id="cpu" class="level2">
+<h2 data-anchor-id="cpu">3. CPU</h2>
+<section id="understanding-the-cpu" class="level5">
+<h5 data-anchor-id="understanding-the-cpu">** 3.1 understanding the CPU **</h5>
+<p>The CPU works reading and executing instructions. These instructions come from the game cartridge and tell the cpu to do one of a few things. Perfom a small calculation, read or write to memory, manipulate the stack, or move to a different part of the game code.</p>
+<p><strong>registers</strong></p>
+<p>The CPU Also has a small amount of memory inside of it that can use to store variables. These are called registers and the gameboy CPU has 8 general purpose registers that can store 1 Byte (8 bits) of information. They can be read by themselves or in pairs. when read alone we will refer to them as regesters a, b, c, d, e, f, h, and l, and when read in pairs, they must be read as pairs AF, BC, DH and HL. Register A is sometimes also called the accumulator register and register f is sometimes called the flag register.</p>
+<p>The cpu also has 2 special registers called the program counter and the stack pointer. The program counter keeps track of which location on the ROM (Read Only Memory, the read only game code stored in the game cartridge) the currently executing instruction came from so it knows where to get the next instruction from. After executing an instruction, the program counter increments automatically.</p>
+<p>The gameboy also makes use of something called the stack. This is a pile of old variables the cpu stores in memory when it runs out of space in its general purpose registers. Each time we need to free up space in the general purpose registers we store a register value on the stack, and increment the stack pointer so the pointer always points to the top of the stack. This is so when we need those variables again the cpu remembers exactly where it stored them.</p>
+</section>
+<section id="understanding-the-cpu-1" class="level3">
+<h3 data-anchor-id="understanding-the-cpu-1">3.1 Understanding the CPU</h3>
+<p>As we covered in Section 1, the <strong>CPU</strong> (<em>Central Processing Unit</em>) runs in an endless loop: fetch an <strong>instruction</strong> from memory, decode what it means, execute it, and repeat. Each instruction tells the CPU to perform one small, concrete job such as doing basic arithmetic, reading or writing a byte in memory, pushing data onto the stack, or jumping to a different part of the game’s code.</p>
+<section id="registers" class="level4">
+<h4 data-anchor-id="registers">3.1.0 Registers</h4>
+<p>Reading from and writing to external memory is relatively slow. To keep fast-changing working values close at hand, the CPU has tiny, ultra-fast storage slots built directly into the chip called <strong>registers</strong>. Think of them as the CPU’s built-in local variables.</p>
+<p>The Game Boy’s CPU has <strong>eight 8-bit registers</strong> (<code>A</code>, <code>B</code>, <code>C</code>, <code>D</code>, <code>E</code>, <code>F</code>, <code>H</code>, and <code>L</code>), each capable of holding <strong>1 byte</strong> (8 bits, or an integer from <code>0</code> to <code>255</code>). Because an 8-bit number is too small to address all 65,536 bytes of Game Boy memory, many instructions let the CPU combine two 8-bit registers into a single <strong>16-bit register pair</strong> (<code>AF</code>, <code>BC</code>, <code>DE</code>, or <code>HL</code>). In addition, the CPU has <strong>two dedicated 16-bit special registers</strong>: the <strong>Program Counter (<code>PC</code>)</strong> and the <strong>Stack Pointer (<code>SP</code>)</strong>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 27%">
+<col style="width: 27%">
+<col style="width: 22%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Register</th>
+<th style="text-align: center;">Size</th>
+<th style="text-align: center;">Pair</th>
+<th style="text-align: left;">Role</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>A</strong></td>
+<td style="text-align: center;">8-bit</td>
+<td style="text-align: center;"><strong>AF</strong></td>
+<td style="text-align: left;"><strong>Accumulator.</strong> The primary scratchpad for arithmetic and logic; most math instructions read from and write their results back to <code>A</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>F</strong></td>
+<td style="text-align: center;">8-bit</td>
+<td style="text-align: center;"><strong>AF</strong></td>
+<td style="text-align: left;"><strong>Flags register.</strong> Automatically tracks conditions from the last math/logic operation (zero, carry, etc.). Not used for general storage.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>B</strong>, <strong>C</strong></td>
+<td style="text-align: center;">8-bit each</td>
+<td style="text-align: center;"><strong>BC</strong></td>
+<td style="text-align: left;">General-purpose storage; combined as <code>BC</code> for 16-bit counters or addresses.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>D</strong>, <strong>E</strong></td>
+<td style="text-align: center;">8-bit each</td>
+<td style="text-align: center;"><strong>DE</strong></td>
+<td style="text-align: left;">General-purpose storage; combined as <code>DE</code> for 16-bit values or addresses.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>H</strong>, <strong>L</strong></td>
+<td style="text-align: center;">8-bit each</td>
+<td style="text-align: center;"><strong>HL</strong></td>
+<td style="text-align: left;">General-purpose storage; most commonly paired as <code>HL</code> to act as a 16-bit <strong>memory pointer</strong> (<em>High</em> byte + <em>Low</em> byte).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>PC</strong></td>
+<td style="text-align: center;">16-bit</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: left;"><strong>Program Counter.</strong> Holds the memory address of the next instruction to fetch (typically inside the cartridge’s <strong>ROM</strong>, or <em>Read-Only Memory</em>). Advances automatically after each instruction.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>SP</strong></td>
+<td style="text-align: center;">16-bit</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: left;"><strong>Stack Pointer.</strong> Holds the memory address of the current top of the <strong>stack</strong>.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-flags-register-f" class="level4">
+<h4 data-anchor-id="the-flags-register-f">The Flags Register (<code>F</code>)</h4>
+<p>Whenever the CPU performs an operation like addition or comparison, it needs a way to remember <em>facts</em> about the result so later instructions (like conditional jumps, the hardware equivalent of an <code>if</code> statement) can react to them. It stores these yes/no facts as individual bits inside the upper half of the <strong>flags register (<code>F</code>)</strong>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 29%">
+<col style="width: 23%">
+<col style="width: 23%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Bit (Hex Mask)</th>
+<th style="text-align: center;">Flag</th>
+<th style="text-align: left;">Name</th>
+<th style="text-align: left;">When It Is Set (<code>1</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Bit 7 (<code>0x80</code>)</td>
+<td style="text-align: center;"><strong>Z</strong></td>
+<td style="text-align: left;"><strong>Zero</strong></td>
+<td style="text-align: left;">The result of the operation was <code>0</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Bit 6 (<code>0x40</code>)</td>
+<td style="text-align: center;"><strong>N</strong></td>
+<td style="text-align: left;"><strong>Subtract</strong></td>
+<td style="text-align: left;">The last instruction performed a subtraction (used internally for decimal arithmetic).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Bit 5 (<code>0x20</code>)</td>
+<td style="text-align: center;"><strong>H</strong></td>
+<td style="text-align: left;"><strong>Half-Carry</strong></td>
+<td style="text-align: left;">An addition carried a bit from <strong>bit 3 into bit 4</strong> (the lower 4 bits overflowed past <code>15</code>, or <code>0x0F</code>), or a borrow occurred there during subtraction.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Bit 4 (<code>0x10</code>)</td>
+<td style="text-align: center;"><strong>C</strong></td>
+<td style="text-align: left;"><strong>Carry</strong></td>
+<td style="text-align: left;">An 8-bit addition overflowed past <strong>255 (<code>0xFF</code>)</strong> (carrying out of bit 7), or a subtraction borrowed below <code>0</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Bits 3–0</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: left;"><em>Unused</em></td>
+<td style="text-align: left;">Always hardwired to <code>0</code> on the Game Boy.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-stack" class="level4">
+<h4 data-anchor-id="the-stack">The Stack</h4>
+<p>With only a handful of general-purpose registers, the CPU quickly runs out of room whenever a game calls a function or handles an interrupt. To solve this, the Game Boy reserves a region of RAM called the <strong>stack</strong>, a Last-In, First-Out (LIFO) pile of temporary values, just like a stack of dinner plates.</p>
+<p>When the CPU needs to free up a register (or remember where to return after a function call), it <strong>pushes</strong> a 16-bit value onto the stack and moves the <strong>Stack Pointer (<code>SP</code>)</strong> to point to the newly stored item. On the Game Boy, the stack <strong>grows downward</strong> in memory: pushing a value <em>decrements</em> <code>SP</code> (moving it to a lower memory address), and <strong>popping</strong> that value back into a register <em>increments</em> <code>SP</code>. We will look at the exact memory region the stack lives in during Section 4.</p>
+</section>
+</section>
+<section id="reading-an-opcode-add-a-b" class="level3">
+<h3 data-anchor-id="reading-an-opcode-add-a-b">3.2 Reading an Opcode: <code>ADD A, B</code></h3>
+<p>Inside a cartridge, instructions aren’t stored as readable words like <code>"add A and B"</code>, they are stored as single-byte numbers called <strong>opcodes</strong> (<em>operation codes</em>). When the CPU fetches a byte from the address in <code>PC</code>, it looks up that byte in an instruction table to know what to do.</p>
+<p>Throughout this guide, we will use <a href="https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html">Pastraiser’s Game Boy Opcode Table</a> as our hardware reference. If you look at row <code>8</code>, column <code>0</code> (opcode <code>0x80</code>), you will see this compact box:</p>
+<pre class="text"><code>┌─────────┐
+| ADD A,B |
+|  1  4   |
+| Z 0 H C |
+└─────────┘
+</code></pre>
+<p>Every cell in the opcode table packs four crucial pieces of information into three lines:</p>
+<p>Mnemonic (ADD A,B): The human-readable instruction name. By convention in Game Boy assembly, the first operand is the destination: ADD A, B means “add the value in register B to register A, and store the 8-bit result back in A” (A = A + B).</p>
+<p>Byte Length (1): The instruction takes 1 byte in memory, meaning the Program Counter (PC) advances by 1 after executing it. (Multi-byte instructions, like loading a constant number directly from the ROM, occupy 2 or 3 bytes.)</p>
+<p>Duration (4): The instruction takes 4 clock cycles (also called T-cycles). Because every Game Boy CPU operation runs in multiples of 4 T-cycles, hardware docs often group 4 T-cycles into 1 machine cycle (M-cycle). So ADD A, B takes 1 M-cycle (4 T-cycles).</p>
+<p>Affected Flags (Z 0 H C): Read left to right for flags Z, N, H, and C:</p>
+<ul>
+<li><p><strong>Z</strong> - Set to 1 if the 8-bit result equals 0, otherwise reset to 0.</p></li>
+<li><p><strong>0</strong> - The Subtract flag (N) is always reset to 0 (because this is addition, not subtraction).</p></li>
+<li><p><strong>H</strong> - Set to 1 if adding the lower 4 bits of A and B exceeds 15 (0x0F), otherwise reset to 0.</p></li>
+<li><p><strong>C</strong> - Set to 1 if the sum exceeds 255 (0xFF), otherwise reset to 0.</p></li>
+</ul>
+<section id="writing-the-cpu-modiule" class="level5">
+<h5 data-anchor-id="writing-the-cpu-modiule">3.2 Writing the CPU modiule</h5>
+<p>var cpu = { // 8-bit registers a: 0, b: 0, c: 0, d: 0, e: 0, h: 0, l: 0, f: 0, // Flags register: bits 7..4 hold Z, N, H, C</p>
+<p>// 16-bit special registers pc: 0, // Program Counter pcPrev: 0, // Previous PC (handy for debugging/tracing) sp: 0, // Stack Pointer</p>
+<p>// Cycle counters for the most recently executed instruction m: 0, // Machine cycles (1 M-cycle = 4 T-cycles) t: 0, // Clock cycles (T-cycles) timer: 0, // Running cycle accumulator</p>
+<p>// Interrupt Master Enable flag (covered in Section 7) ime: 0, };</p>
+</section>
+</section>
+</section>
+<section id="memory-and-memory-bank-controllers" class="level2">
+<h2 data-anchor-id="memory-and-memory-bank-controllers">4. Memory and Memory Bank Controllers</h2>
+<section id="the-memory-map" class="level5">
+<h5 data-anchor-id="the-memory-map">** 4.2 The Memory Map **</h5>
+</section>
+<section id="the-game-cartridge-and-memory-bank-controllers" class="level5">
+<h5 data-anchor-id="the-game-cartridge-and-memory-bank-controllers">** 4.1 the game cartridge and Memory Bank controllers **</h5>
+</section>
+<section id="the-stack-1" class="level5">
+<h5 data-anchor-id="the-stack-1">** 4.3 The Stack **</h5>
+</section>
+<section id="writing-the-memory-modiule" class="level5">
+<h5 data-anchor-id="writing-the-memory-modiule">** 4.4 Writing the Memory Modiule **</h5>
+</section>
+</section>
+<section id="display-ppu" class="level2">
+<h2 data-anchor-id="display-ppu">5. Display (PPU)</h2>
+</section>
+<section id="input-module" class="level2">
+<h2 data-anchor-id="input-module">6. Input Module</h2>
+</section>
+<section id="interrupt-system" class="level2">
+<h2 data-anchor-id="interrupt-system">7. Interrupt System</h2>
+</section>
+<section id="timers" class="level2">
+<h2 data-anchor-id="timers">8. Timers</h2>
+</section>
+<section id="audio-apu-or-putting-it-all-together" class="level2">
+<h2 data-anchor-id="audio-apu-or-putting-it-all-together">9. Audio (APU) <em>(or Putting It All Together)</em></h2>
+</section>
+<section id="debugging-testing-and-test-roms" class="level2">
+<h2 data-anchor-id="debugging-testing-and-test-roms">10. Debugging Testing and Test ROMs</h2>
+</section>
+<section id="full-list-of-sources-and-interesting-further-reading" class="level2">
+<h2 data-anchor-id="full-list-of-sources-and-interesting-further-reading">Full list of sources and interesting further reading</h2>
+<ul>
+<li><a href="https://imrannazar.com/series/gameboy-emulation-in-javascript">Imran Nazar , Game Boy Emulation in JavaScript</a></li>
+<li><a href="https://course.ece.cmu.edu/~ece545/F16/reports/F09_GameBoy.pdf">CMU 18-545 , Game Boy Hardware Report (PDF)</a></li>
+<li><a href="https://bgb.bircd.org/">BGB , Accurate Game Boy Emulator &amp; Debugger</a></li>
+<li><a href="https://reddit.com/r/emudev">r/emudev , Emulator Development Community</a></li>
+<li><a href="https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html">Game Boy CPU (SM83) Opcode Table</a></li>
+<li><a href="http://www.z80.info/z80arki.htm">Z80 Architecture Reference</a></li>
+<li><a href="https://github.com/c-sp/game-boy-test-roms">GameBoy Test ROMs</a></li>
+</ul>
+</section>
+<section id="next-in-the-series" class="level2">
+<h2 data-anchor-id="next-in-the-series">Next in the Series</h2>
+<p><a href="../../../../posts/emulating-the-NES">Emulating the NES</a></p>
 
 
 </section>
 
  ]]></description>
-  <category>Generative Modeling</category>
-  <category>Flow Matching</category>
-  <category>PyTorch</category>
-  <guid>https://dgibb.github.io/posts/diffusion-to-flow-matching/</guid>
+  <category>Emulation</category>
+  <category>JavaScript</category>
+  <category>Retro Gaming</category>
+  <guid>https://dgibb.github.io/posts/8/1/emulating-the-chip-8/</guid>
+  <pubDate>Wed, 09 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="https://dgibb.github.io/posts/8/1/emulating-the-chip-8/thumbnail.jpg" medium="image" type="image/jpeg"/>
+</item>
+<item>
+  <title>Emulating the NES</title>
+  <link>https://dgibb.github.io/posts/8/1/emulating-the-NES/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<div class="callout callout-style-simple callout-tip no-icon">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-body-container">
+<p>This blog post assumes you either have read the <a href="posts/8/1/how-to-write-an-emulator">How to write an Emulator</a> blog post or have some previous background or working knowlege of computer architecture, assembly/machine code, embedded engineering and/or emulation.</p>
+</div>
+</div>
+</div>
+<section id="getting-started" class="level2">
+<h2 data-anchor-id="getting-started">1. Getting Started</h2>
+</section>
+<section id="high-level-emulator-architecture" class="level2">
+<h2 data-anchor-id="high-level-emulator-architecture">2. High-Level Emulator Architecture</h2>
+<p>Before diving into individual chips, it helps to see how the whole emulator fits together. We start by building a top-level <strong>emulator wrapper</strong> that holds every hardware subcomponent, (the CPU, memory, display, input, timers, and interrupts), and coordinates how they talk to one another.</p>
+<p>At this top level, the wrapper only needs to handle three core responsibilities:</p>
+<ol type="1">
+<li><strong>Initialization (Reset):</strong> Put every component into its known power-on state-clearing registers, zeroing out memory, and setting the starting instruction address.</li>
+<li><strong>Loading a Cartridge (ROM):</strong> Read the raw binary game file from disk (or the browser) and hand it to the memory module so the CPU can start fetching instructions from it.</li>
+<li><strong>Running a Frame:</strong> Drive the execution loop we described in Section 1, stepping the CPU one instruction at a time and advancing the display and timers by the matching number of clock cycles until one full frame (<code>59.73 Hz</code>) is ready to draw to the screen.</li>
+</ol>
+<pre class="text"><code>                 ┌──────────────────────────────┐
+                 │       Emulator Wrapper       │
+                 │  (Init, Load ROM, Run Frame) │
+                 └──────────────┬───────────────┘
+                                │
+        ┌───────────┬───────────┼───────────┬───────────┐
+        ▼           ▼           ▼           ▼           ▼
+   ┌─────────┐  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
+   │   CPU   │◄►│ Memory  │ │ Display │ │  Input  │ │ Timers/ │
+   │ (SM83)  │  │  (MMU)  │ │  (PPU)  │ │(Joypad) │ │Interrupt│
+   └─────────┘  └────┬────┘ └─────────┘ └─────────┘ └─────────┘
+                    │
+             ┌──────┴──────┐
+             │  Cartridge  │
+             │    (ROM)    │
+             └─────────────┘</code></pre>
+</section>
+<section id="cpu" class="level2">
+<h2 data-anchor-id="cpu">3. CPU</h2>
+<p>6502</p>
+</section>
+<section id="memory-and-memory-bank-controllers" class="level2">
+<h2 data-anchor-id="memory-and-memory-bank-controllers">4. Memory and Memory Bank Controllers</h2>
+<section id="the-memory-map" class="level5">
+<h5 data-anchor-id="the-memory-map">** 4.2 The Memory Map **</h5>
+</section>
+<section id="the-game-cartridge-and-memory-bank-controllers" class="level5">
+<h5 data-anchor-id="the-game-cartridge-and-memory-bank-controllers">** 4.1 the game cartridge and Memory Bank controllers **</h5>
+</section>
+<section id="writing-the-memory-modiule" class="level5">
+<h5 data-anchor-id="writing-the-memory-modiule">** 4.4 Writing the Memory Modiule **</h5>
+</section>
+</section>
+<section id="display-ppu" class="level2">
+<h2 data-anchor-id="display-ppu">5. Display (PPU)</h2>
+</section>
+<section id="input-module" class="level2">
+<h2 data-anchor-id="input-module">6. Input Module</h2>
+</section>
+<section id="interrupt-system" class="level2">
+<h2 data-anchor-id="interrupt-system">7. Interrupt System</h2>
+</section>
+<section id="timers" class="level2">
+<h2 data-anchor-id="timers">8. Timers</h2>
+</section>
+<section id="audio-apu-or-putting-it-all-together" class="level2">
+<h2 data-anchor-id="audio-apu-or-putting-it-all-together">9. Audio (APU) <em>(or Putting It All Together)</em></h2>
+</section>
+<section id="debugging-testing-and-test-roms" class="level2">
+<h2 data-anchor-id="debugging-testing-and-test-roms">10. Debugging Testing and Test ROMs</h2>
+</section>
+<section id="full-list-of-sources-and-interesting-further-reading" class="level2">
+<h2 data-anchor-id="full-list-of-sources-and-interesting-further-reading">Full list of sources and interesting further reading</h2>
+<ul>
+<li><a href="https://www.nesdev.org/wiki/Programming_guide">Nesdev wiki programming guide</a></li>
+</ul>
+</section>
+<section id="next-in-the-series" class="level2">
+<h2 data-anchor-id="next-in-the-series">Next in the Series</h2>
+<p><a href="../../../../posts/8/1/emulating-the-chip-8">emulating-the-chip-8</a></p>
+
+
+</section>
+
+ ]]></description>
+  <category>Emulation</category>
+  <category>JavaScript</category>
+  <category>Retro Gaming</category>
+  <guid>https://dgibb.github.io/posts/8/1/emulating-the-NES/</guid>
+  <pubDate>Tue, 08 Dec 2026 05:00:00 GMT</pubDate>
+  <media:content url="https://dgibb.github.io/posts/8/1/emulating-the-NES/thumbnail.jpg" medium="image" type="image/jpeg"/>
+</item>
+<item>
+  <title>How to Write an Emulator</title>
+  <link>https://dgibb.github.io/posts/8/1/how-to-write-an-emulator/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+
+<section id="getting-started" class="level2">
+<h2 data-anchor-id="getting-started">1. Getting Started</h2>
+<section id="what-does-an-emulator-actually-do" class="level5">
+<h5 data-anchor-id="what-does-an-emulator-actually-do"><strong>What does an emulator actually do?</strong></h5>
+<p>An <strong>emulator</strong> is a piece of software that mimics the behavior of a physical computer system, taking the same inputs and producing the same outputs, so you can run software meant for that system without owning the original hardware.</p>
+<p>Rather than simulating the physics of individual transistors and wires, an emulator models the system at a higher level of abstraction. Its primary goal is <em>behavioral accuracy</em>: as long as the virtual hardware responds to software the way the real hardware does, and the experience looks, sounds, and feels right to a human player, the emulator is doing its job. <em>(In practice, many classic games rely on quirky hardware edge cases, so getting that behavior right still requires faithfully tracking certain internal states, we will see plenty of examples as we build.)</em></p>
+</section>
+<section id="how-does-a-game-console-work" class="level5">
+<h5 data-anchor-id="how-does-a-game-console-work"><strong>How does a game console work?</strong></h5>
+<p>Inside a console like the Game Boy are several specialized hardware components, a processor, memory, a graphics chip, an audio chip, and button inputs, all operating at the same time. When you insert a game cartridge (or disc) and switch on the power, two things happen: the power supply energizes every component, and a tiny oscillator called the <strong>clock</strong> begins pulsing an electrical signal millions of times per second.</p>
+<p>Each pulse is called a <strong>clock cycle</strong> (or <em>tick</em>), and it is the smallest unit of time we care about in our emulator. Think of the clock like a conductor’s metronome: on every beat, electrical signals take one step forward through a component’s internal circuitry, keeping all the separate chips synchronized so they don’t fall out of step with one another.</p>
+<p>Once powered on, the console runs a brief startup routine to initialize its hardware, then begins reading the game stored on the cartridge. Unlike human-readable code in Python or JavaScript, a cartridge stores raw binary numbers called <strong>machine code</strong>. The console’s <strong>CPU</strong> (<em>Central Processing Unit</em>) reads and executes this code one tiny primitive operation at a time, things like <em>“add two numbers,”</em> <em>“read a byte from memory,”</em> or <em>“jump to a different line of code.”</em> Each primitive operation is called an <strong>instruction</strong>, the smallest unit of executable code.</p>
+<p>In <strong>non-pipelined</strong> processors, such as the Game Boy’s custom <strong>Sharp SM83</strong> (a close cousin of the Intel 8080 and Zilog Z80), the CPU finishes one instruction completely before starting the next, so a single instruction typically takes several clock cycles to work its way through the chip and produce a result. By contrast, <strong>pipelined</strong> processors work like an assembly line, overlapping steps of multiple instructions at once so they can finish roughly one instruction per clock cycle (we will dig into pipelining in the <a href="../../../../posts/n64-emulator/index.html">N64 emulator blog post</a>). As soon as the CPU finishes one instruction, it fetches the next one, executes it, and repeats that loop indefinitely until you turn the power off.</p>
+</section>
+<section id="how-do-you-write-software-to-mimic-a-console" class="level5">
+<h5 data-anchor-id="how-do-you-write-software-to-mimic-a-console"><strong>How do you write software to mimic a console?</strong></h5>
+<p>There are two primary approaches to building an emulator:</p>
+<ul>
+<li><strong>Interpretation:</strong> Your program reads one console instruction at a time, looks up what that instruction is supposed to do, and runs a small chunk of code that simulates its effect. This is simpler to build, debug, and reason about.</li>
+<li><strong>Dynamic recompilation</strong> (often called a <em>JIT</em> or <em>dynarec</em>): Your program translates chunks of the console’s machine code directly into your host computer’s native machine code on the fly. This is dramatically faster, essential for complex 3D consoles, but significantly harder to implement.</li>
+</ul>
+<p>In this series, we will build an interpretive emulator. We will model each hardware component (CPU, memory, display, timers, input) as its own software module, then tie them together with a top-level coordinator that manages timing and communication between them.</p>
+<p>At the heart of that coordinator is the <strong>execution loop</strong>, a function which mirrors the console’s endless fetch-and-execute cycle:</p>
+<ol type="1">
+<li>The <strong>CPU</strong> fetches and executes a single instruction, tracking how many clock cycles that instruction took.</li>
+<li>The other hardware components, such as the <strong>PPU</strong> (<em>Picture Processing Unit</em>, the Game Boy’s graphics chip) and <strong>timers</strong>, advance by that exact same number of clock cycles so every part of the virtual console stays synchronized.</li>
+<li>Along the way, the CPU reads from and writes to <strong>memory</strong>, the <strong>input module</strong> checks which buttons the user is pressing, and the PPU gradually draws pixels onto the screen.</li>
+</ol>
+<p>Finally, we need to synchronize our virtual console to <em>real-world time</em>. A modern computer is orders of magnitude faster than the Game Boy’s 4.19 MHz processor, left unchecked, your emulator would run a game hundreds or thousands of times too fast to play.</p>
+<p>Modern operating systems and web browsers cannot accurately pause code for a single microsecond (one clock cycle), so instead of throttling every tick, we synchronize at the <strong>frame</strong> level. A <em>frame</em> is one complete image drawn to the screen, and the Game Boy refreshes its display at <strong>59.73 Hz</strong> (59.73 frames per second). That means 59.73 times per second, our emulator runs just enough clock cycles to render one full frame, pushes that image to the screen, and pauses until it is time to draw the next frame.</p>
+</section>
+</section>
+<section id="high-level-emulator-architecture" class="level2">
+<h2 data-anchor-id="high-level-emulator-architecture">2. High-Level Emulator Architecture</h2>
+<p>Before diving into individual chips, it helps to see how the whole emulator fits together. We start by building a top-level <strong>emulator wrapper</strong> that holds every hardware subcomponent, (the CPU, memory, display, input, timers, and interrupts), and coordinates how they talk to one another.</p>
+<p>At this top level, the wrapper only needs to handle three core responsibilities:</p>
+<ol type="1">
+<li><strong>Initialization (Reset):</strong> Put every component into its known power-on state-clearing registers, zeroing out memory, and setting the starting instruction address.</li>
+<li><strong>Loading a Cartridge (ROM):</strong> Read the raw binary game file from disk (or the browser) and hand it to the memory module so the CPU can start fetching instructions from it.</li>
+<li><strong>Running a Frame:</strong> Drive the execution loop we described in Section 1, stepping the CPU one instruction at a time and advancing the display and timers by the matching number of clock cycles until one full frame (<code>59.73 Hz</code>) is ready to draw to the screen.</li>
+</ol>
+<pre class="text"><code>                 ┌──────────────────────────────┐
+                 │       Emulator Wrapper       │
+                 │  (Init, Load ROM, Run Frame) │
+                 └──────────────┬───────────────┘
+                                │
+        ┌───────────┬───────────┼───────────┬───────────┐
+        ▼           ▼           ▼           ▼           ▼
+   ┌─────────┐  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
+   │   CPU   │◄►│ Memory  │ │ Display │ │  Input  │ │ Timers/ │
+   │ (SM83)  │  │  (MMU)  │ │  (PPU)  │ │(Joypad) │ │Interrupt│
+   └─────────┘  └────┬────┘ └─────────┘ └─────────┘ └─────────┘
+                    │
+             ┌──────┴──────┐
+             │  Cartridge  │
+             │    (ROM)    │
+             └─────────────┘</code></pre>
+</section>
+<section id="cpu" class="level2">
+<h2 data-anchor-id="cpu">3. CPU</h2>
+<section id="understanding-the-cpu" class="level5">
+<h5 data-anchor-id="understanding-the-cpu">** 3.1 understanding the CPU **</h5>
+<p>The CPU works reading and executing instructions. These instructions come from the game cartridge and tell the cpu to do one of a few things. Perfom a small calculation, read or write to memory, manipulate the stack, or move to a different part of the game code.</p>
+<p><strong>registers</strong></p>
+<p>The CPU Also has a small amount of memory inside of it that can use to store variables. These are called registers and the gameboy CPU has 8 general purpose registers that can store 1 Byte (8 bits) of information. They can be read by themselves or in pairs. when read alone we will refer to them as regesters a, b, c, d, e, f, h, and l, and when read in pairs, they must be read as pairs AF, BC, DH and HL. Register A is sometimes also called the accumulator register and register f is sometimes called the flag register.</p>
+<p>The cpu also has 2 special registers called the program counter and the stack pointer. The program counter keeps track of which location on the ROM (Read Only Memory, the read only game code stored in the game cartridge) the currently executing instruction came from so it knows where to get the next instruction from. After executing an instruction, the program counter increments automatically.</p>
+<p>The gameboy also makes use of something called the stack. This is a pile of old variables the cpu stores in memory when it runs out of space in its general purpose registers. Each time we need to free up space in the general purpose registers we store a register value on the stack, and increment the stack pointer so the pointer always points to the top of the stack. This is so when we need those variables again the cpu remembers exactly where it stored them.</p>
+</section>
+<section id="understanding-the-cpu-1" class="level3">
+<h3 data-anchor-id="understanding-the-cpu-1">3.1 Understanding the CPU</h3>
+<p>As we covered in Section 1, the <strong>CPU</strong> (<em>Central Processing Unit</em>) runs in an endless loop: fetch an <strong>instruction</strong> from memory, decode what it means, execute it, and repeat. Each instruction tells the CPU to perform one small, concrete job such as doing basic arithmetic, reading or writing a byte in memory, pushing data onto the stack, or jumping to a different part of the game’s code.</p>
+<section id="registers" class="level4">
+<h4 data-anchor-id="registers">3.1.0 Registers</h4>
+<p>Reading from and writing to external memory is relatively slow. To keep fast-changing working values close at hand, the CPU has tiny, ultra-fast storage slots built directly into the chip called <strong>registers</strong>. Think of them as the CPU’s built-in local variables.</p>
+<p>The Game Boy’s CPU has <strong>eight 8-bit registers</strong> (<code>A</code>, <code>B</code>, <code>C</code>, <code>D</code>, <code>E</code>, <code>F</code>, <code>H</code>, and <code>L</code>), each capable of holding <strong>1 byte</strong> (8 bits, or an integer from <code>0</code> to <code>255</code>). Because an 8-bit number is too small to address all 65,536 bytes of Game Boy memory, many instructions let the CPU combine two 8-bit registers into a single <strong>16-bit register pair</strong> (<code>AF</code>, <code>BC</code>, <code>DE</code>, or <code>HL</code>). In addition, the CPU has <strong>two dedicated 16-bit special registers</strong>: the <strong>Program Counter (<code>PC</code>)</strong> and the <strong>Stack Pointer (<code>SP</code>)</strong>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 27%">
+<col style="width: 27%">
+<col style="width: 22%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Register</th>
+<th style="text-align: center;">Size</th>
+<th style="text-align: center;">Pair</th>
+<th style="text-align: left;">Role</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>A</strong></td>
+<td style="text-align: center;">8-bit</td>
+<td style="text-align: center;"><strong>AF</strong></td>
+<td style="text-align: left;"><strong>Accumulator.</strong> The primary scratchpad for arithmetic and logic; most math instructions read from and write their results back to <code>A</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>F</strong></td>
+<td style="text-align: center;">8-bit</td>
+<td style="text-align: center;"><strong>AF</strong></td>
+<td style="text-align: left;"><strong>Flags register.</strong> Automatically tracks conditions from the last math/logic operation (zero, carry, etc.). Not used for general storage.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>B</strong>, <strong>C</strong></td>
+<td style="text-align: center;">8-bit each</td>
+<td style="text-align: center;"><strong>BC</strong></td>
+<td style="text-align: left;">General-purpose storage; combined as <code>BC</code> for 16-bit counters or addresses.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>D</strong>, <strong>E</strong></td>
+<td style="text-align: center;">8-bit each</td>
+<td style="text-align: center;"><strong>DE</strong></td>
+<td style="text-align: left;">General-purpose storage; combined as <code>DE</code> for 16-bit values or addresses.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>H</strong>, <strong>L</strong></td>
+<td style="text-align: center;">8-bit each</td>
+<td style="text-align: center;"><strong>HL</strong></td>
+<td style="text-align: left;">General-purpose storage; most commonly paired as <code>HL</code> to act as a 16-bit <strong>memory pointer</strong> (<em>High</em> byte + <em>Low</em> byte).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>PC</strong></td>
+<td style="text-align: center;">16-bit</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: left;"><strong>Program Counter.</strong> Holds the memory address of the next instruction to fetch (typically inside the cartridge’s <strong>ROM</strong>, or <em>Read-Only Memory</em>). Advances automatically after each instruction.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>SP</strong></td>
+<td style="text-align: center;">16-bit</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: left;"><strong>Stack Pointer.</strong> Holds the memory address of the current top of the <strong>stack</strong>.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-flags-register-f" class="level4">
+<h4 data-anchor-id="the-flags-register-f">The Flags Register (<code>F</code>)</h4>
+<p>Whenever the CPU performs an operation like addition or comparison, it needs a way to remember <em>facts</em> about the result so later instructions (like conditional jumps, the hardware equivalent of an <code>if</code> statement) can react to them. It stores these yes/no facts as individual bits inside the upper half of the <strong>flags register (<code>F</code>)</strong>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 29%">
+<col style="width: 23%">
+<col style="width: 23%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Bit (Hex Mask)</th>
+<th style="text-align: center;">Flag</th>
+<th style="text-align: left;">Name</th>
+<th style="text-align: left;">When It Is Set (<code>1</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Bit 7 (<code>0x80</code>)</td>
+<td style="text-align: center;"><strong>Z</strong></td>
+<td style="text-align: left;"><strong>Zero</strong></td>
+<td style="text-align: left;">The result of the operation was <code>0</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Bit 6 (<code>0x40</code>)</td>
+<td style="text-align: center;"><strong>N</strong></td>
+<td style="text-align: left;"><strong>Subtract</strong></td>
+<td style="text-align: left;">The last instruction performed a subtraction (used internally for decimal arithmetic).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Bit 5 (<code>0x20</code>)</td>
+<td style="text-align: center;"><strong>H</strong></td>
+<td style="text-align: left;"><strong>Half-Carry</strong></td>
+<td style="text-align: left;">An addition carried a bit from <strong>bit 3 into bit 4</strong> (the lower 4 bits overflowed past <code>15</code>, or <code>0x0F</code>), or a borrow occurred there during subtraction.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Bit 4 (<code>0x10</code>)</td>
+<td style="text-align: center;"><strong>C</strong></td>
+<td style="text-align: left;"><strong>Carry</strong></td>
+<td style="text-align: left;">An 8-bit addition overflowed past <strong>255 (<code>0xFF</code>)</strong> (carrying out of bit 7), or a subtraction borrowed below <code>0</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Bits 3–0</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: left;"><em>Unused</em></td>
+<td style="text-align: left;">Always hardwired to <code>0</code> on the Game Boy.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-stack" class="level4">
+<h4 data-anchor-id="the-stack">The Stack</h4>
+<p>With only a handful of general-purpose registers, the CPU quickly runs out of room whenever a game calls a function or handles an interrupt. To solve this, the Game Boy reserves a region of RAM called the <strong>stack</strong>, a Last-In, First-Out (LIFO) pile of temporary values, just like a stack of dinner plates.</p>
+<p>When the CPU needs to free up a register (or remember where to return after a function call), it <strong>pushes</strong> a 16-bit value onto the stack and moves the <strong>Stack Pointer (<code>SP</code>)</strong> to point to the newly stored item. On the Game Boy, the stack <strong>grows downward</strong> in memory: pushing a value <em>decrements</em> <code>SP</code> (moving it to a lower memory address), and <strong>popping</strong> that value back into a register <em>increments</em> <code>SP</code>. We will look at the exact memory region the stack lives in during Section 4.</p>
+</section>
+</section>
+<section id="reading-an-opcode-add-a-b" class="level3">
+<h3 data-anchor-id="reading-an-opcode-add-a-b">3.2 Reading an Opcode: <code>ADD A, B</code></h3>
+<p>Inside a cartridge, instructions aren’t stored as readable words like <code>"add A and B"</code>, they are stored as single-byte numbers called <strong>opcodes</strong> (<em>operation codes</em>). When the CPU fetches a byte from the address in <code>PC</code>, it looks up that byte in an instruction table to know what to do.</p>
+<p>Throughout this guide, we will use <a href="https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html">Pastraiser’s Game Boy Opcode Table</a> as our hardware reference. If you look at row <code>8</code>, column <code>0</code> (opcode <code>0x80</code>), you will see this compact box:</p>
+<pre class="text"><code>┌─────────┐
+| ADD A,B |
+|  1  4   |
+| Z 0 H C |
+└─────────┘
+</code></pre>
+<p>Every cell in the opcode table packs four crucial pieces of information into three lines:</p>
+<p>Mnemonic (ADD A,B): The human-readable instruction name. By convention in Game Boy assembly, the first operand is the destination: ADD A, B means “add the value in register B to register A, and store the 8-bit result back in A” (A = A + B).</p>
+<p>Byte Length (1): The instruction takes 1 byte in memory, meaning the Program Counter (PC) advances by 1 after executing it. (Multi-byte instructions, like loading a constant number directly from the ROM, occupy 2 or 3 bytes.)</p>
+<p>Duration (4): The instruction takes 4 clock cycles (also called T-cycles). Because every Game Boy CPU operation runs in multiples of 4 T-cycles, hardware docs often group 4 T-cycles into 1 machine cycle (M-cycle). So ADD A, B takes 1 M-cycle (4 T-cycles).</p>
+<p>Affected Flags (Z 0 H C): Read left to right for flags Z, N, H, and C:</p>
+<ul>
+<li><p><strong>Z</strong> - Set to 1 if the 8-bit result equals 0, otherwise reset to 0.</p></li>
+<li><p><strong>0</strong> - The Subtract flag (N) is always reset to 0 (because this is addition, not subtraction).</p></li>
+<li><p><strong>H</strong> - Set to 1 if adding the lower 4 bits of A and B exceeds 15 (0x0F), otherwise reset to 0.</p></li>
+<li><p><strong>C</strong> - Set to 1 if the sum exceeds 255 (0xFF), otherwise reset to 0.</p></li>
+</ul>
+<section id="writing-the-cpu-modiule" class="level5">
+<h5 data-anchor-id="writing-the-cpu-modiule">3.2 Writing the CPU modiule</h5>
+<p>var cpu = { // 8-bit registers a: 0, b: 0, c: 0, d: 0, e: 0, h: 0, l: 0, f: 0, // Flags register: bits 7..4 hold Z, N, H, C</p>
+<p>// 16-bit special registers pc: 0, // Program Counter pcPrev: 0, // Previous PC (handy for debugging/tracing) sp: 0, // Stack Pointer</p>
+<p>// Cycle counters for the most recently executed instruction m: 0, // Machine cycles (1 M-cycle = 4 T-cycles) t: 0, // Clock cycles (T-cycles) timer: 0, // Running cycle accumulator</p>
+<p>// Interrupt Master Enable flag (covered in Section 7) ime: 0, };</p>
+</section>
+</section>
+</section>
+<section id="memory-and-memory-bank-controllers" class="level2">
+<h2 data-anchor-id="memory-and-memory-bank-controllers">4. Memory and Memory Bank Controllers</h2>
+<section id="the-memory-map" class="level5">
+<h5 data-anchor-id="the-memory-map">** 4.2 The Memory Map **</h5>
+</section>
+<section id="the-game-cartridge-and-memory-bank-controllers" class="level5">
+<h5 data-anchor-id="the-game-cartridge-and-memory-bank-controllers">** 4.1 the game cartridge and Memory Bank controllers **</h5>
+</section>
+<section id="the-stack-1" class="level5">
+<h5 data-anchor-id="the-stack-1">** 4.3 The Stack **</h5>
+</section>
+<section id="writing-the-memory-modiule" class="level5">
+<h5 data-anchor-id="writing-the-memory-modiule">** 4.4 Writing the Memory Modiule **</h5>
+</section>
+</section>
+<section id="display-ppu" class="level2">
+<h2 data-anchor-id="display-ppu">5. Display (PPU)</h2>
+</section>
+<section id="input-module" class="level2">
+<h2 data-anchor-id="input-module">6. Input Module</h2>
+</section>
+<section id="interrupt-system" class="level2">
+<h2 data-anchor-id="interrupt-system">7. Interrupt System</h2>
+</section>
+<section id="timers" class="level2">
+<h2 data-anchor-id="timers">8. Timers</h2>
+</section>
+<section id="audio-apu-or-putting-it-all-together" class="level2">
+<h2 data-anchor-id="audio-apu-or-putting-it-all-together">9. Audio (APU) <em>(or Putting It All Together)</em></h2>
+</section>
+<section id="debugging-testing-and-test-roms" class="level2">
+<h2 data-anchor-id="debugging-testing-and-test-roms">10. Debugging Testing and Test ROMs</h2>
+</section>
+<section id="full-list-of-sources-and-interesting-further-reading" class="level2">
+<h2 data-anchor-id="full-list-of-sources-and-interesting-further-reading">Full list of sources and interesting further reading</h2>
+<ul>
+<li><a href="https://imrannazar.com/series/gameboy-emulation-in-javascript">Imran Nazar , Game Boy Emulation in JavaScript</a></li>
+<li><a href="https://course.ece.cmu.edu/~ece545/F16/reports/F09_GameBoy.pdf">CMU 18-545 , Game Boy Hardware Report (PDF)</a></li>
+<li><a href="https://bgb.bircd.org/">BGB , Accurate Game Boy Emulator &amp; Debugger</a></li>
+<li><a href="https://reddit.com/r/emudev">r/emudev , Emulator Development Community</a></li>
+<li><a href="https://www.pastraiser.com/cpu/gameboy/gameboy_opcodes.html">Game Boy CPU (SM83) Opcode Table</a></li>
+<li><a href="http://www.z80.info/z80arki.htm">Z80 Architecture Reference</a></li>
+<li><a href="https://github.com/c-sp/game-boy-test-roms">GameBoy Test ROMs</a></li>
+</ul>
+</section>
+<section id="next-in-the-series" class="level2">
+<h2 data-anchor-id="next-in-the-series">Next in the Series</h2>
+<p><a href="../../../../posts/emulating-the-NES">Emulating the NES</a></p>
+
+
+</section>
+
+ ]]></description>
+  <category>Emulation</category>
+  <category>JavaScript</category>
+  <category>Retro Gaming</category>
+  <guid>https://dgibb.github.io/posts/8/1/how-to-write-an-emulator/</guid>
   <pubDate>Mon, 07 Dec 2026 05:00:00 GMT</pubDate>
-  <media:content url="https://dgibb.github.io/posts/diffusion-to-flow-matching/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
-</item>
-<item>
-  <title>Diffusion SDEs to the Probability Flow ODE</title>
-  <link>https://dgibb.github.io/posts/sde-to-probability-flow-ode/</link>
-  <description><![CDATA[ 
-
-
-
-
-
-
-<section id="intuition-random-walks-vs.-smooth-streamlines" class="level2">
-<h2 data-anchor-id="intuition-random-walks-vs.-smooth-streamlines">1. Intuition: Random Walks vs.&nbsp;Smooth Streamlines</h2>
-<p>Instead of adding noise in <img src="https://latex.codecogs.com/png.latex?T%20=%201000"> discrete jumps, imagine letting <img src="https://latex.codecogs.com/png.latex?T%20%5Cto%20%5Cinfty"> so noise flows continuously over time <img src="https://latex.codecogs.com/png.latex?t%20%5Cin%20%5B0,%201%5D">. Forward noising becomes a <strong>Stochastic Differential Equation (SDE)</strong>—like watching a drop of ink diffuse in water.</p>
-<p>Running time backward gives a reverse SDE that turns noise back into data, jittering randomly at every instant. Remarkably, there exists a purely deterministic <strong>Probability Flow ODE</strong> with <em>no random jitter</em> whose particles follow smooth trajectories that produce the exact same probability distribution <img src="https://latex.codecogs.com/png.latex?p_t(x)"> at every single timestamp <img src="https://latex.codecogs.com/png.latex?t">. That unlocks exact log-likelihood computation, latent editing, and fast adaptive ODE solvers.</p>
-</section>
-<section id="formula-to-code-reverse-sde-vs.-probability-flow-ode" class="level2">
-<h2 data-anchor-id="formula-to-code-reverse-sde-vs.-probability-flow-ode">2. Formula to Code: Reverse SDE vs.&nbsp;Probability Flow ODE</h2>
-<p>For a forward SDE <img src="https://latex.codecogs.com/png.latex?dx%20=%20f(x,%20t)%5C,dt%20+%20g(t)%5C,dw">, the reverse-time SDE and its corresponding deterministic Probability Flow ODE both depend only on the score function <img src="https://latex.codecogs.com/png.latex?%5Cnabla_x%20%5Clog%20p_t(x)">:</p>
-<p><img src="https://latex.codecogs.com/png.latex?%5Ctext%7BReverse%20SDE:%7D%20%5Cquad%20dx%20=%20%5Cleft%5Bf(x,%20t)%20-%20g(t)%5E2%20%5Cnabla_x%20%5Clog%20p_t(x)%5Cright%5D%20dt%20+%20g(t)%5C,d%5Cbar%7Bw%7D"></p>
-<p><img src="https://latex.codecogs.com/png.latex?%5Ctext%7BProbability%20Flow%20ODE:%7D%20%5Cquad%20dx%20=%20%5Cleft%5Bf(x,%20t)%20-%20%5Cfrac%7B1%7D%7B2%7D%20g(t)%5E2%20%5Cnabla_x%20%5Clog%20p_t(x)%5Cright%5D%20dt"></p>
-<p>Notice the only difference in the drift term is the factor of <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7B1%7D%7B2%7D"> replacing the stochastic diffusion term <img src="https://latex.codecogs.com/png.latex?g(t)%5C,d%5Cbar%7Bw%7D">.</p>
-<p>```python import torch</p>
-<p>def reverse_step(x, t, dt, score_fn, f_fn, g_fn, mode=“ode”): score = score_fn(x, t) # &lt;1&gt; g_sq = g_fn(t) ** 2 if mode == “sde”: drift = f_fn(x, t) - g_sq * score # &lt;2&gt; diffusion = g_fn(t) * torch.sqrt(abs(dt)) * torch.randn_like(x) return x + drift * dt + diffusion else: drift = f_fn(x, t) - 0.5 * g_sq * score # &lt;3&gt; return x + drift * dt</p>
-
-
-</section>
-
- ]]></description>
-  <category>Generative Modeling</category>
-  <category>Diffusion</category>
-  <category>Differential Equations</category>
-  <guid>https://dgibb.github.io/posts/sde-to-probability-flow-ode/</guid>
-  <pubDate>Fri, 04 Dec 2026 05:00:00 GMT</pubDate>
-  <media:content url="https://dgibb.github.io/posts/sde-to-probability-flow-ode/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
-</item>
-<item>
-  <title>From DDPM to DDIM: Making Diffusion Deterministic and Fast</title>
-  <link>https://dgibb.github.io/posts/ddpm-to-ddim/</link>
-  <description><![CDATA[ 
-
-
-
-
-
-
-<section id="intuition-reversing-noise-without-walking-every-step" class="level2">
-<h2 data-anchor-id="intuition-reversing-noise-without-walking-every-step">1. Intuition: Reversing Noise Without Walking Every Step</h2>
-<p>Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.</p>
-<p><strong>DDIM</strong> (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution <img src="https://latex.codecogs.com/png.latex?q(x_t%20%5Cmid%20x_0)">, not on how you walked from <img src="https://latex.codecogs.com/png.latex?x_0"> to <img src="https://latex.codecogs.com/png.latex?x_t">. By swapping in a non-Markovian reverse process with zero injected noise (<img src="https://latex.codecogs.com/png.latex?%5Csigma_t%20=%200">), you can reuse the <em>exact same trained DDPM weights</em> and jump straight across 20–50 steps deterministically.</p>
-</section>
-<section id="formula-to-code-the-ddim-sampling-step" class="level2">
-<h2 data-anchor-id="formula-to-code-the-ddim-sampling-step">2. Formula to Code: The DDIM Sampling Step</h2>
-<p>Given a noisy sample <img src="https://latex.codecogs.com/png.latex?x_t"> and a trained noise predictor <img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%5Ctheta(x_t,%20t)">, DDIM first estimates the clean sample <img src="https://latex.codecogs.com/png.latex?%5Chat%7Bx%7D_0"> and then points directly back toward <img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D">:</p>
-<p><img src="https://latex.codecogs.com/png.latex?x_%7Bt-1%7D%20=%20%5Csqrt%7B%5Cbar%7B%5Calpha%7D_%7Bt-1%7D%7D%20%5Cunderbrace%7B%5Cleft(%5Cfrac%7Bx_t%20-%20%5Csqrt%7B1%20-%20%5Cbar%7B%5Calpha%7D_t%7D%5C,%5Cepsilon_%5Ctheta(x_t,%20t)%7D%7B%5Csqrt%7B%5Cbar%7B%5Calpha%7D_t%7D%7D%5Cright)%7D_%7B%5Ctext%7Bpredicted%20%7D%20%5Chat%7Bx%7D_0%7D%20+%20%5Csqrt%7B1%20-%20%5Cbar%7B%5Calpha%7D_%7Bt-1%7D%20-%20%5Csigma_t%5E2%7D%5C,%5Cepsilon_%5Ctheta(x_t,%20t)%20+%20%5Csigma_t%20%5Cepsilon"></p>
-<p>```python import torch</p>
-<p><span class="citation" data-cites="torch.no_grad">@torch.no_grad</span>() def ddim_step(x_t, eps_pred, alpha_bar_t, alpha_bar_prev, eta=0.0): x0_pred = (x_t - torch.sqrt(1 - alpha_bar_t) * eps_pred) / torch.sqrt(alpha_bar_t) # &lt;1&gt; sigma_t = eta * torch.sqrt( (1 - alpha_bar_prev) / (1 - alpha_bar_t) * (1 - alpha_bar_t / alpha_bar_prev) ) # &lt;2&gt; dir_xt = torch.sqrt(1 - alpha_bar_prev - sigma_t**2) * eps_pred # &lt;3&gt; noise = sigma_t * torch.randn_like(x_t) if eta &gt; 0 else 0.0 return torch.sqrt(alpha_bar_prev) * x0_pred + dir_xt + noise</p>
-
-
-</section>
-
- ]]></description>
-  <category>Generative Modeling</category>
-  <category>Diffusion</category>
-  <category>Theory</category>
-  <guid>https://dgibb.github.io/posts/ddpm-to-ddim/</guid>
-  <pubDate>Tue, 01 Dec 2026 05:00:00 GMT</pubDate>
-  <media:content url="https://dgibb.github.io/posts/ddpm-to-ddim/thumbnail.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+  <media:content url="https://dgibb.github.io/posts/8/1/how-to-write-an-emulator/thumbnail.jpg" medium="image" type="image/jpeg"/>
 </item>
 <item>
   <title>Welcome: What This Blog Is For (and How It Works)</title>
