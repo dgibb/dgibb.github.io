@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-14">
+<meta name="dcterms.date" content="2026-12-01">
 <meta name="description" content="Why curved score-based diffusion paths waste solver steps, and how Conditional Flow Matching learns straight-line velocity fields directly.">
 
 <title>From Diffusion to Flow Matching: Straightening Generative Paths – David Gibb</title>
@@ -369,7 +369,7 @@ window.Quarto = {
       <div>
       <div class="quarto-title-meta-heading">Published</div>
       <div class="quarto-title-meta-contents">
-        <p class="date">December 14, 2026</p>
+        <p class="date">December 1, 2026</p>
       </div>
     </div>
     
@@ -396,13 +396,6 @@ window.Quarto = {
 </section>
 <section id="formula-to-code-conditional-flow-matching-loss" class="level2">
 <h2 data-anchor-id="formula-to-code-conditional-flow-matching-loss">2. Formula to Code: Conditional Flow Matching Loss</h2>
-<p>Define the linear interpolation between noise <span class="math inline">\(x_0 \sim \mathcal{N}(0, I)\)</span> and data <span class="math inline">\(x_1 \sim q(x_1)\)</span> for <span class="math inline">\(t \in [0, 1]\)</span>:</p>
-<p><span class="math display">\[x_t = (1 - t)x_0 + t x_1, \qquad u_t(x_t \mid x_0, x_1) = \frac{dx_t}{dt} = x_1 - x_0\]</span></p>
-<p>The entire training objective reduces to simple mean-squared error on the constant target velocity <span class="math inline">\(x_1 - x_0\)</span>:</p>
-<p><span class="math display">\[\mathcal{L}_{\text{CFM}}(\theta) = \mathbb{E}_{t \sim \mathcal{U}[0, 1],\, x_0 \sim p_0,\, x_1 \sim p_1} \left[ \left\Vert{} v_\theta(x_t, t) - (x_1 - x_0) \right\Vert{}^2 \right]\]</span></p>
-<p>```python import torch import torch.nn.functional as F</p>
-<p>def flow_matching_loss(model, x1): x0 = torch.randn_like(x1) # &lt;1&gt; t = torch.rand(x1.shape[0], 1, device=x1.device) # &lt;2&gt; xt = (1.0 - t) * x0 + t * x1 # &lt;3&gt; target_velocity = x1 - x0 pred_velocity = model(xt, t) return F.mse_loss(pred_velocity, target_velocity)</p>
-<p><span class="citation" data-cites="torch.no_grad">@torch.no_grad</span>() def euler_sample(model, x0, steps=10): x = x0 dt = 1.0 / steps for i in range(steps): t = torch.full((x.shape[0], 1), i * dt, device=x.device) x = x + dt * model(x, t) # &lt;4&gt; return x</p>
 
 
 </section>

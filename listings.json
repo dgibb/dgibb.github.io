@@ -13,7 +13,6 @@
       "/projects/javascript-gameboy-emulator/index.html",
       "/projects/flow-matching-pusht/index.html",
       "/projects/motion-planning-sandbox/index.html",
-      "/posts/4/5/diffusion-to-flow-matching/index.html",
       "/posts/4/4/sde-to-probability-flow-ode/index.html",
       "/posts/4/4/sde-model-of-diffusion/index.html",
       "/posts/4/4/score-based-diffusion/index.html",
@@ -22,13 +21,13 @@
       "/posts/8/1/emulating-the-chip-8/index.html",
       "/posts/8/1/emulating-the-NES/index.html",
       "/posts/8/1/how-to-write-an-emulator/index.html",
+      "/posts/4/5/diffusion-to-flow-matching/index.html",
       "/posts/welcome/index.html"
     ]
   },
   {
     "listing": "/blog.html",
     "items": [
-      "/posts/4/5/diffusion-to-flow-matching/index.html",
       "/posts/4/4/sde-to-probability-flow-ode/index.html",
       "/posts/4/4/sde-model-of-diffusion/index.html",
       "/posts/4/4/score-based-diffusion/index.html",
@@ -37,6 +36,7 @@
       "/posts/8/1/emulating-the-chip-8/index.html",
       "/posts/8/1/emulating-the-NES/index.html",
       "/posts/8/1/how-to-write-an-emulator/index.html",
+      "/posts/4/5/diffusion-to-flow-matching/index.html",
       "/posts/welcome/index.html"
     ]
   }
