@@ -1,4 +1,4 @@
-- title: "Game Boy (LR35902) Cycle-Accurate Emulator"
-  description: "Coming soon — Rust + WebAssembly Game Boy emulator with scanline PPU rendering and headless RL stepping."
+- title: "NES Emulator "
+  description: "Coming soon — Javascript NES emulator written at Instruction level accuracy" 
   categories: [Coming Soon, Emulation, Rust]
   image: images/coming-soon.png
