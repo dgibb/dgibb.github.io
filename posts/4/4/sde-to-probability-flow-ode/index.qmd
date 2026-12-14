@@ -1,37 +1,155 @@
 ---
 title: "Diffusion SDEs to the Probability Flow ODE"
-description: "Moving from discrete Markov chains to continuous-time stochastic differential equations and why every diffusion SDE hides a deterministic ODE."
+description: "Why stochastic reverse sampling blocks exact likelihoods and latent editing and how removing Brownian jitter reveals a deterministic ODE that matches DDIM."
 date: "2026-12-13"
 categories: [Generative Modeling, Diffusion, Differential Equations]
 image: thumbnail.jpg
 ---
 
-## 1. Intuition: Random Walks vs. Smooth Streamlines
+## 1. Intuition
 
-Instead of adding noise in $T = 1000$ discrete jumps, imagine letting $T \to \infty$ so noise flows continuously over time $t \in [0, 1]$. Forward noising becomes a **Stochastic Differential Equation (SDE)**—like watching a drop of ink diffuse in water.
+While the reverse-time SDE unifies diffusion in continuous time, it still injects fresh Brownian noise ($g(t)\,d\bar{W}$) at every instant. Because every trajectory jitters randomly, a single data point $x_0$ fans out into a cloud of many possible terminal noise vectors $x_T$, and running backward from the same starting noise produces a different path each time. That randomness leaves two practical shortcomings: there is no one-to-one mapping between data and noise (preventing exact log-likelihood evaluation via change-of-variables and clean latent-space image editing), and high-variance noise injection limits how aggressively numerical solvers can increase the step size $h$.
 
-Running time backward gives a reverse SDE that turns noise back into data, jittering randomly at every instant. Remarkably, there exists a purely deterministic **Probability Flow ODE** with *no random jitter* whose particles follow smooth trajectories that produce the exact same probability distribution $p_t(x)$ at every single timestamp $t$. That unlocks exact log-likelihood computation, latent editing, and fast adaptive ODE solvers.
+We eliminate this randomness without changing the distributions the model visits by converting the reverse SDE into its deterministic **Probability Flow ODE (PF-ODE)**: $\frac{dx}{dt} = f(x, t) - \frac{1}{2}g^2(t)\nabla_x \log p_t(x)$. Dropping the stochastic $g(t)\,d\bar{W}$ term and halving the score weight from $g^2(t)$ to $\frac{1}{2}g^2(t)$ replaces jagged random walks with smooth, deterministic streamlines. Even though individual particle paths look completely different from the SDE, the PF-ODE is guaranteed to preserve the *exact same* marginal density $p_t(x)$ at every time $t$ (scaling Gaussian data smoothly along deterministic rays $x(t) = x(0)\sqrt{v(t)/s^2}$ rather than dispersing it randomly).
 
-## 2. Formula to Code: Reverse SDE vs. Probability Flow ODE
+At the end of this section, we gain two major capabilities over the SDE model. First, because the deterministic ODE defines a smooth, one-to-one bijection between $x_0$ and $x_T$, we can run it forward to invert a real data point into its unique noise encoding (for editing and exact likelihoods) and backward to generate samples. Second, taking a simple backward Euler step of size $h$ along the VP PF-ODE matches deterministic **DDIM** ($\sigma_t = 0$) to first order in $h$ (differing only by $O(h^2)$ curvature terms) revealing that DDIM is a first-order numerical ODE solver and paving the way for higher-order solvers and straight-path **Flow Matching**.
 
-For a forward SDE $dx = f(x, t)\,dt + g(t)\,dw$, the reverse-time SDE and its corresponding deterministic Probability Flow ODE both depend only on the score function $\nabla_x \log p_t(x)$:
+## 2. Formalizing the Intuition
 
-$$\text{Reverse SDE:} \quad dx = \left[f(x, t) - g(t)^2 \nabla_x \log p_t(x)\right] dt + g(t)\,d\bar{w}$$
+##### **1. The Probability-Flow ODE for Gaussian Data**
 
-$$\text{Probability Flow ODE:} \quad dx = \left[f(x, t) - \frac{1}{2} g(t)^2 \nabla_x \log p_t(x)\right] dt$$
+(a) Time-$t$ marginal variance and score
 
-Notice the only difference in the drift term is the factor of $\frac{1}{2}$ replacing the stochastic diffusion term $g(t)\,d\bar{w}$.
+Because $x_t = \sqrt{\alpha(t)}\,X_0 + \sqrt{1 - \alpha(t)}\,\epsilon$ with independent $X_0 \sim \mathcal{N}(0, s^2)$ and $\epsilon \sim \mathcal{N}(0, 1)$, $x_t$ is Gaussian with mean $0$ and variance
 
-```python
-import torch
+$$
+v(t) = \alpha(t)s^2 + 1 - \alpha(t),
+$$
 
-def reverse_step(x, t, dt, score_fn, f_fn, g_fn, mode="ode"):
-    score = score_fn(x, t)                                 # <1>
-    g_sq = g_fn(t) ** 2
-    if mode == "sde":
-        drift = f_fn(x, t) - g_sq * score                  # <2>
-        diffusion = g_fn(t) * torch.sqrt(abs(dt)) * torch.randn_like(x)
-        return x + drift * dt + diffusion
-    else:
-        drift = f_fn(x, t) - 0.5 * g_sq * score            # <3>
-        return x + drift * dt
+so $p_t = \mathcal{N}(0, v(t))$ and its score is $\nabla_x \log p_t(x) = -x / v(t)$. Differentiating $v(t)$ with $\alpha'(t) = -\beta(t)\alpha(t)$:
+
+$$
+v'(t) = \alpha'(t)(s^2 - 1) = -\beta(t)\alpha(t)(s^2 - 1).
+$$
+
+Since $v(t) - 1 = \alpha(t)(s^2 - 1)$, this simplifies to $v'(t) = -\beta(t)\big(v(t) - 1\big)$.
+
+(b) Exact closed-form ODE trajectory
+
+Inserting the score $-x / v(t)$ into the probability-flow ODE gives
+
+$$
+\frac{dx}{dt} = -\frac{1}{2}\beta(t)x - \frac{1}{2}\beta(t)\left(-\frac{x}{v(t)}\right) = -\frac{1}{2}\beta(t)\left(1 - \frac{1}{v(t)}\right)x.
+$$
+
+For $x(t) = x(0)\sqrt{v(t)/s^2}$ with $x(0) > 0$, taking logarithms gives $\log x(t) = \log x(0) + \frac{1}{2}\log v(t) - \frac{1}{2}\log s^2$. Differentiating and substituting part (a):
+
+$$
+\frac{d}{dt}\log x(t) = \frac{v'(t)}{2v(t)} = \frac{-\beta(t)\big(v(t) - 1\big)}{2v(t)} = -\frac{1}{2}\beta(t)\left(1 - \frac{1}{v(t)}\right).
+$$
+
+Multiplying by $x(t)$ recovers the ODE, and $v(0) = s^2$ confirms the initial value $x(0)$. *(For $x(0) < 0$, apply the same argument to $-x(t)$; for $x(0) = 0$, $x(t) \equiv 0$ solves the ODE.)*
+
+(c) Marginal preservation and backward sampling ($s^2 = 4$, $\alpha(T) = 10^{-4}$)
+
+Since $x(t)$ is simply $x(0)$ scaled by the deterministic constant $\sqrt{v(t)/s^2}$, drawing $x(0) \sim \mathcal{N}(0, s^2)$ yields
+
+$$
+x(t) \sim \mathcal{N}\!\left(0,\; s^2 \cdot \frac{v(t)}{s^2}\right) = \mathcal{N}\big(0, v(t)\big) = p_t,
+$$
+
+the exact same marginal as the SDE. For $s^2 = 4$ and $\alpha(T) = 10^{-4}$:
+
+$$
+v(T) = 10^{-4}(4) + 1 - 10^{-4} = 1.0003, \qquad \sqrt{\frac{s^2}{v(T)}} = \sqrt{\frac{4}{1.0003}} \approx 1.99970.
+$$
+
+* $x(T) = 0.5 \implies x(0) \approx 0.5 \times 1.99970 = 0.99985$.
+* $x(T) = -1.5 \implies x(0) \approx -1.5 \times 1.99970 = -2.99955$.
+
+Each terminal noise value maps deterministically to a unique data value.
+
+(d) SDE vs. ODE paths and invertibility ($s^2 = 4$, $\alpha(t) = 0.5$)
+
+* **(i) Forward SDE:** $x_t \mid x_0 = 1 \sim \mathcal{N}\!\left(\sqrt{0.5},\, 0.5\right) = \mathcal{N}(0.7071,\, 0.5)$ a random distribution.
+* **(ii) Probability-flow ODE:** $v(t) = 0.5(4) + 0.5 = 2.5$, so $x(t) = 1 \cdot \sqrt{2.5 / 4} \approx 0.7906$ a single deterministic value.
+
+Both processes produce the exact same marginal $\mathcal{N}(0, 2.5)$ when $x_0 \sim \mathcal{N}(0, 4)$, but along completely different paths. Because the ODE defines a deterministic, one-to-one bijection between $x_0$ and $x_T$, it can be run in both directions, mapping a data point to its unique noise encoding (inversion), modifying it, and mapping back (editing), while the change-of-variables formula (as in normalizing flows: here $x_T = c\,x_0$ with $c = \sqrt{v(T)/s^2}$, and indeed $p_T(c\,x_0)\cdot c = \mathcal{N}(x_0; 0, s^2)$) gives exact densities. Under the SDE, a single $x_0$ fans out into many possible $x_T$ outcomes, so no one-to-one map exists.
+
+---
+
+##### **2. Deterministic DDIM Is a Discretized Probability-Flow ODE**
+
+(a) Backward Euler step of the probability-flow ODE
+
+One Euler step backward in time from $t$ to $t - h$ is $x_{t-h} = x_t - h\,\frac{dx}{dt}$:
+
+$$
+x_{t-h} = x_t + \frac{1}{2}\beta(t)h\,x_t + \frac{1}{2}\beta(t)h\,s_\theta(x_t, t).
+$$
+
+Substituting $s_\theta(x_t, t) = -\epsilon_\theta / \sqrt{1 - \alpha(t)}$ gives equation (I):
+
+$$
+x_{t-h} = x_t + \frac{1}{2}\beta(t)h\,x_t - \frac{\beta(t)h}{2\sqrt{1 - \alpha(t)}}\,\epsilon_\theta. \qquad \text{(I)}
+$$
+
+(b) First-order equivalence of deterministic DDIM and the PF-ODE Euler step
+
+* **First approximation:** Using $\alpha(t - h)/\alpha(t) = \exp\!\left(-\int_0^{t-h}\beta(s)\,ds + \int_0^t \beta(s)\,ds\right) = \exp\!\left(\int_{t-h}^t \beta(s)\,ds\right) \approx e^{\beta(t)h}$, taking the square root gives
+
+  $$
+  \sqrt{\frac{\alpha(t - h)}{\alpha(t)}} \approx e^{\frac{1}{2}\beta(t)h} \approx 1 + \frac{1}{2}\beta(t)h.
+  $$
+
+* **Second approximation:** By the chain rule and $\alpha'(t) = -\beta(t)\alpha(t)$,
+
+  $$
+  \frac{d}{dt}\sqrt{1 - \alpha(t)} = \frac{-\alpha'(t)}{2\sqrt{1 - \alpha(t)}} = \frac{\beta(t)\alpha(t)}{2\sqrt{1 - \alpha(t)}}.
+  $$
+
+  A first-order Taylor step backward by $h$ gives
+
+  $$
+  \sqrt{1 - \alpha(t - h)} \approx \sqrt{1 - \alpha(t)} - \frac{\beta(t)\alpha(t)h}{2\sqrt{1 - \alpha(t)}}.
+  $$
+
+* **Substituting into (II):** Writing $\beta = \beta(t)$ and $\alpha = \alpha(t)$,
+
+  $$
+  x_{t-h} \approx \left(1 + \frac{1}{2}\beta h\right)\left(x_t - \sqrt{1 - \alpha}\,\epsilon_\theta\right) + \left(\sqrt{1 - \alpha} - \frac{\beta\alpha h}{2\sqrt{1 - \alpha}}\right)\epsilon_\theta.
+  $$
+
+  The coefficient of $x_t$ is $1 + \frac{1}{2}\beta h$, matching (I). Collecting the coefficient of $\epsilon_\theta$:
+
+  $$
+  -\sqrt{1 - \alpha} - \frac{1}{2}\beta h\sqrt{1 - \alpha} + \sqrt{1 - \alpha} - \frac{\beta\alpha h}{2\sqrt{1 - \alpha}}
+  = -\frac{\beta h}{2}\left(\sqrt{1 - \alpha} + \frac{\alpha}{\sqrt{1 - \alpha}}\right)
+  = -\frac{\beta h}{2}\cdot\frac{(1 - \alpha) + \alpha}{\sqrt{1 - \alpha}}
+  = -\frac{\beta h}{2\sqrt{1 - \alpha}},
+  $$
+
+  also matching (I) up to dropped terms of order $h^2$. Deterministic DDIM and the Euler step of the VP probability-flow ODE agree to first order in $h$: deterministic DDIM *is* a discretization of the PF-ODE, which is why it acts as an invertible flow model in the small-step limit.
+
+(c) 1D numerical comparison ($\beta(s) = 10$, $\alpha(t) = 0.5$, $h = 0.01$, $x_t = 1.2$, $\epsilon_\theta = 0.3$)
+
+Here $\beta h = 10 \times 0.01 = 0.1$ and $\sqrt{1 - \alpha(t)} = \sqrt{0.5} \approx 0.707107$.
+
+* **PF-ODE Euler step (I):**
+
+  $$
+  x_{t-h} = 1.2 + 0.05(1.2) - \frac{0.1}{2 \times 0.707107}(0.3) = 1.2 + 0.06 - 0.021213 = 1.23879.
+  $$
+
+* **Deterministic DDIM step (II):** Here $\alpha(t - h) = 0.5\,e^{0.1} = 0.552585$, $\sqrt{\alpha(t - h)/\alpha(t)} = e^{0.05} = 1.051271$, and $\sqrt{1 - \alpha(t - h)} = \sqrt{1 - 0.552585} = 0.668891$, giving
+
+  $$
+  x_{t-h} = 1.051271\big(1.2 - 0.707107 \times 0.3\big) + 0.668891(0.3) = 1.038517 + 0.200667 = 1.23918.
+  $$
+
+The difference is about $0.0004$ ($0.00039$), which is much smaller than $h = 0.01$ and roughly $1\%$ of the step's total change ($\approx 0.039$). It scales as $O(h^2)$: here $(\beta h)^2 = 0.01$ with a prefactor of about $0.04$.
+
+
+## 3. A Small Proof of Concept Example and Visualization 
+
+## 4. Scaling up and solving a real world problem 

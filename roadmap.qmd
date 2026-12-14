@@ -1,7 +1,7 @@
 ---
 title: "Conceptual Roadmap"
 subtitle: "A structured curriculum across ML, generative modeling, robotics
-and simulation ordered by prerequisite flow rather than publish date. View the [Blog Page](blog.html) to see posts ordered by date of publication"
+and simulation ordered by prerequisite flow rather than publish date. Subject to change. View the [Blog Page](blog.html) to see posts ordered by date of publication"
 toc: true
 toc-depth: 3
 toc-title: "Sections"

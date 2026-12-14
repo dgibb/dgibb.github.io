@@ -65,7 +65,7 @@ We need the mean and covariance from part (a) to match $\mathcal{N}\!\left(\sqrt
 
 **(c) Why every $x_t$ retains the DDPM marginal**
 
-Proceed by backward induction from $t = T$. At $t = T$, the marginal $q_\sigma(x_T \mid x_0)$ is the DDPM marginal by definition. If $x_t \mid x_0 \sim \mathcal{N}\!\left(\sqrt{\alpha_t}\,x_0,\, (1 - \alpha_t)I\right)$, then generating $x_{t-1}$ via $q_\sigma(x_{t-1} \mid x_t, x_0)$ with the $A_t$ and $B_t$ from part (b) guarantees $x_{t-1} \mid x_0 \sim \mathcal{N}\!\left(\sqrt{\alpha_{t-1}}\,x_0,\, (1 - \alpha_{t-1})I\right)$. Thus the DDPM marginal holds for all $t = T, T - 1, \dots, 1$, which is why the DDPM training objective—depending only on $q(x_t \mid x_0)$—can be reused unchanged for DDIM.
+Proceed by backward induction from $t = T$. At $t = T$, the marginal $q_\sigma(x_T \mid x_0)$ is the DDPM marginal by definition. If $x_t \mid x_0 \sim \mathcal{N}\!\left(\sqrt{\alpha_t}\,x_0,\, (1 - \alpha_t)I\right)$, then generating $x_{t-1}$ via $q_\sigma(x_{t-1} \mid x_t, x_0)$ with the $A_t$ and $B_t$ from part (b) guarantees $x_{t-1} \mid x_0 \sim \mathcal{N}\!\left(\sqrt{\alpha_{t-1}}\,x_0,\, (1 - \alpha_{t-1})I\right)$. Thus the DDPM marginal holds for all $t = T, T - 1, \dots, 1$, which is why the DDPM training objective, depending only on $q(x_t \mid x_0)$, can be reused unchanged for DDIM.
 
 **(d) Numerical extremes ($\alpha_{t-1} = 0.64$, $\alpha_t = 0.36$)**
 
@@ -85,7 +85,7 @@ Here $\sqrt{\alpha_{t-1}} = 0.8$, $\sqrt{1 - \alpha_{t-1}} = 0.6$, $\sqrt{\alpha
   A_t = \sqrt{\frac{0.36 - 0.36}{0.64}} = 0, \qquad B_t = 0.8 - 0 = 0.8.
   $$
 
-  This gives $x_{t-1} = 0.8\,x_0 + 0.6\,z'$ with fresh noise $z' \sim \mathcal{N}(0, I)$. Here $x_{t-1}$ does not depend on $x_t$ at all—it is an independent draw from $q(x_{t-1} \mid x_0)$.
+  This gives $x_{t-1} = 0.8\,x_0 + 0.6\,z'$ with fresh noise $z' \sim \mathcal{N}(0, I)$. Here $x_{t-1}$ does not depend on $x_t$ at all, it is an independent draw from $q(x_{t-1} \mid x_0)$.
 
 ::: {.callout-note title="Remark: Recovering the DDPM Posterior"}
 Varying $\sigma_t$ interpolates between these two extremes. Choosing $\sigma_t^2 = \tilde{\beta}_t$, where $\beta_t = 1 - \alpha_t/\alpha_{t-1} = 0.4375$ and $\tilde{\beta}_t = \frac{0.36}{0.64} \times 0.4375 = 0.24609375$, produces $A_t = 0.421875$ and $B_t = 0.546875$. These match the exact DDPM posterior coefficients $\sqrt{1 - \beta_t}\,\frac{1 - \alpha_{t-1}}{1 - \alpha_t}$ and $\frac{\sqrt{\alpha_{t-1}}\,\beta_t}{1 - \alpha_t}$ of $q(x_{t-1} \mid x_t, x_0)$, confirming that DDPM is one member of the DDIM family.
@@ -117,7 +117,7 @@ $$
   $$
 
   which equals the noise variance of $q(x_{t-1} \mid x_0) = \mathcal{N}\!\left(\sqrt{\alpha_{t-1}}\,x_0,\, (1 - \alpha_{t-1})I\right)$.
-* **Why this gives the exact variance in the forward construction:** With the true $x_0$, the middle term uses $\epsilon = (x_t - \sqrt{\alpha_t}\,x_0)/\sqrt{1 - \alpha_t} \sim \mathcal{N}(0, I)$, which is independent of $z$. Therefore, the combined noise $\sqrt{1 - \alpha_{t-1} - \sigma_t^2}\,\epsilon + \sigma_t z$ is Gaussian with covariance $\big[(1 - \alpha_{t-1} - \sigma_t^2) + \sigma_t^2\big]I = (1 - \alpha_{t-1})I$. The parameter $\sigma_t$ controls how this total noise budget is split between existing noise from $x_t$ and newly sampled noise. *(During reverse sampling, $\epsilon_\theta$ is only an estimate computed from $x_t$, so this coefficient identity alone does not guarantee the output achieves the same variance—as shown in Section 3.)*
+* **Why this gives the exact variance in the forward construction:** With the true $x_0$, the middle term uses $\epsilon = (x_t - \sqrt{\alpha_t}\,x_0)/\sqrt{1 - \alpha_t} \sim \mathcal{N}(0, I)$, which is independent of $z$. Therefore, the combined noise $\sqrt{1 - \alpha_{t-1} - \sigma_t^2}\,\epsilon + \sigma_t z$ is Gaussian with covariance $\big[(1 - \alpha_{t-1} - \sigma_t^2) + \sigma_t^2\big]I = (1 - \alpha_{t-1})I$. The parameter $\sigma_t$ controls how this total noise budget is split between existing noise from $x_t$ and newly sampled noise. *(During reverse sampling, $\epsilon_\theta$ is only an estimate computed from $x_t$, so this coefficient identity alone does not guarantee the output achieves the same variance as shown in Section 3.)*
 
 **(b) Rewriting in terms of $x_t$ and $\epsilon_\theta$**
 
@@ -269,7 +269,7 @@ Skipping steps works well, but only up to a point: 10 jumps preserve nearly 90% 
 
 **(d) Intuitive explanation of variance collapse in one large jump**
 
-By part (a), $\hat{x}_0 = \mathbb{E}[X_0 \mid x_t]$ is the *average* of all clean data points consistent with $x_t$. When $x_t$ is heavily corrupted, many different values of $X_0$ could have produced it, pulling their conditional average toward the data mean $0$. A single jump directly to $t = 0$ outputs $x_0 = \sqrt{\alpha_0}\,\hat{x}_0 = \hat{x}_0$ (since $\sqrt{1 - \alpha_0} = 0$), so every generated sample is an average bunched near $0$—analogous to the blurry "average image" produced by one-step denoising from heavy noise. Taking many small jumps uses each prediction only to move a short step, allowing later predictions to condition on much cleaner inputs and preserving the true spread.
+By part (a), $\hat{x}_0 = \mathbb{E}[X_0 \mid x_t]$ is the *average* of all clean data points consistent with $x_t$. When $x_t$ is heavily corrupted, many different values of $X_0$ could have produced it, pulling their conditional average toward the data mean $0$. A single jump directly to $t = 0$ outputs $x_0 = \sqrt{\alpha_0}\,\hat{x}_0 = \hat{x}_0$ (since $\sqrt{1 - \alpha_0} = 0$), so every generated sample is an average bunched near $0$ analogous to the blurry "average image" produced by one-step denoising from heavy noise. Taking many small jumps uses each prediction only to move a short step, allowing later predictions to condition on much cleaner inputs and preserving the true spread.
 
 ::: {.callout-tip title="Connection to the Probability-Flow ODE"}
 In the limit of infinitesimally small steps, deterministic DDIM converges to the **probability-flow ODE**. Here $p_t = \mathcal{N}(0, 1)$ for every $t$, so the score is $-x$ and the ODE drift $-\frac{1}{2}\beta x - \frac{1}{2}\beta(-x) = 0$: the exact deterministic flow leaves $x$ unchanged, matching $c^N \to 1$.
@@ -319,11 +319,10 @@ $$
 m = \frac{1 + 2 + 4 + 5}{4} = 3, \qquad V = \frac{(1 - 3)^2 + (2 - 3)^2 + (4 - 3)^2 + (5 - 3)^2}{4} = \frac{4 + 1 + 1 + 4}{4} = 2.5.
 $$
 
-Thus $b^* = 3$ and $a^* = 1/2.5 = 0.4$, which is the score of $\mathcal{N}(3, 2.5)$—the Gaussian matching the empirical mean and variance of the data.
+Thus $b^* = 3$ and $a^* = 1/2.5 = 0.4$, which is the score of $\mathcal{N}(3, 2.5)$ the Gaussian matching the empirical mean and variance of the data.
 
 * **Why the data score wasn't needed:** By Hyvärinen's identity, the cross-term involving the unknown data score $s_{p_{\text{data}}}$ is rewritten via integration by parts into $s_\theta'$, pushing all dependence on $s_{p_{\text{data}}}$ into an additive constant independent of $\theta$. The loss $L_{\text{SM}}$ depends only on $s_\theta$, $s_\theta'$, and data samples.
 * **Why no normalizing constant was needed:** The model is parameterized directly by its score, and normalizing constants vanish under $\nabla_x \log$: for any $c > 0$, $\nabla_x \log(c\,f(x)) = \nabla_x \log f(x)$.
 
 ## 3. A Small Proof of Concept Example and Visualization 
 
-## 4. Scaling up and solving a real world problem 

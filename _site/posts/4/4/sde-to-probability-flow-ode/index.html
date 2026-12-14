@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-12-13">
-<meta name="description" content="Moving from discrete Markov chains to continuous-time stochastic differential equations and why every diffusion SDE hides a deterministic ODE.">
+<meta name="description" content="Why stochastic reverse sampling blocks exact likelihoods and latent editing and how removing Brownian jitter reveals a deterministic ODE that matches DDIM.">
 
 <title>Diffusion SDEs to the Probability Flow ODE – David Gibb</title>
 <style>
@@ -351,7 +351,7 @@ window.Quarto = {
       <h1 class="title">Diffusion SDEs to the Probability Flow ODE</h1>
                   <div>
         <div class="description">
-          Moving from discrete Markov chains to continuous-time stochastic differential equations and why every diffusion SDE hides a deterministic ODE.
+          Why stochastic reverse sampling blocks exact likelihoods and latent editing and how removing Brownian jitter reveals a deterministic ODE that matches DDIM.
         </div>
       </div>
                           <div class="quarto-categories">
@@ -389,19 +389,130 @@ window.Quarto = {
 
 
 
-<section id="intuition-random-walks-vs.-smooth-streamlines" class="level2">
-<h2 data-anchor-id="intuition-random-walks-vs.-smooth-streamlines">1. Intuition: Random Walks vs.&nbsp;Smooth Streamlines</h2>
-<p>Instead of adding noise in <span class="math inline">\(T = 1000\)</span> discrete jumps, imagine letting <span class="math inline">\(T \to \infty\)</span> so noise flows continuously over time <span class="math inline">\(t \in [0, 1]\)</span>. Forward noising becomes a <strong>Stochastic Differential Equation (SDE)</strong>—like watching a drop of ink diffuse in water.</p>
-<p>Running time backward gives a reverse SDE that turns noise back into data, jittering randomly at every instant. Remarkably, there exists a purely deterministic <strong>Probability Flow ODE</strong> with <em>no random jitter</em> whose particles follow smooth trajectories that produce the exact same probability distribution <span class="math inline">\(p_t(x)\)</span> at every single timestamp <span class="math inline">\(t\)</span>. That unlocks exact log-likelihood computation, latent editing, and fast adaptive ODE solvers.</p>
+<section id="intuition" class="level2">
+<h2 data-anchor-id="intuition">1. Intuition</h2>
+<p>While the reverse-time SDE unifies diffusion in continuous time, it still injects fresh Brownian noise (<span class="math inline">\(g(t)\,d\bar{W}\)</span>) at every instant. Because every trajectory jitters randomly, a single data point <span class="math inline">\(x_0\)</span> fans out into a cloud of many possible terminal noise vectors <span class="math inline">\(x_T\)</span>, and running backward from the same starting noise produces a different path each time. That randomness leaves two practical shortcomings: there is no one-to-one mapping between data and noise (preventing exact log-likelihood evaluation via change-of-variables and clean latent-space image editing), and high-variance noise injection limits how aggressively numerical solvers can increase the step size <span class="math inline">\(h\)</span>.</p>
+<p>We eliminate this randomness without changing the distributions the model visits by converting the reverse SDE into its deterministic <strong>Probability Flow ODE (PF-ODE)</strong>: <span class="math inline">\(\frac{dx}{dt} = f(x, t) - \frac{1}{2}g^2(t)\nabla_x \log p_t(x)\)</span>. Dropping the stochastic <span class="math inline">\(g(t)\,d\bar{W}\)</span> term and halving the score weight from <span class="math inline">\(g^2(t)\)</span> to <span class="math inline">\(\frac{1}{2}g^2(t)\)</span> replaces jagged random walks with smooth, deterministic streamlines. Even though individual particle paths look completely different from the SDE, the PF-ODE is guaranteed to preserve the <em>exact same</em> marginal density <span class="math inline">\(p_t(x)\)</span> at every time <span class="math inline">\(t\)</span> (scaling Gaussian data smoothly along deterministic rays <span class="math inline">\(x(t) = x(0)\sqrt{v(t)/s^2}\)</span> rather than dispersing it randomly).</p>
+<p>At the end of this section, we gain two major capabilities over the SDE model. First, because the deterministic ODE defines a smooth, one-to-one bijection between <span class="math inline">\(x_0\)</span> and <span class="math inline">\(x_T\)</span>, we can run it forward to invert a real data point into its unique noise encoding (for editing and exact likelihoods) and backward to generate samples. Second, taking a simple backward Euler step of size <span class="math inline">\(h\)</span> along the VP PF-ODE matches deterministic <strong>DDIM</strong> (<span class="math inline">\(\sigma_t = 0\)</span>) to first order in <span class="math inline">\(h\)</span> (differing only by <span class="math inline">\(O(h^2)\)</span> curvature terms) revealing that DDIM is a first-order numerical ODE solver and paving the way for higher-order solvers and straight-path <strong>Flow Matching</strong>.</p>
 </section>
-<section id="formula-to-code-reverse-sde-vs.-probability-flow-ode" class="level2">
-<h2 data-anchor-id="formula-to-code-reverse-sde-vs.-probability-flow-ode">2. Formula to Code: Reverse SDE vs.&nbsp;Probability Flow ODE</h2>
-<p>For a forward SDE <span class="math inline">\(dx = f(x, t)\,dt + g(t)\,dw\)</span>, the reverse-time SDE and its corresponding deterministic Probability Flow ODE both depend only on the score function <span class="math inline">\(\nabla_x \log p_t(x)\)</span>:</p>
-<p><span class="math display">\[\text{Reverse SDE:} \quad dx = \left[f(x, t) - g(t)^2 \nabla_x \log p_t(x)\right] dt + g(t)\,d\bar{w}\]</span></p>
-<p><span class="math display">\[\text{Probability Flow ODE:} \quad dx = \left[f(x, t) - \frac{1}{2} g(t)^2 \nabla_x \log p_t(x)\right] dt\]</span></p>
-<p>Notice the only difference in the drift term is the factor of <span class="math inline">\(\frac{1}{2}\)</span> replacing the stochastic diffusion term <span class="math inline">\(g(t)\,d\bar{w}\)</span>.</p>
-<p>```python import torch</p>
-<p>def reverse_step(x, t, dt, score_fn, f_fn, g_fn, mode=“ode”): score = score_fn(x, t) # &lt;1&gt; g_sq = g_fn(t) ** 2 if mode == “sde”: drift = f_fn(x, t) - g_sq * score # &lt;2&gt; diffusion = g_fn(t) * torch.sqrt(abs(dt)) * torch.randn_like(x) return x + drift * dt + diffusion else: drift = f_fn(x, t) - 0.5 * g_sq * score # &lt;3&gt; return x + drift * dt</p>
+<section id="formalizing-the-intuition" class="level2">
+<h2 data-anchor-id="formalizing-the-intuition">2. Formalizing the Intuition</h2>
+<section id="the-probability-flow-ode-for-gaussian-data" class="level5">
+<h5 data-anchor-id="the-probability-flow-ode-for-gaussian-data"><strong>1. The Probability-Flow ODE for Gaussian Data</strong></h5>
+<ol type="a">
+<li>Time-<span class="math inline">\(t\)</span> marginal variance and score</li>
+</ol>
+<p>Because <span class="math inline">\(x_t = \sqrt{\alpha(t)}\,X_0 + \sqrt{1 - \alpha(t)}\,\epsilon\)</span> with independent <span class="math inline">\(X_0 \sim \mathcal{N}(0, s^2)\)</span> and <span class="math inline">\(\epsilon \sim \mathcal{N}(0, 1)\)</span>, <span class="math inline">\(x_t\)</span> is Gaussian with mean <span class="math inline">\(0\)</span> and variance</p>
+<p><span class="math display">\[
+v(t) = \alpha(t)s^2 + 1 - \alpha(t),
+\]</span></p>
+<p>so <span class="math inline">\(p_t = \mathcal{N}(0, v(t))\)</span> and its score is <span class="math inline">\(\nabla_x \log p_t(x) = -x / v(t)\)</span>. Differentiating <span class="math inline">\(v(t)\)</span> with <span class="math inline">\(\alpha'(t) = -\beta(t)\alpha(t)\)</span>:</p>
+<p><span class="math display">\[
+v'(t) = \alpha'(t)(s^2 - 1) = -\beta(t)\alpha(t)(s^2 - 1).
+\]</span></p>
+<p>Since <span class="math inline">\(v(t) - 1 = \alpha(t)(s^2 - 1)\)</span>, this simplifies to <span class="math inline">\(v'(t) = -\beta(t)\big(v(t) - 1\big)\)</span>.</p>
+<ol start="2" type="a">
+<li>Exact closed-form ODE trajectory</li>
+</ol>
+<p>Inserting the score <span class="math inline">\(-x / v(t)\)</span> into the probability-flow ODE gives</p>
+<p><span class="math display">\[
+\frac{dx}{dt} = -\frac{1}{2}\beta(t)x - \frac{1}{2}\beta(t)\left(-\frac{x}{v(t)}\right) = -\frac{1}{2}\beta(t)\left(1 - \frac{1}{v(t)}\right)x.
+\]</span></p>
+<p>For <span class="math inline">\(x(t) = x(0)\sqrt{v(t)/s^2}\)</span> with <span class="math inline">\(x(0) &gt; 0\)</span>, taking logarithms gives <span class="math inline">\(\log x(t) = \log x(0) + \frac{1}{2}\log v(t) - \frac{1}{2}\log s^2\)</span>. Differentiating and substituting part (a):</p>
+<p><span class="math display">\[
+\frac{d}{dt}\log x(t) = \frac{v'(t)}{2v(t)} = \frac{-\beta(t)\big(v(t) - 1\big)}{2v(t)} = -\frac{1}{2}\beta(t)\left(1 - \frac{1}{v(t)}\right).
+\]</span></p>
+<p>Multiplying by <span class="math inline">\(x(t)\)</span> recovers the ODE, and <span class="math inline">\(v(0) = s^2\)</span> confirms the initial value <span class="math inline">\(x(0)\)</span>. <em>(For <span class="math inline">\(x(0) &lt; 0\)</span>, apply the same argument to <span class="math inline">\(-x(t)\)</span>; for <span class="math inline">\(x(0) = 0\)</span>, <span class="math inline">\(x(t) \equiv 0\)</span> solves the ODE.)</em></p>
+<ol start="3" type="a">
+<li>Marginal preservation and backward sampling (<span class="math inline">\(s^2 = 4\)</span>, <span class="math inline">\(\alpha(T) = 10^{-4}\)</span>)</li>
+</ol>
+<p>Since <span class="math inline">\(x(t)\)</span> is simply <span class="math inline">\(x(0)\)</span> scaled by the deterministic constant <span class="math inline">\(\sqrt{v(t)/s^2}\)</span>, drawing <span class="math inline">\(x(0) \sim \mathcal{N}(0, s^2)\)</span> yields</p>
+<p><span class="math display">\[
+x(t) \sim \mathcal{N}\!\left(0,\; s^2 \cdot \frac{v(t)}{s^2}\right) = \mathcal{N}\big(0, v(t)\big) = p_t,
+\]</span></p>
+<p>the exact same marginal as the SDE. For <span class="math inline">\(s^2 = 4\)</span> and <span class="math inline">\(\alpha(T) = 10^{-4}\)</span>:</p>
+<p><span class="math display">\[
+v(T) = 10^{-4}(4) + 1 - 10^{-4} = 1.0003, \qquad \sqrt{\frac{s^2}{v(T)}} = \sqrt{\frac{4}{1.0003}} \approx 1.99970.
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x(T) = 0.5 \implies x(0) \approx 0.5 \times 1.99970 = 0.99985\)</span>.</li>
+<li><span class="math inline">\(x(T) = -1.5 \implies x(0) \approx -1.5 \times 1.99970 = -2.99955\)</span>.</li>
+</ul>
+<p>Each terminal noise value maps deterministically to a unique data value.</p>
+<ol start="4" type="a">
+<li>SDE vs.&nbsp;ODE paths and invertibility (<span class="math inline">\(s^2 = 4\)</span>, <span class="math inline">\(\alpha(t) = 0.5\)</span>)</li>
+</ol>
+<ul>
+<li><strong>(i) Forward SDE:</strong> <span class="math inline">\(x_t \mid x_0 = 1 \sim \mathcal{N}\!\left(\sqrt{0.5},\, 0.5\right) = \mathcal{N}(0.7071,\, 0.5)\)</span> a random distribution.</li>
+<li><strong>(ii) Probability-flow ODE:</strong> <span class="math inline">\(v(t) = 0.5(4) + 0.5 = 2.5\)</span>, so <span class="math inline">\(x(t) = 1 \cdot \sqrt{2.5 / 4} \approx 0.7906\)</span> a single deterministic value.</li>
+</ul>
+<p>Both processes produce the exact same marginal <span class="math inline">\(\mathcal{N}(0, 2.5)\)</span> when <span class="math inline">\(x_0 \sim \mathcal{N}(0, 4)\)</span>, but along completely different paths. Because the ODE defines a deterministic, one-to-one bijection between <span class="math inline">\(x_0\)</span> and <span class="math inline">\(x_T\)</span>, it can be run in both directions, mapping a data point to its unique noise encoding (inversion), modifying it, and mapping back (editing), while the change-of-variables formula (as in normalizing flows: here <span class="math inline">\(x_T = c\,x_0\)</span> with <span class="math inline">\(c = \sqrt{v(T)/s^2}\)</span>, and indeed <span class="math inline">\(p_T(c\,x_0)\cdot c = \mathcal{N}(x_0; 0, s^2)\)</span>) gives exact densities. Under the SDE, a single <span class="math inline">\(x_0\)</span> fans out into many possible <span class="math inline">\(x_T\)</span> outcomes, so no one-to-one map exists.</p>
+<hr>
+</section>
+<section id="deterministic-ddim-is-a-discretized-probability-flow-ode" class="level5">
+<h5 data-anchor-id="deterministic-ddim-is-a-discretized-probability-flow-ode"><strong>2. Deterministic DDIM Is a Discretized Probability-Flow ODE</strong></h5>
+<ol type="a">
+<li>Backward Euler step of the probability-flow ODE</li>
+</ol>
+<p>One Euler step backward in time from <span class="math inline">\(t\)</span> to <span class="math inline">\(t - h\)</span> is <span class="math inline">\(x_{t-h} = x_t - h\,\frac{dx}{dt}\)</span>:</p>
+<p><span class="math display">\[
+x_{t-h} = x_t + \frac{1}{2}\beta(t)h\,x_t + \frac{1}{2}\beta(t)h\,s_\theta(x_t, t).
+\]</span></p>
+<p>Substituting <span class="math inline">\(s_\theta(x_t, t) = -\epsilon_\theta / \sqrt{1 - \alpha(t)}\)</span> gives equation (I):</p>
+<p><span class="math display">\[
+x_{t-h} = x_t + \frac{1}{2}\beta(t)h\,x_t - \frac{\beta(t)h}{2\sqrt{1 - \alpha(t)}}\,\epsilon_\theta. \qquad \text{(I)}
+\]</span></p>
+<ol start="2" type="a">
+<li>First-order equivalence of deterministic DDIM and the PF-ODE Euler step</li>
+</ol>
+<ul>
+<li><p><strong>First approximation:</strong> Using <span class="math inline">\(\alpha(t - h)/\alpha(t) = \exp\!\left(-\int_0^{t-h}\beta(s)\,ds + \int_0^t \beta(s)\,ds\right) = \exp\!\left(\int_{t-h}^t \beta(s)\,ds\right) \approx e^{\beta(t)h}\)</span>, taking the square root gives</p>
+<p><span class="math display">\[
+\sqrt{\frac{\alpha(t - h)}{\alpha(t)}} \approx e^{\frac{1}{2}\beta(t)h} \approx 1 + \frac{1}{2}\beta(t)h.
+\]</span></p></li>
+<li><p><strong>Second approximation:</strong> By the chain rule and <span class="math inline">\(\alpha'(t) = -\beta(t)\alpha(t)\)</span>,</p>
+<p><span class="math display">\[
+\frac{d}{dt}\sqrt{1 - \alpha(t)} = \frac{-\alpha'(t)}{2\sqrt{1 - \alpha(t)}} = \frac{\beta(t)\alpha(t)}{2\sqrt{1 - \alpha(t)}}.
+\]</span></p>
+<p>A first-order Taylor step backward by <span class="math inline">\(h\)</span> gives</p>
+<p><span class="math display">\[
+\sqrt{1 - \alpha(t - h)} \approx \sqrt{1 - \alpha(t)} - \frac{\beta(t)\alpha(t)h}{2\sqrt{1 - \alpha(t)}}.
+\]</span></p></li>
+<li><p><strong>Substituting into (II):</strong> Writing <span class="math inline">\(\beta = \beta(t)\)</span> and <span class="math inline">\(\alpha = \alpha(t)\)</span>,</p>
+<p><span class="math display">\[
+x_{t-h} \approx \left(1 + \frac{1}{2}\beta h\right)\left(x_t - \sqrt{1 - \alpha}\,\epsilon_\theta\right) + \left(\sqrt{1 - \alpha} - \frac{\beta\alpha h}{2\sqrt{1 - \alpha}}\right)\epsilon_\theta.
+\]</span></p>
+<p>The coefficient of <span class="math inline">\(x_t\)</span> is <span class="math inline">\(1 + \frac{1}{2}\beta h\)</span>, matching (I). Collecting the coefficient of <span class="math inline">\(\epsilon_\theta\)</span>:</p>
+<p><span class="math display">\[
+-\sqrt{1 - \alpha} - \frac{1}{2}\beta h\sqrt{1 - \alpha} + \sqrt{1 - \alpha} - \frac{\beta\alpha h}{2\sqrt{1 - \alpha}}
+= -\frac{\beta h}{2}\left(\sqrt{1 - \alpha} + \frac{\alpha}{\sqrt{1 - \alpha}}\right)
+= -\frac{\beta h}{2}\cdot\frac{(1 - \alpha) + \alpha}{\sqrt{1 - \alpha}}
+= -\frac{\beta h}{2\sqrt{1 - \alpha}},
+\]</span></p>
+<p>also matching (I) up to dropped terms of order <span class="math inline">\(h^2\)</span>. Deterministic DDIM and the Euler step of the VP probability-flow ODE agree to first order in <span class="math inline">\(h\)</span>: deterministic DDIM <em>is</em> a discretization of the PF-ODE, which is why it acts as an invertible flow model in the small-step limit.</p></li>
+</ul>
+<ol start="3" type="a">
+<li>1D numerical comparison (<span class="math inline">\(\beta(s) = 10\)</span>, <span class="math inline">\(\alpha(t) = 0.5\)</span>, <span class="math inline">\(h = 0.01\)</span>, <span class="math inline">\(x_t = 1.2\)</span>, <span class="math inline">\(\epsilon_\theta = 0.3\)</span>)</li>
+</ol>
+<p>Here <span class="math inline">\(\beta h = 10 \times 0.01 = 0.1\)</span> and <span class="math inline">\(\sqrt{1 - \alpha(t)} = \sqrt{0.5} \approx 0.707107\)</span>.</p>
+<ul>
+<li><p><strong>PF-ODE Euler step (I):</strong></p>
+<p><span class="math display">\[
+x_{t-h} = 1.2 + 0.05(1.2) - \frac{0.1}{2 \times 0.707107}(0.3) = 1.2 + 0.06 - 0.021213 = 1.23879.
+\]</span></p></li>
+<li><p><strong>Deterministic DDIM step (II):</strong> Here <span class="math inline">\(\alpha(t - h) = 0.5\,e^{0.1} = 0.552585\)</span>, <span class="math inline">\(\sqrt{\alpha(t - h)/\alpha(t)} = e^{0.05} = 1.051271\)</span>, and <span class="math inline">\(\sqrt{1 - \alpha(t - h)} = \sqrt{1 - 0.552585} = 0.668891\)</span>, giving</p>
+<p><span class="math display">\[
+x_{t-h} = 1.051271\big(1.2 - 0.707107 \times 0.3\big) + 0.668891(0.3) = 1.038517 + 0.200667 = 1.23918.
+\]</span></p></li>
+</ul>
+<p>The difference is about <span class="math inline">\(0.0004\)</span> (<span class="math inline">\(0.00039\)</span>), which is much smaller than <span class="math inline">\(h = 0.01\)</span> and roughly <span class="math inline">\(1\%\)</span> of the step’s total change (<span class="math inline">\(\approx 0.039\)</span>). It scales as <span class="math inline">\(O(h^2)\)</span>: here <span class="math inline">\((\beta h)^2 = 0.01\)</span> with a prefactor of about <span class="math inline">\(0.04\)</span>.</p>
+</section>
+</section>
+<section id="a-small-proof-of-concept-example-and-visualization" class="level2">
+<h2 data-anchor-id="a-small-proof-of-concept-example-and-visualization">3. A Small Proof of Concept Example and Visualization</h2>
+</section>
+<section id="scaling-up-and-solving-a-real-world-problem" class="level2">
+<h2 data-anchor-id="scaling-up-and-solving-a-real-world-problem">4. Scaling up and solving a real world problem</h2>
 
 
 </section>

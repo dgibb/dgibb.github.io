@@ -45,12 +45,12 @@ I am currently pursuing M.S. in Electrical and Computer Engineering at **The Uni
 
 ## About This Site
 
-This site serves as my personal portfolio, a showcase for my projects and my personal blog  posts here typically follow a four-part format:
+This site serves as my personal portfolio, a showcase for my projects and my personal blog  posts here typically follow a three or four-part format:
 
 1. **Intuition:** An intuitive explanation of the concept meant for a layman.
 2. **Math & Theory:** A deep dive into the math and theory, explaining how the equations and formulas relate to the intuition from the previous section.
 3. **Proof of Concept:** A simple proof-of-concept model in 1 or 2 dimensions connecting the intuition and equations directly to the code. Typically this will have a visualization showing that the model works and how changing the variables or equations impacts the results. 
-4. **Practical Demo:** A more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.
+4. **Practical Demo:** Featured selectively on milestone posts that tie a full topic together, a more comprehensive practical demo you can inspect or run in the browser, showing how the theory can be applied to solve real-world problems.
 :::
 
 ::::

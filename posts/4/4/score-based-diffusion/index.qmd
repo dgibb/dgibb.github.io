@@ -1,6 +1,6 @@
 ---
 title: "Score Based Diffusion"
-description: ""
+description: "How multi-scale Denoising Score Matching overcomes the partition-function and low-density bottlenecks of Energy-Based Models and unifies score-based generation with DDPM"
 date: "2026-12-11"
 categories: [Generative Modeling, Diffusion, Theory]
 image: thumbnail.jpg
@@ -8,13 +8,15 @@ image: thumbnail.jpg
 
 ## 1. Intuition
 
-Denoising Diffusion Probabilistic Models (DDPM) generate data by taking pure Gaussian noise and nudging it toward a clean sample across 1,000 tiny stochastic steps. Because each step assumes a Markov chain that only looks one step ahead, skipping steps breaks the math.
+Likelihood-based **Energy-Based Models (EBMs)** hit a computational wall in high dimensions because turning an unnormalized energy into a valid density requires integrating over the entire space to find the normalizing constant $Z_\theta$. Classical **score-based models** sidestep $Z_\theta$ by learning the *score function* $\nabla_x \log p(x)$ the vector field pointing uphill toward higher log-density since constant multipliers vanish under $\nabla_x \log$. Yet early score-based methods still suffered from two major shortcomings: Hyvärinen's score matching required computing the divergence $\operatorname{div} s_\theta(x)$ (costing $d$ backward passes per data point), while training at a single noise level $\sigma$ forced a lose-lose trade-off. At small $\sigma$, the score is poorly estimated in low-density gaps where training data is scarce; at large $\sigma$, the score is smooth and easy to learn everywhere, but samples remain heavily blurred.
 
-**DDIM** (Denoising Diffusion Implicit Models) makes a crucial observation: the DDPM training loss only depends on the marginal distribution $q(x_t \mid x_0)$, not on how you walked from $x_0$ to $x_t$. By swapping in a non-Markovian reverse process with zero injected noise ($\sigma_t = 0$), you can reuse the *exact same trained DDPM weights* and jump straight across 20–50 steps deterministically.
+**Score-Based Diffusion** overcomes both limitations by pairing **Denoising Score Matching (DSM)** with a **multi-scale ladder of noise levels** ($\sigma_1 < \dots < \sigma_L$). Instead of computing expensive second derivatives, we perturb clean data with Gaussian noise ($x = x_0 + \sigma z$) and train a noise-conditioned score network $s_\theta(x, \sigma)$ directly against the known conditional score $-z/\sigma$. Weighting each noise level by $\lambda(\sigma) = \sigma^2$ balances the training signal across scales and turns score estimation into predicting the added noise $\tilde{\epsilon}_\theta(x, \sigma) = -\sigma s_\theta(x, \sigma)$. Crucially, this reveals an exact equivalence with discrete DDPM: up to a scaling factor ($s_\theta(x_t, t) = -\epsilon_\theta(x_t, t)/\sqrt{1-\alpha_t}$), a diffusion noise predictor *is* a multi-scale score model.
 
-## 2. Deriving the Math Behind The Intuition
+At inference time, an **ancestral sampler** walks backward down the noise ladder from $\sigma_L$ to $\sigma_0 = 0$: large noise levels act as smooth bridges that guide samples across empty regions toward the right modes, while progressively smaller noise levels sharpen fine details onto the data manifold. By the end of this section, we replace the intractable normalizing constants and low-density blind spots of classic EBMs with a unified score-based diffusion framework, giving us the geometric vector-field view needed to take diffusion into continuous time with SDEs.
 
-##### **5. Score Matching Does Not Need the Data Score**
+## 2. Formalizing the Intuition
+
+##### **1. Score Matching Does Not Need the Data Score**
 
 (a) Deriving Hyvärinen's identity via integration by parts
 
@@ -69,11 +71,11 @@ Both objectives are minimized where $L'_{\text{SM}}(a) = a - 1 = 0$, giving $a =
 
 (c) Computational cost of $\operatorname{div} s_\theta(x)$ in high dimensions
 
-Computing $\operatorname{div} s_\theta(x) = \sum_{i=1}^d \partial s_{\theta, i}(x) / \partial x_i$ requires all $d$ diagonal entries of the Jacobian of $s_\theta$. Because backpropagation computes the gradient of one scalar output at a time, obtaining all $d$ diagonal entries costs roughly $d$ backward passes through the network per data point—far too slow for images, where $d$ is in the tens of thousands or larger. *(Denoising score matching eliminates this term.)*
+Computing $\operatorname{div} s_\theta(x) = \sum_{i=1}^d \partial s_{\theta, i}(x) / \partial x_i$ requires all $d$ diagonal entries of the Jacobian of $s_\theta$. Because backpropagation computes the gradient of one scalar output at a time, obtaining all $d$ diagonal entries costs roughly $d$ backward passes through the network per data point, far too slow for images, where $d$ is in the tens of thousands or larger. *(Denoising score matching eliminates this term.)*
 
 ---
 
-##### **6. Why Denoising Score Matching Learns the Score of the Noisy Data**
+##### **2. Why Denoising Score Matching Learns the Score of the Noisy Data**
 
 (a) Conditional score target vs. marginal noisy score
 
@@ -134,7 +136,7 @@ Because they have the same minimizer, denoising score matching learns the score 
 
 ---
 
-##### **7. Denoising Score Matching at One Noise Level (Gaussian Data)**
+##### **3. Denoising Score Matching at One Noise Level (Gaussian Data)**
 
 (a) Noisy-data distribution and score
 
@@ -205,7 +207,7 @@ $$
 \sigma^2\left(f(X) + \frac{Z}{\sigma}\right)^2 = \left(\sigma f(X) + Z\right)^2 = \left(-\tilde{\epsilon}(X) + Z\right)^2 = \left(\tilde{\epsilon}(X) - Z\right)^2.
 $$
 
-Taking expectations yields $\sigma^2 J(f) = \mathbb{E}\!\left[(\tilde{\epsilon}(X) - Z)^2\right]$—the weighted loss trains the network to predict the added noise $Z$, just as in DDPM. Using part (c), $\sigma^2 J(f^*) = \frac{s^2}{s^2 + \sigma^2}$:
+Taking expectations yields $\sigma^2 J(f) = \mathbb{E}\!\left[(\tilde{\epsilon}(X) - Z)^2\right]$ the weighted loss trains the network to predict the added noise $Z$, just as in DDPM. Using part (c), $\sigma^2 J(f^*) = \frac{s^2}{s^2 + \sigma^2}$:
 
 | Noise Level $\sigma$ | Unweighted Min Loss $J(f^*)$ | Weighted Min Loss $\sigma^2 J(f^*)$ |
 | :---: | :---: | :---: |
@@ -213,11 +215,11 @@ Taking expectations yields $\sigma^2 J(f) = \mathbb{E}\!\left[(\tilde{\epsilon}(
 | $1$ | $0.5$ | $0.5$ |
 | $10$ | $9.90 \times 10^{-5}$ | $0.0099$ |
 
-Without weighting, the minimum loss spans six orders of magnitude (from $\approx 99$ down to $\approx 10^{-4}$), so small-$\sigma$ levels would completely dominate an unweighted sum across noise levels. Multiplying by $\sigma^2$ keeps the minimum loss $\frac{s^2}{s^2 + \sigma^2}$ inside $(0, 1)$ for every $\sigma$—and even the trivial predictor $\tilde{\epsilon} = 0$ has loss $\mathbb{E}[Z^2] = 1$—putting all noise levels on a comparable scale.
+Without weighting, the minimum loss spans six orders of magnitude (from $\approx 99$ down to $\approx 10^{-4}$), so small-$\sigma$ levels would completely dominate an unweighted sum across noise levels. Multiplying by $\sigma^2$ keeps the minimum loss $\frac{s^2}{s^2 + \sigma^2}$ inside $(0, 1)$ for every $\sigma$ and even the trivial predictor $\tilde{\epsilon} = 0$ has loss $\mathbb{E}[Z^2] = 1$ putting all noise levels on a comparable scale.
 
 ---
 
-##### **8. The Ancestral Sampler: Derivation and a Test**
+##### **4. The Ancestral Sampler: Derivation and a Test**
 
 (a) Marginal distribution of the forward chain
 
@@ -289,5 +291,3 @@ In this 1D Gaussian setting, the exact reverse conditional is $p(x_{\ell-1} \mid
 :::
 
 ## 3. A Small Proof of Concept Example and Visualization 
-
-## 4. Scaling up and solving a real world problem 
